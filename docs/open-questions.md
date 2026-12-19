@@ -33,3 +33,8 @@ No additional product questions block initial implementation. Resolve these as w
 - Hard constraint changes, approval of training zones and active plans.
 
 All other implementation details can be iterated through small prototypes, documented tests and design decisions.
+
+## Phase 0 evidence
+
+Q-02 has [local compatibility results](work-items/M-001.1.md) for Python 3.15.2
+and the browser toolchain. Review is pending. Hosted Linux CI remains unverified.

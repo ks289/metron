@@ -6,6 +6,9 @@ Build an explainable, local-first running analytics application that supports at
 
 ## Workflow
 
+- Keep a separate review record in `docs/work-items/` for each deliverable, covering what changed, why, alternatives, checks, limitations and open questions. Stop for athlete review before the next deliverable unless explicitly authorised to batch them.
+- Check latest stable releases when selecting or updating tools, frameworks and dependencies. Lock tested versions and document compatibility exceptions.
+
 - Work spec-first. For substantial changes, state the problem, constraints, alternatives, assumptions, acceptance criteria and validation strategy before implementing.
 - Use small vertical slices from data through API to UI, backed by tests. Prototype uncertain calculation/ingestion approaches against local archived fixtures before committing to them.
 - Maintain implementation notes in `docs/work-items/` for substantial work: problem, design iterations, rejected approaches, assumptions, implementation decisions, evidence, tests, limitations and follow-ups. Do not silently revise agreed product scope.

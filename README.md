@@ -19,41 +19,41 @@ This is the v0.1 design baseline for implementation, consolidated from the proje
 | [Implementation plan](docs/implementation-plan.md) | Vertical slices, dependencies and acceptance tests |
 | [Open questions](docs/open-questions.md) | Unresolved details to settle during implementation |
 
-## How to use these documents
+## Development
 
-- Copy the contents of this directory into the existing Metron repository (review any existing README or AGENTS.md before overwriting).
-- Keep confirmed decisions stable unless explicitly revised. Record implementation findings as new decisions.
-- Proposed formulas, parameter defaults, table names and phase boundaries are starting points; validate them against actual Garmin data and appropriate evidence before declaring them production methods.
-- Begin with an end-to-end ingestion and activity-inspection slice. Build and validate analytical capabilities incrementally rather than implementing every feature in parallel.
-- These documents deliberately do not specify a finished visual design, a vendor-specific AI service or an autonomous coaching system.
+Start with the [implementation records](docs/work-items/README.md). The current
+frontend renders a heading for build verification. There is no application server yet.
 
-No credentials, private athlete data, or external API access are included.
+Use Python 3.15, uv 0.14.0, Node 26.15.1 and npm 12.2.3. Check installed versions
+with `uv --version`, `node --version` and `npm --version`. On this Mac,
+`brew upgrade node uv` updates the Homebrew tools. Check the results against
+[the tested versions](docs/work-items/M-001.1.md). Node's bundled npm may differ.
+For a temporary matching Node and npm shell without changing Homebrew, run
+`npx --yes --package=node@26.15.1 --package=npm@12.2.3 -c 'zsh -f'`.
+Use `exit` to leave it.
 
-# Useful Commands
+From the repository root, install the locked environment including the optional FIT comparison.
 
-Add a dependency:
-```bash
-uv add package
+```sh
+uv sync --locked --group spike
+uv run --no-sync ruff check .
+uv run --no-sync ruff format --check .
+uv run --no-sync ty check
+uv run --no-sync pytest
 ```
 
-Add a development dependency:
-```bash
-uv add --dev package
+For the frontend, run the following from the repository root.
+
+```sh
+cd frontend
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
 
-Synchronise environment:
-```bash
-uv sync
-```
-Check code:
-```bash
-uv run ruff check .
-```
-Format code:
-```bash
-uv run ruff format .
-```
-Run tests:
-```bash
-uv run pytest
-```
+Installation needs package registry access or populated caches. Subsequent checks
+run locally. Keep real exports, credentials and backups outside the checkout.
+Storage defaults to `~/metron-data`. Set `METRON_DATA_DIR` to an absolute path
+to override it. No database or archive is created by configuration.

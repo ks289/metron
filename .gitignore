@@ -222,7 +222,21 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Local data
-data/raw/
-data/processed/
-data/warehouse/
+# Local athlete data, exports and secrets
+/data/
+/metron-data/
+*.duckdb*
+*.fit
+*.FIT
+*.tcx
+*.gpx
+*.zip
+.env.*
+!.env.example
+.garminconnect/
+.garth/
+
+# Frontend
+node_modules/
+frontend/dist/
+*.tsbuildinfo
