@@ -1,0 +1,56 @@
+# Design decision register
+
+Baseline compiled 2026-12-19.
+
+**Status key:** Agreed = explicitly selected/confirmed in design conversations; Default = delegated judgement or previously recommended choice, reviewable during coding; Provisional = implementation detail proposed here, not user-approved final methodology. No decision implies that a capability is already implemented.
+
+## Product and architecture
+
+| ID | Status | Decision |
+|---|---|---|
+| D-001 | Agreed | Personal local-first running performance analytics, primarily next-block development and retrospective evaluation, not day-to-day coaching. |
+| D-002 | Agreed | Garmin only initially; retain all raw imported in-scope data; no initial wellness/recovery ingestion. |
+| D-003 | Agreed | Raw archive + DuckDB; drop SQLite/Parquet as separate storage layers initially. Polars for transformations where helpful. |
+| D-004 | Default | Provider-independent canonical IDs; preserve immutable raw objects/versions, build replayable parsing and preserve manual data on rebuild. |
+| D-005 | Agreed | Manual annotations, lactate and athlete context as first-class records. |
+| D-006 | Agreed | Full-stack Python/FastAPI + React/TypeScript; uv, Ruff, ty, preferred Python 3.15 subject to compatibility. Streamlit useful for prototyping, not required in production. |
+| D-007 | Default | Local one-process write ownership; privacy-preserving offline-first core; versioned methods and migrations. |
+| D-008 | Agreed | Hybrid block definition: athlete sets objectives/periods, system analyses and proposes subdivisions. |
+| D-009 | Agreed | Structured coaching principles, athlete training-style inputs and constraints as data for agent context, not verbatim coaching plans or rigid philosophy templates. |
+
+## Analytics and modelling
+
+| ID | Status | Decision |
+|---|---|---|
+| D-010 | Agreed | Eight dimensions: aerobic capacity, aerobic efficiency, threshold, speed/aerobic power, endurance, durability, running economy, marathon-specific fitness. All selected metrics retained. |
+| D-011 | Agreed | Assess personal progression, performance balance and goal relevance together; no initial external population benchmarks. |
+| D-012 | Agreed | Evidence categories measured/observed/estimated/inferred; per-metric confidence uses quality/completeness, recency, repeatability, agreement of independent metrics and confounders. |
+| D-013 | Agreed | Short 2–6 weeks, medium 6–16 weeks, long 6–24 months+, rolling windows + blocks and full record accessible. |
+| D-014 | Agreed | Riegel baseline, progress to athlete-specific models as data permits; both race-based and fitness-based ladders and both actual/PB vs estimated current fitness. |
+| D-015 | Agreed | Speed Gap: target-backwards shorter-distance equivalents, adjacent pace differentials, actual gaps vs target gaps. Distinguish equivalence, prediction and goal. |
+| D-016 | Agreed | Record conditions and adjust only where reliable; otherwise qualify/exclude. Marathon-specific conversion assessed separately. |
+| D-017 | Default | Keep a reference curve independent of fitted prediction to make potential weak links visible. Exact exponent and fitting rules are provisional. |
+| D-018 | Agreed | All training analysis areas: volume, intensity, load, sessions, progression and long-run analysis; both external and internal load, individual zones. |
+| D-019 | Agreed | Separate load metrics plus optional composite, TRIMP and session RPE × duration, 7/28/90-day rolling summaries (90 days was the other selected option). Acute:chronic descriptive only. |
+| D-020 | Agreed | Three physiological domains using LT1/LT2; separate pace/HR classification; lactate, field, race evidence; system proposes zone changes for athlete approval. |
+| D-021 | Agreed | Auto classification + manual correction, all session components, intended vs detected stimulus, compare structure and response. |
+| D-022 | Default | Logical sessions group multiple source recordings, particularly WU/main/CD treadmill use; never merge originals; suggest and permit manual grouping/ungrouping. |
+| D-023 | Agreed | Block comparisons across all eight selected categories; recovery/cutback detection + manual correction; planned vs completed with manual and eventual import; evaluate intended adaptation. Progression flags: volume, intensity, spacing, consistency. |
+| D-024 | Agreed | Long-run identification hybrid; all seven classifications non-exclusive; all five fatigue-resistance metrics; progression of distance/duration and quality, all/similar comparisons, general/goal-relative effectiveness. |
+| D-025 | Agreed | Hybrid threshold estimation; fixed HR bands + continuous efficiency curves; separate Garmin/independent VO₂ estimates; adjust/filter or qualify context; rolling trends + milestones; qualified estimates or missing evidence. |
+| D-026 | Default | Physiological assessments: all seven proposed types, standard and custom protocols, standalone and activity-linked recording, targeted suggestions/adaptive frequency, same-protocol and qualified cross-protocol comparisons. User delegated final judgement. |
+
+## Recommendations and collaboration
+
+| ID | Status | Decision |
+|---|---|---|
+| D-027 | Agreed | Advisory recommendations initially; priority combines weakness, goal relevance and improvement opportunity. Outputs strategic priorities plus practical sessions/adjustments. Evaluate adaptation at block level. |
+| D-028 | Agreed | Collaborative refinement is important: athlete can question, edit, refine and approve in-app; no autonomous daily changes. |
+| D-029 | Default | Keep original recommendation, feedback, revision history and approved plan separate from actual training. Validate proposals deterministically. |
+| D-030 | Default | No misleading overall fitness score, injury prediction, or automated diagnosis. Maintain evidence and uncertainty; analysis is not autonomous coaching. |
+| D-031 | Provisional | Structured knowledge base and model-agnostic AI interfaces in one backend/DuckDB, provider selection and source corpus deferred. |
+| D-032 | Provisional | Named releases, package tree, entity columns/API endpoints, baseline constants, scoring, exact classification thresholds and algorithms to validate and refine during coding. |
+
+## Updating this register
+
+When an implementation finding challenges a decision, record a dated amendment with alternatives, evidence, rationale, consequences and affected requirements. Preserve prior context. Do not turn provisional analytical methods into agreed decisions by implication.

@@ -1,0 +1,35 @@
+# Open questions and validation register
+
+No additional product questions block initial implementation. Resolve these as work reaches them. Prior design conversations explicitly allow methodology to be firmed up during coding. Do not silently replace unknowns with arbitrary defaults.
+
+| ID | Question | When / expected output |
+|---|---|---|
+| Q-01 | Which authorised Garmin access route and data format(s) are actually available, with what terms, authentication, rate limits, history and streams? | Phase 0 integration spike; document verified official/access/export options, sample coverage and offline fallback. |
+| Q-02 | Does the preferred Python 3.15 toolchain support all selected dependencies? What package/frontend tooling versions work in the existing repo? | Phase 0 compatibility check and lockfile. Agree any fallback rather than guessing. |
+| Q-03 | Actual Garmin fields, time semantics, running dynamics units, treadmill corrections, lap/step metadata and missingness? | Phase 0/1 fixture audit; canonical mapping and quality rules. |
+| Q-04 | DuckDB concurrency, migration, backup/restore and raw/DB consistency approach? | Phase 0/1 prototype and recovery test including manual records. |
+| Q-05 | Exact sync checkpoint, revisions/deletion policy, incremental look-back and source conflict handling? | Phase 1 verified ingestion behaviour. Multi-provider deduplication deliberately deferred. |
+| Q-06 | Initial TRIMP variant, dated resting/max HR inputs, data coverage, RPE scale/protocol, monotony/strain edge cases? | Phase 2 literature and fixture validation; version formula/parameters, distinguish load units. |
+| Q-07 | Is a composite score meaningful? What normalisation/weights and missing-data requirements avoid correlated load double-counting? | After individual metrics work. Keep capability planned, not a fabricated score. |
+| Q-08 | Zone boundary protocol, intensity distribution methods, MP bands, benchmark windows and exact classification thresholds? | Phase 2/4; compare alternatives and validate on representative samples. |
+| Q-09 | Session matching/grouping heuristics, treadmill calibration, auto/manual segmentation interactions? | Phase 2; test real split workouts, preserve source/overrides. |
+| Q-10 | Long-run relative thresholds, comparable steady windows, durability exclusions, hard-session spacing and progression flag calibration? | Phase 2; transparent parameters and descriptive flags. |
+| Q-11 | Model distance/recency eligibility, reference exponent, personalised fit robustness and uncertainty, race adjustment policies? | Phase 3; compare held-out performance results; distinguish equivalent from predicted. |
+| Q-12 | Credible fitness-based race estimates from workouts and threshold evidence; marathon conversion method and validation? | Phase 3/4; start with qualified estimates/evidence rather than guaranteed predictions. |
+| Q-13 | LT1/LT2 estimation methods, lactate protocol rules, comparable pace–HR models, independent VO₂ estimate/terminology and economy proxies? | Phase 4; curate appropriate literature, fixtures and validation criteria. |
+| Q-14 | Metric-level confidence scale and meaningful change rules, evidence minimums, recency decay and correlated-evidence handling? | Develop with each metric; calibrate and document; avoid universal arbitrary weights. |
+| Q-15 | Standardised assessment templates, safety/applicability, reassessment cues, allowed cross-protocol comparisons? | Phase 4 assessment design, delegated product defaults retained. |
+| Q-16 | How should overlapping goals/blocks, interruptions, delayed adaptations and evaluation windows behave? | Phase 5; date and association constraints with examples and tests. |
+| Q-17 | Plan session schema, rounding, retroactive revision rules and external import formats? | Phase 5; manual planning first, imports later. |
+| Q-18 | Which training/coaching sources, evidence grading, metadata and knowledge update process are appropriate? | Phase 6; produce verified bibliography and structured records rather than unconfirmed claims or copyrighted copies. |
+| Q-19 | AI integration provider/local models, data/privacy consent, context limits, validation and test fixtures? | Phase 6; opt-in and minimise disclosure, manual fallback. |
+| Q-20 | Final UI navigation, visualisation library, component choices, performance budgets and accessibility testing? | Confirm with actual vertical slices, design for clear evidence/uncertainty. |
+
+## Decision triggers requiring athlete involvement
+
+- Change in product scope (daily readiness, injury prediction, commercialisation, additional external providers).
+- Significant stack or storage change, destructive migration or external data transfer.
+- Choosing among meaningfully different analytical interpretations where evidence is inconclusive.
+- Hard constraint changes, approval of training zones and active plans.
+
+All other implementation details can be iterated through small prototypes, documented tests and design decisions.

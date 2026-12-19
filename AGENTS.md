@@ -1,0 +1,49 @@
+# AGENTS.md — Metron
+
+## Mission
+
+Build an explainable, local-first running analytics application that supports athlete-controlled training development across blocks. Read [product vision](docs/product-vision.md), [requirements](docs/requirements.md), [architecture](docs/architecture.md) and [decisions](docs/decisions.md) before changing core behaviour.
+
+## Workflow
+
+- Work spec-first. For substantial changes, state the problem, constraints, alternatives, assumptions, acceptance criteria and validation strategy before implementing.
+- Use small vertical slices from data through API to UI, backed by tests. Prototype uncertain calculation/ingestion approaches against local archived fixtures before committing to them.
+- Maintain implementation notes in `docs/work-items/` for substantial work: problem, design iterations, rejected approaches, assumptions, implementation decisions, evidence, tests, limitations and follow-ups. Do not silently revise agreed product scope.
+- Treat [decisions](docs/decisions.md) as the record of agreed product/architecture choices; update it only when a decision is changed or confirmed. Record unresolved choices in [open questions](docs/open-questions.md).
+- Prefer simple, maintainable solutions over speculative abstractions. Do not add persistence formats, providers, infrastructure or autonomous agents merely for future possibilities.
+- If a calculation is unsettled, make its status and limitations explicit. Do not substitute a plausible-looking formula without checking its definition, assumptions and validation needs.
+
+## Engineering boundaries
+
+- Python backend (FastAPI), React/TypeScript browser frontend, DuckDB persistence, original raw files, Polars for appropriate transforms. Use uv, Ruff and ty; prefer the intended Python 3.15 target if the dependencies support it. Verify versions and compatibility during setup.
+- Separate provider-specific ingestion, canonical domain data, deterministic metrics, assessment logic, recommendation generation and presentation.
+- Keep original imported bytes immutable. Raw archives and manual records must survive reprocessing. No destructive rebuilds of athlete-owned data.
+- Garmin is the only initial external source; future providers are not implemented until needed.
+- Distinguish recording, logical session, segment, plan, observation, estimate and recommendation. Never overwrite source data with corrections.
+- Explicit units, stable internal identifiers, timezone-aware timestamps, typed schemas and missingness. Null is not zero. Do not double-count a multi-activity session.
+- Keep pace and HR zones separate and retain historical zone versions. Calculations use unrounded internal values; round for presentation.
+- Use parameterised queries, migrations, deterministic fixture data, and a single write-owning backend process for the local DuckDB database. Keep secrets and personal archives out of Git and logs.
+
+## Analytical integrity
+
+- Keep training stimulus, performance outcomes and physiological measurements conceptually separate. Evidence categories: measured, observed, estimated, inferred.
+- Each metric should expose its calculation version, inputs, as-of date/window, relevant zone/model version, confidence factors and limitations.
+- Never imply direct VO₂max, economy, threshold or injury-risk measurement from wearable proxies alone.
+- Missing or incomparable evidence should yield qualified output or an unavailable result, not a fabricated value.
+- Use actual performances, estimated current fitness, mathematical equivalencies and athlete goals as distinct concepts.
+- Recommendations must cite or reference evidence and structured analytical output. Avoid arbitrary composite scores presented as physiological truths. A composite load feature must remain optional and transparent.
+- Preserve evidence provenance; correlated metrics are not independent confirmations.
+- No medical diagnosis, readiness coaching or automated training changes. Acute:chronic workload and progression flags are descriptive only.
+
+## AI planning
+
+- The model may explain findings and draft plans using structured context, configured preferences and sourced coaching principles.
+- Computation and validation remain deterministic. The model must not invent workout history or measurements.
+- Generate structured proposals, validate constraints, display rationale and alternatives, retain revisions, and require athlete approval before changing the active plan.
+- Do not send raw GPS traces, credentials, unnecessary health details or other private data to external models. External model use is opt-in and must be explicitly configured.
+
+## Definition of done
+
+For a change: relevant tests pass; backend types/lint and frontend types/build pass where applicable; data migrations are safe; numerical examples and edge cases are verified; failure/missing-data states are represented correctly; the user-facing behaviour matches the requirement; changes to methods and decisions are documented. Use offline/synthetic fixtures for repeatable tests; never require live Garmin credentials in CI.
+
+When an implementation uncovers a disagreement with these documents, document the discrepancy and choose the least irreversible way forward. Ask before materially changing product boundaries.
