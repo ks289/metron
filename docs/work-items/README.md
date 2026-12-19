@@ -1,10 +1,10 @@
 # Metron project tracker
 
-**Phase 0 · Implementation review · [M-003.3 — Schema, migrations and manifest](M-003.3.md)**
+**Phase 0 · Implementation review · [M-003.4 — First activity summary](M-003.4.md)**
 
-The approved design is implemented locally. Review the
-[transaction order, recovery tests and limitations](M-003.3.md#implementation-record)
-before accepting the deliverable. M-003.4 remains in the backlog.
+One real easy-run summary survived restart and retry in a private development
+store. Review the [mapping, identity rules and evidence](M-003.4.md#implementation-record)
+before accepting M-003.4. No historical load has started.
 
 [Board](#board) · [Records](#deliverable-register) · [Data loads](#data-loads) · [Roadmap](#roadmap) · [Review gates](#review-gates)
 
@@ -12,17 +12,17 @@ before accepting the deliverable. M-003.4 remains in the backlog.
 
 | Stage | Work |
 |---|---|
-| Backlog | Next up is M-003.4 sample summaries, then M-003.5 replay and M-003.6 recovery. All unscheduled work is in the roadmap below. |
+| Backlog | Next up is M-003.5 replay and M-003.6 recovery. All unscheduled work is in the roadmap below. |
 | Design review | — |
 | Ready | — |
 | In progress | — |
-| Implementation review | [M-003.3](M-003.3.md#implementation-record) |
-| Complete | M-001.1–4, M-002.1 design, M-002.2, M-003.1–2 |
+| Implementation review | [M-003.4](M-003.4.md#implementation-record) |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–3 |
 
 ### Open decisions and blockers
 
-- **M-002.3** — [Sample verification](M-002.3.md#pre-m-003-verification--source-agreement) supports session cadence. Keep raw effort per recording. Resolve encoding and duration before calculating RPE load (Q-06). This does not block the manifest.
-- **M-003** — Q-04 has local migration and reconciliation evidence. Restore with manual data remains open for M-003.6. The personal inbox is intentionally empty. Select a verified sample for M-003.4.
+- **Q-06 follow-up** — [Sample verification](M-002.3.md#pre-m-003-verification--source-agreement) supports session cadence. Keep raw effort per recording. Resolve encoding and duration before calculating RPE load (Q-06). This does not block the FIT summary.
+- **M-003** — Q-04 has local migration and reconciliation evidence. Restore with manual data remains open for M-003.6. The easy run was loaded separately from the personal store. M-003.5 still needs revision and replay evidence.
 - **M-004** — Confirm API coverage, historical limits and checkpoint policy before backfill (Q-01, Q-05). Report inaccessible history explicitly.
 
 See [open questions](../open-questions.md) for unresolved choices and
@@ -39,17 +39,17 @@ Use the board for current work and the register for individual outcomes.
 | [M-001.2](M-001.2.md) | Development workflow, privacy and CI | Complete |
 | [M-001.3](M-001.3.md) | Local API and browser connection | Complete |
 | [M-001.4](M-001.4.md) | Development launcher, testing and UI conventions | Complete |
-| [M-002 preparation](M-002-preparation.md) | Garmin export collection skill | [Initial samples reviewed](M-002-sample-review.md) |
-| [M-002.1](M-002.1.md) | Personal API documentation and integration design | Approved |
+| [M-002 preparation](M-002-preparation.md) | Garmin export collection skill and [sample review](M-002-sample-review.md) | Complete |
+| [M-002.1](M-002.1.md) | Personal API documentation and integration design | Complete |
 | [M-002.2](M-002.2.md) | Three-activity authenticated comparison | Complete |
-| [M-002.3](M-002.3.md) | Source mapping and canonical contracts | Approved, field verification ongoing |
+| [M-002.3](M-002.3.md) | Source mapping and canonical contracts | Complete |
 | [M-003.1](M-003.1.md) | Storage architecture and database lifecycle | Complete |
 | [M-003.2](M-003.2.md) | Immutable raw archive installation | Complete |
-| [M-003.3](M-003.3.md) | Versioned schema, migrations and archive manifest | Implementation review |
+| [M-003.3](M-003.3.md) | Versioned schema, migrations and archive manifest | Complete |
+| [M-003.4](M-003.4.md) | First archived FIT summary and stable recording identity | Implementation review |
 
 | Upcoming deliverable | Outcome | Depends on |
 |---|---|---|
-| M-003.4 | Archive a verified Garmin sample and persist its first canonical summary with stable identity | M-003.3, M-002.3 mappings |
 | M-003.5 | Replay offline and distinguish a changed payload from a new workout | M-003.4 |
 | M-003.6 | Restore an isolated archive and database with synthetic athlete-owned data intact | M-003.5 |
 
@@ -88,7 +88,8 @@ full exit criteria. The checkboxes below track acceptance. Apply
 | M-003 | Immutable archive, versioned database, sample summary, replay and recovery | M-001, M-002 evidence |
 
 - [x] Establish [offline development and test workflow](M-001.2.md).
-- [ ] Reopen a byte-identical real sample, parse it offline and demonstrate stable identity, schema and recovery.
+- [x] Reopen a byte-identical real sample, parse it offline and demonstrate [stable identity and schema](M-003.4.md#private-easy-run-check).
+- [ ] Demonstrate changed-input replay and restore with athlete-owned data in M-003.5–6.
 
 ### Phase 1 — Ingestion and activity explorer
 

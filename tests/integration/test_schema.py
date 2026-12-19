@@ -1,5 +1,8 @@
 import sys
+from contextlib import closing
+from io import BytesIO
 from pathlib import Path
+from uuid import uuid4
 
 import duckdb
 import pytest
@@ -9,6 +12,8 @@ from metron import cli
 from metron.api.main import create_app
 from metron.config import data_dir
 from metron.persistence import schema
+from metron.persistence.database import Database
+from metron.persistence.manifest import Export
 from metron.persistence.store import DATABASE, StorageError, initialise, migrate
 
 
@@ -79,13 +84,13 @@ def test_foreign_objects_prevent_adoption(sql: str) -> None:
     ("change", "reason"),
     [
         ("DELETE FROM metron.metron.schema_migration", "schema_invalid"),
-        ("UPDATE metron.metron.schema_migration SET version=2", "schema_invalid"),
+        ("UPDATE metron.metron.schema_migration SET version=4 WHERE version=1", "schema_invalid"),
         ("UPDATE metron.metron.schema_migration SET sql_sha256=repeat('0',64)", "schema_invalid"),
         ("ALTER TABLE metron.metron.schema_migration DROP COLUMN applied_at", "schema_invalid"),
         ("ALTER TABLE metron.metron.schema_migration RENAME sql_sha256 TO other", "schema_invalid"),
         (
             """INSERT INTO metron.metron.schema_migration
-        VALUES (2,'metron','future',repeat('0',64),now())""",
+        VALUES (3,'metron','future',repeat('0',64),now())""",
             "schema_newer",
         ),
     ],
@@ -100,33 +105,42 @@ def test_history_and_catalogue(change: str, reason: str) -> None:
 
 
 def test_upgrade_rollback_and_reopen(monkeypatch: pytest.MonkeyPatch) -> None:
-    path = initialise()
-    with duckdb.connect(str(path)) as db:
-        with pytest.raises(StorageError, match="schema_invalid"):
-            schema.upgrade(db, adopt=True)
-        db.execute("""INSERT INTO metron.metron.ingestion_run
-        VALUES(uuid(),'garmin','offline_export',now(),NULL,'running',NULL)""")
-        original = db.execute("SELECT * FROM metron.metron.ingestion_run").fetchall()
     plan = schema.scripts()
-    monkeypatch.setattr(schema, "CATALOGUES", (*schema.CATALOGUES, "fixture"))
-    with pytest.raises(StorageError, match="schema_invalid"):
-        schema.scripts()
-    statement = b"CREATE TABLE fixture(i INT); DELETE FROM metron.metron.ingestion_run;"
-    plan.append(schema.Migration("0002_fixture.sql", statement + b"SELECT * FROM nonexistent;"))
-    monkeypatch.setattr(schema, "scripts", lambda: plan)
+    with monkeypatch.context() as patch:
+        patch.setattr(schema, "CATALOGUES", schema.CATALOGUES[:1])
+        with pytest.raises(StorageError, match="schema_invalid"):
+            schema.scripts()
+        patch.setattr(schema, "scripts", lambda: plan[:1])
+        path = initialise()
+        with closing(Database.start()) as owner:
+            registration = owner.ingest(Export(uuid4(), "fit"), BytesIO(b"fixture"))
+        with duckdb.connect(str(path)) as db:
+            with pytest.raises(StorageError, match="schema_invalid"):
+                schema.upgrade(db, adopt=True)
+
+            original = db.execute("SELECT * FROM metron.metron.ingestion_run").fetchall()
+            history = db.execute("SELECT * FROM metron.metron.schema_migration").fetchall()
     diagnostic("migration_required")
-    with pytest.raises(duckdb.Error):
-        migrate()
-    with duckdb.connect(str(path)) as db:
-        assert schema.version(db, plan) == 1
-        assert db.execute("SELECT * FROM metron.metron.ingestion_run").fetchall() == original
-        db.begin()
-        db.execute("CREATE TABLE fixture(i INT)")
-        digest = schema.fingerprint(schema.catalogue(db))
-        db.rollback()
-    plan[1] = schema.Migration("0002_fixture.sql", b"CREATE TABLE fixture(i INT)")
-    monkeypatch.setattr(schema, "CATALOGUES", (schema.CATALOGUES[0], digest))
-    migrate()
-    with duckdb.connect(str(path)) as db:
-        assert schema.version(db, plan) == 2
-        assert db.execute("SELECT * FROM metron.metron.ingestion_run").fetchall() == original
+    broken = schema.Migration(
+        plan[1].name,
+        plan[1].sql + b"DELETE FROM metron.metron.source_artifact; SELECT * FROM nonexistent;",
+    )
+    with monkeypatch.context() as patch:
+        patch.setattr(schema, "scripts", lambda: [plan[0], broken])
+        with pytest.raises(duckdb.Error):
+            migrate()
+    for expected in (1, 2):
+        if expected == 2:
+            migrate()
+        with duckdb.connect(str(path)) as db:
+            assert schema.version(db, plan) == expected
+            assert db.execute(
+                """SELECT artifact_id,object_id FROM metron.metron.source_artifact"""
+            ).fetchone() == (registration.artifact_id, registration.object_id)
+            assert db.execute("SELECT * FROM metron.metron.ingestion_run").fetchall() == original
+            assert (
+                db.execute(
+                    "SELECT * FROM metron.metron.schema_migration WHERE version=1"
+                ).fetchall()
+                == history
+            )

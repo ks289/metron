@@ -1,6 +1,6 @@
 # M-002 — Preliminary local sample review
 
-Can both candidate decoders read the supplied originals? Each of the three
+**Complete.** Can both candidate decoders read the supplied originals? Each of the three
 ZIPs contained one FIT file. Verified byte equality after exclusive copy to
 the private inbox. Read the members in memory without extracting files.
 No archive manifest, application import or network access was involved.
@@ -39,5 +39,4 @@ some gaps in power and running dynamics. A missing-HR scenario remains open.
 - **Equipment.** The athlete reported an external arm HR monitor. Store this
   context separately from evidence of which sensor supplied each sample.
 
-These three examples support initial mapping tests. Access research, identity,
-revisions and parser selection remain open.
+These three examples support initial mapping tests. See [M-002.2](M-002.2.md) and [M-002.3](M-002.3.md) for later source and decoder decisions.

@@ -47,8 +47,10 @@ effective quotas remain open. Q-03 and Q-05 remain provisional pending evidence.
 retrieval on three runs. Q-03 has evidence on duration, dynamics and repeat
 fields. Q-05 still requires revision and historical coverage experiments.
 
-[M-002.3](work-items/M-002.3.md) proposes Q-03 field mappings and contract
-tests. Q-06 needs a Garmin self-report scale check against displayed ratings
+[M-002.3](work-items/M-002.3.md) records approved Q-03 mappings and contract
+tests. [M-003.4](work-items/M-003.4.md#private-easy-run-check) verified one
+archived FIT summary against two decoders. This covers running session
+fields only. Stream semantics and Connect edits still need separate checks. Q-06 needs a Garmin self-report scale check against displayed ratings
 before normalising FIT or API effort values or calculating session load.
 
 Q-06 clarification — the athlete reports independent 1–10 ratings for each

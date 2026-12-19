@@ -5,8 +5,9 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from metron.persistence import schema
-from metron.persistence.archive import object_path
+from metron.ingestion.garmin.mapping import MappingError
+from metron.persistence import activities, schema
+from metron.persistence.archive import ArchiveError, object_path, private_object
 from metron.persistence.store import (
     DATABASE,
     StorageError,
@@ -18,8 +19,9 @@ from metron.persistence.store import (
 
 
 def _inspect(path: Path, expected: dict[str, tuple[str, int]], issues: Counter[str]) -> None:
-    info = check_private(path, directory=False)
-    if info.st_nlink != 1 or info.st_mode & 0o7777 != 0o400:
+    try:
+        info = private_object(path)
+    except ArchiveError:
         issues["unsafe"] += 1
         return
     entry = expected.pop(path.name, None)
@@ -84,6 +86,20 @@ def _audit(root: Path, db: schema.Connection) -> Counter[str]:
           OR (r.status='failed' AND count(a.artifact_id)>0)
           OR (r.status='succeeded' AND (count(a.artifact_id)<>1 OR min(a.ordinal)<>0))
     )""").fetchall()[0][0]
+    issues["invalid_processing"] = db.execute("""SELECT count(*)
+        FROM metron.metron.processing_run p
+        LEFT JOIN metron.metron.activity_summary s USING(processing_id)
+        WHERE (p.status='succeeded') <> (s.processing_id IS NOT NULL)""").fetchall()[0][0]
+    links = db.execute("""SELECT DISTINCT artifact_id,member_index,fit_sha256
+        FROM metron.metron.processing_run JOIN metron.metron.source_revision USING(revision_id)
+        WHERE status='succeeded'""").fetchall()
+    for artifact_id, index, digest in links:
+        try:
+            member = activities.artifact(db, artifact_id).member(root)
+            if (member.index, member.digest) != (index, digest):
+                issues["invalid_member"] += 1
+        except ArchiveError, MappingError:
+            issues["unverified_member"] += 1
     return +issues
 
 

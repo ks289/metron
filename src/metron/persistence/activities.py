@@ -1,0 +1,171 @@
+"""Persist one offline recording. Distinct inputs need identity review until M-003.5."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from importlib.metadata import version
+from pathlib import Path
+from uuid import UUID, uuid4
+
+from metron.domain.summary import Summary
+from metron.ingestion.garmin import fit, mapping
+from metron.persistence.archive import ArchiveError, read_verified
+from metron.persistence.manifest import Write
+from metron.persistence.schema import Connection
+
+DECODER = "garmin-fit-sdk"
+
+
+@dataclass(frozen=True, slots=True)
+class Artifact:
+    artifact_id: UUID
+    observed_at: datetime
+    external_id: str | None
+    format: str
+    path: str
+    digest: str
+    size: int
+
+    def member(self, root: Path) -> fit.Member:
+        data = read_verified(root, self.path, self.digest, self.size, limit=fit.MAX_BYTES)
+        return fit.member(data, self.format)
+
+
+@dataclass(frozen=True, slots=True)
+class Interpretation:
+    activity_id: UUID
+    revision_id: UUID
+    processing_id: UUID
+    summary: Summary
+
+
+def artifact(db: Connection, artifact_id: UUID) -> Artifact:
+    row = db.execute(
+        """SELECT a.artifact_id,a.observed_at,a.external_activity_id,
+        o.format,o.relative_path,o.sha256,o.byte_count
+        FROM metron.metron.source_artifact a
+        JOIN metron.metron.ingestion_run r USING(run_id)
+        JOIN metron.metron.raw_object o USING(object_id)
+        WHERE a.artifact_id=? AND r.status='succeeded'""",
+        [artifact_id],
+    ).fetchone()
+    if row is None:
+        raise mapping.MappingError("unknown_artifact")
+    return Artifact(*row)
+
+
+def summaries(db: Connection, activity_id: UUID) -> list[Interpretation]:
+    # Expose all successful interpretations. No implicit "latest" or summing rows.
+    cursor = db.execute(
+        """SELECT r.revision_id,s.* FROM metron.metron.source_revision r
+        JOIN metron.metron.processing_run p USING(revision_id)
+        JOIN metron.metron.activity_summary s USING(processing_id)
+        WHERE r.activity_id=? AND p.status='succeeded'
+        ORDER BY p.processed_at,p.processing_id""",
+        [activity_id],
+    )
+    fields = [col[0] for col in cursor.description[2:]]
+    return [
+        Interpretation(
+            activity_id,
+            revision,
+            processing,
+            Summary.model_validate(dict(zip(fields, values, strict=True))),
+        )
+        for revision, processing, *values in cursor.fetchall()
+    ]
+
+
+def _record(
+    db: Connection,
+    source: Artifact,
+    decoder_version: str,
+    index: int | None,
+    *,
+    revision: UUID | None = None,
+    error: str | None = None,
+) -> UUID:
+    processing = uuid4()
+    db.execute(
+        """INSERT INTO metron.metron.processing_run
+        VALUES (?,?,?,?,?,?,?,current_timestamp,?,?)""",
+        [
+            processing,
+            source.artifact_id,
+            revision,
+            index,
+            DECODER,
+            decoder_version,
+            mapping.VERSION,
+            "failed" if error else "succeeded",
+            error,
+        ],
+    )
+    return processing
+
+
+def _save(
+    db: Connection, source: Artifact, member: fit.Member, decoder_version: str, summary: Summary
+) -> Interpretation:
+    # Serialised lookup and insert handles concurrent attempts after decoding.
+    digest = member.digest
+    row = db.execute(
+        """SELECT activity_id,revision_id FROM metron.metron.source_revision
+                      WHERE fit_sha256=?""",
+        [digest],
+    ).fetchone()
+    if row:
+        activity, revision = row
+        conflict = db.execute(
+            """SELECT 1 FROM metron.metron.processing_run p
+            JOIN metron.metron.source_artifact a USING(artifact_id)
+            WHERE p.revision_id=? AND a.external_activity_id<>? LIMIT 1""",
+            [revision, source.external_id],
+        ).fetchone()
+        if conflict:
+            raise mapping.MappingError("identity_conflict")
+        prior = db.execute(
+            """SELECT processing_id FROM metron.metron.processing_run
+            WHERE artifact_id=? AND revision_id=? AND decoder_name=? AND decoder_version=?
+            AND mapping_version=? AND status='succeeded'""",
+            [source.artifact_id, revision, DECODER, decoder_version, mapping.VERSION],
+        ).fetchone()
+        if prior:
+            for saved in summaries(db, activity):
+                if saved.processing_id == prior[0]:
+                    return saved
+            raise mapping.MappingError("missing_summary")
+    else:
+        if db.execute("SELECT 1 FROM metron.metron.activity LIMIT 1").fetchone():
+            raise mapping.MappingError("identity_review")
+        activity, revision = uuid4(), uuid4()
+        db.execute("INSERT INTO metron.metron.activity VALUES (?,current_timestamp)", [activity])
+        db.execute(
+            "INSERT INTO metron.metron.source_revision VALUES (?,?,?,?)",
+            [revision, activity, digest, source.observed_at],
+        )
+    processing = _record(db, source, decoder_version, member.index, revision=revision)
+    values = summary.model_dump()
+    # Only model-declared names enter SQL. Bind every value, including nested notes.
+    columns = ", ".join(Summary.model_fields)
+    parameters = ", ".join("?" for _ in Summary.model_fields)
+    db.execute(
+        f"INSERT INTO metron.metron.activity_summary (processing_id,{columns}) "
+        f"VALUES (?,{parameters})",
+        [processing, *values.values()],
+    )
+    return Interpretation(activity, revision, processing, summary)
+
+
+def process(root: Path, source: Artifact, write: Write) -> Interpretation:
+    decoder_version = version(DECODER)
+    index = None
+    try:
+        member = source.member(root)
+        index = member.index
+        summary = fit.decode(member.data)
+        with write() as db:
+            return _save(db, source, member, decoder_version, summary)
+    except (ArchiveError, mapping.MappingError) as error:
+        with write() as db:
+            _record(db, source, decoder_version, index, error=str(error))
+        raise

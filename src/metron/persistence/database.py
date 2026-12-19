@@ -5,10 +5,11 @@ from contextlib import ExitStack, contextmanager, nullcontext
 from pathlib import Path
 from threading import Condition, Lock
 from typing import BinaryIO
+from uuid import UUID
 
 import duckdb
 
-from metron.persistence import manifest, schema
+from metron.persistence import activities, manifest, schema
 from metron.persistence.archive import Receipt, install
 from metron.persistence.store import (
     DATABASE,
@@ -98,6 +99,16 @@ class Database:
     def ingest(self, request: manifest.Export, source: BinaryIO) -> manifest.Registration:
         with self._operation():
             return manifest.ingest(self._root, self._write, request, source)
+
+    def process_summary(self, artifact_id: UUID) -> activities.Interpretation:
+        with self._operation():
+            with self._transaction(writable=False) as db:
+                source = activities.artifact(db, artifact_id)
+            return activities.process(self._root, source, self._write)
+
+    def summaries(self, activity_id: UUID) -> list[activities.Interpretation]:
+        with self.read() as db:
+            return activities.summaries(db, activity_id)
 
     @contextmanager
     def _transaction(self, *, writable: bool) -> Generator[duckdb.DuckDBPyConnection]:

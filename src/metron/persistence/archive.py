@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -81,9 +82,7 @@ def _stage(
 
 
 def _verify_existing(target: Path, staged: Path) -> None:
-    info = check_private(target, directory=False)
-    if info.st_nlink != 1 or info.st_mode & 0o7777 != 0o400:
-        raise ArchiveError("unsafe_object")
+    private_object(target)
     with target.open("rb") as existing, staged.open("rb") as incoming:
         for chunk in iter(lambda: incoming.read(_CHUNK), b""):
             if existing.read(len(chunk)) != chunk:
@@ -137,3 +136,35 @@ def install(
         raise ArchiveError("unsafe_path") from None
     except OSError, ValueError:
         raise ArchiveError(failure) from None
+
+
+def private_object(path: Path) -> os.stat_result:
+    info = check_private(path, directory=False)
+    if info.st_nlink != 1 or info.st_mode & 0o7777 != 0o400:
+        raise ArchiveError("unsafe_object")
+    return info
+
+
+def read_verified(root: Path, relative: str, digest: str, size: int, *, limit: int) -> bytes:
+    """Read the exact bytes to decode under the same lock used for publication."""
+    if not re.fullmatch("[0-9a-f]{64}", digest):
+        raise ArchiveError("invalid_object")
+    expected = object_path(digest)
+    if expected.as_posix() != relative or not 0 < size <= limit:
+        raise ArchiveError("invalid_object")
+    try:
+        with _publication:
+            path = root
+            for part in expected.parent.parts:
+                path = path / part
+                check_private(path, directory=True)
+            path = path / digest
+            if private_object(path).st_size != size:
+                raise ArchiveError("size_mismatch")
+            with path.open("rb") as stream:
+                data = stream.read(size + 1)
+    except StorageError, OSError:
+        raise ArchiveError("unreadable_object") from None
+    if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+        raise ArchiveError("content_mismatch")
+    return data
