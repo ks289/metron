@@ -33,16 +33,27 @@ def log(name: str, message: str) -> None:
     print(prefix, message, flush=True)
 
 
-async def stop(process: asyncio.subprocess.Process) -> None:
+async def stop(process: asyncio.subprocess.Process, *, api: bool = False) -> None:
     # npm spawns Vite. Signal the whole session so stopping npm also frees the port.
     with suppress(ProcessLookupError):
         os.killpg(process.pid, signal.SIGTERM)
     try:
         await asyncio.wait_for(process.wait(), timeout=5)
     except TimeoutError:
-        with suppress(ProcessLookupError):
-            os.killpg(process.pid, signal.SIGKILL)
-        await process.wait()
+        if api:
+            log("api", "Waiting for storage shutdown. Press Ctrl+C again to force exit.")
+            loop = asyncio.get_running_loop()
+            previous = signal.getsignal(signal.SIGINT)
+            loop.add_signal_handler(signal.SIGINT, process.kill)
+            try:
+                await process.wait()
+            finally:
+                loop.remove_signal_handler(signal.SIGINT)
+                signal.signal(signal.SIGINT, previous)
+        else:
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            await process.wait()
 
 
 async def serve(name: str, command: tuple[str, ...]) -> int:
@@ -52,16 +63,24 @@ async def serve(name: str, command: tuple[str, ...]) -> int:
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
         stdin=asyncio.subprocess.DEVNULL,
+        umask=0o077,
     )
-    try:
-        assert process.stdout is not None
-        async for line in process.stdout:
+    assert process.stdout is not None
+
+    async def stream(output: asyncio.StreamReader) -> None:
+        async for line in output:
             log(name, line.decode(errors="replace").rstrip("\r\n"))
+
+    # Drain the pipe during shutdown as well, so final logs cannot block a child.
+    reader = asyncio.create_task(stream(process.stdout))
+    try:
         code = await process.wait()
+        await reader
         log(name, f"Exited with status {code}")
         return code
     finally:
-        await stop(process)
+        await stop(process, api=name == "api")
+        await reader
 
 
 async def run(mode: str) -> int:
@@ -87,9 +106,29 @@ async def run(mode: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="metron")
-    parser.add_argument("mode", choices=("dev", *COMMANDS), help="dev starts both servers")
+    modes = parser.add_subparsers(dest="mode", required=True)
+    for name in ("dev", *COMMANDS):
+        modes.add_parser(name)
+    storage = modes.add_parser("storage", help="Offline storage maintenance")
+    storage.add_argument("action", choices=["init"])
+    mode = parser.parse_args().mode
     try:
-        return asyncio.run(run(parser.parse_args().mode))
+        if mode == "storage":
+            from metron.persistence.store import StorageError, initialise
+
+            try:
+                initialise(
+                    announce=lambda root: print(f"Initialising storage in {root}", flush=True)
+                )
+            except StorageError as error:
+                parser.exit(1, f"Cannot initialise storage: {error.reason.value}\n")
+            except FileExistsError:
+                parser.exit(1, "Storage target already exists. No changes made.\n")
+            except OSError:
+                parser.exit(1, "Cannot initialise storage. Check the directory and permissions.\n")
+            print("Storage initialised.")
+            return 0
+        return asyncio.run(run(mode))
     except KeyboardInterrupt:
         return 130
     except OSError as error:

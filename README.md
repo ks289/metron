@@ -93,3 +93,26 @@ coverage limits and how to interpret failures.
 Use [$garmin-exports](.agents/skills/garmin-exports/SKILL.md) to request
 representative recordings or review local sample coverage. Save untouched
 downloads in the external Garmin inbox. See the [M-002 preparation record](docs/work-items/M-002-preparation.md).
+
+### Local storage
+
+For a disposable development store, choose a fresh absolute path outside the
+checkout. Its parent must exist. Keep the same environment for both commands.
+
+```sh
+export METRON_DATA_DIR="$HOME/metron-dev"
+uv run metron storage init
+uv run metron dev
+```
+
+Without the override, Metron uses `~/metron-data`. Initialisation accepts a
+new directory or an owner-only directory (0700) containing at most an
+`inbox/` directory. It leaves the inbox alone and refuses an existing database.
+
+[Health](http://127.0.0.1:8000/api/v1/health) checks the API.
+[Readiness](http://127.0.0.1:8000/api/v1/ready) checks storage too. If it
+returns 503 with `uninitialised`, stop the server, verify the path really is
+new, initialise it once and restart. For `in_use`, check for another owner.
+For `missing_database`, preserve the directory for recovery. Never delete a
+WAL or replace files while the server is running. Use Ctrl+C and let the API
+finish active work. See [M-003.1](docs/work-items/M-003.1.md#implementation-record).

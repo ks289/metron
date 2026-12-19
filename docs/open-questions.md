@@ -55,3 +55,8 @@ Q-06 clarification — the athlete reports independent 1–10 ratings for each
 recording, including each leg of a grouped workout. See [grouping examples](work-items/M-002.3.md#confirmed-effort-scope--recording-versus-logical-session).
 Raw encoding, duration basis and validation of any component-load aggregation
 remain open. The proposed 0–10 protocol is not the confirmed Garmin scale.
+
+Q-04 has [local lifecycle evidence](work-items/M-003.1.md#implementation-record)
+for ownership, concurrent reads, serial writes and shutdown. DuckDB can create
+a missing file during writable open, so external maintenance requires downtime.
+Schema identity, archive consistency and restore with manual records remain open.

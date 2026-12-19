@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from metron import cli
+from metron.config import data_dir
 
 
 @pytest.mark.parametrize("mode", ["api", "web", "dev"])
@@ -45,3 +46,43 @@ def test_missing_executable(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(cli.COMMANDS, "web", ("/missing/metron-test-only",))
     with pytest.raises(SystemExit, match="1"):
         cli.main()
+
+
+def test_initialise_inbox_once(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = data_dir()
+    root.mkdir(mode=0o700)
+    inbox = root / "inbox"
+    inbox.mkdir()
+    original = inbox / "original.fit"
+    original.write_bytes(b"original")
+    monkeypatch.setattr(sys, "argv", ["metron", "storage", "init"])
+    assert cli.main() == 0
+    target = root / "metron.duckdb"
+    assert target.stat().st_mode & 0o777 == 0o600
+    identity = target.stat().st_ino
+    with pytest.raises(SystemExit, match="1"):
+        cli.main()
+    assert "already exists" in capsys.readouterr().err
+    assert original.read_bytes() == b"original"
+    assert target.stat().st_ino == identity
+
+
+@pytest.mark.parametrize(
+    "layout", ["missing_parent", "raw", "backups", "metron.duckdb.wal", "other"]
+)
+def test_init_refuses_unsafe_layout(
+    layout: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    root = tmp_path / "store"
+    if layout != "missing_parent":
+        root.mkdir(mode=0o700)
+        (root / layout).touch()
+    else:
+        root = root / "missing"
+    monkeypatch.setenv("METRON_DATA_DIR", str(root))
+    monkeypatch.setattr(sys, "argv", ["metron", "storage", "init"])
+    with pytest.raises(SystemExit, match="1"):
+        cli.main()
+    assert not (root / "metron.duckdb").exists()

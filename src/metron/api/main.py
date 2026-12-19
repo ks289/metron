@@ -1,11 +1,27 @@
+from asyncio import to_thread
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from metron.api import health
+from metron.api import health, readiness
+from metron.persistence.database import Database
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    database = await to_thread(Database.start)
+    app.state.database = database
+    try:
+        yield
+    finally:
+        await to_thread(database.close)
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Metron")
+    app = FastAPI(title="Metron", lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
-    app.include_router(health.router, prefix="/api/v1")
+    for router in (health.router, readiness.router):
+        app.include_router(router, prefix="/api/v1")
     return app

@@ -26,12 +26,17 @@ def test_terminal_labels(
     assert capsys.readouterr().out == f"{prefix} ready\n"
 
 
-def test_hung_child_forces_group_shutdown(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("api", [True, False], ids=["drain-api", "terminate-web"])
+def test_slow_shutdown(monkeypatch: pytest.MonkeyPatch, api: bool) -> None:
     process = Mock(pid=123, wait=AsyncMock(side_effect=[TimeoutError, 0]))
     kill = Mock()
     monkeypatch.setattr(cli.os, "killpg", kill)
-    asyncio.run(cli.stop(process))
-    assert kill.call_args_list == [call(123, signal.SIGTERM), call(123, signal.SIGKILL)]
+    asyncio.run(cli.stop(process, api=api))
+    expected = [call(123, signal.SIGTERM)]
+    if not api:
+        expected.append(call(123, signal.SIGKILL))
+    assert kill.call_args_list == expected
+    process.kill.assert_not_called()
     assert process.wait.await_count == 2
 
 
