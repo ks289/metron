@@ -11,3 +11,7 @@ register for unresolved choices.
 | [M-001.2](M-001.2.md) | Development workflow, privacy and CI | Complete |
 | [M-001.3](M-001.3.md) | Local API and browser connection | Complete |
 | [M-001.4](M-001.4.md) | Development launcher, testing and UI conventions | Complete |
+| [M-002 preparation](M-002-preparation.md) | Garmin export collection skill | [Initial samples reviewed](M-002-sample-review.md) |
+| [M-002.1](M-002.1.md) | Personal API documentation and integration design | Approved |
+| [M-002.2](M-002.2.md) | Three-activity authenticated comparison | Complete |
+| [M-002.3](M-002.3.md) | Source mapping and canonical contracts | Approved, verification pending |

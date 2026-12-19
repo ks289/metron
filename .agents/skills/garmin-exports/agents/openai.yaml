@@ -1,0 +1,4 @@
+interface:
+  display_name: "Garmin Exports"
+  short_description: "Collect and review local Garmin activity exports"
+  default_prompt: "Use $garmin-exports to check which Garmin samples we still need for Metron."

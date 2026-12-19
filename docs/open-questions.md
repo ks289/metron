@@ -38,3 +38,20 @@ All other implementation details can be iterated through small prototypes, docum
 
 Q-02 has [local compatibility results](work-items/M-001.1.md) for Python 3.15.2
 and the browser toolchain. The athlete approved the dependencies and confirmed the build and integration tests passed. Q-02 is resolved for this local baseline.
+
+Q-01 has a [documented Personal API route and proposed probe](work-items/M-002.1.md).
+Account-level coverage, applicable supplemental terms, historical depth and
+effective quotas remain open. Q-03 and Q-05 remain provisional pending evidence.
+
+[M-002.2](work-items/M-002.2.md) verified Q-01 authentication and original FIT
+retrieval on three runs. Q-03 has evidence on duration, dynamics and repeat
+fields. Q-05 still requires revision and historical coverage experiments.
+
+[M-002.3](work-items/M-002.3.md) proposes Q-03 field mappings and contract
+tests. Q-06 needs a Garmin self-report scale check against displayed ratings
+before normalising FIT or API effort values or calculating session load.
+
+Q-06 clarification — the athlete reports independent 1–10 ratings for each
+recording, including each leg of a grouped workout. See [grouping examples](work-items/M-002.3.md#confirmed-effort-scope--recording-versus-logical-session).
+Raw encoding, duration basis and validation of any component-load aggregation
+remain open. The proposed 0–10 protocol is not the confirmed Garmin scale.

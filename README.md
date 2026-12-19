@@ -87,3 +87,9 @@ npm --prefix frontend run mutate
 
 See [M-001.4](docs/work-items/M-001.4.md) for the targets, code walkthrough,
 coverage limits and how to interpret failures.
+
+### Garmin sample collection
+
+Use [$garmin-exports](.agents/skills/garmin-exports/SKILL.md) to request
+representative recordings or review local sample coverage. Save untouched
+downloads in the external Garmin inbox. See the [M-002 preparation record](docs/work-items/M-002-preparation.md).
