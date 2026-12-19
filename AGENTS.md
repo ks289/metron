@@ -16,6 +16,21 @@ Build an explainable, local-first running analytics application that supports at
 - Prefer simple, maintainable solutions over speculative abstractions. Do not add persistence formats, providers, infrastructure or autonomous agents merely for future possibilities.
 - If a calculation is unsettled, make its status and limitations explicit. Do not substitute a plausible-looking formula without checking its definition, assumptions and validation needs.
 
+## Code quality and review
+
+- Apply KISS and Clean Code principles. Prefer small, cohesive functions, descriptive domain names, explicit inputs and clear failure paths. Keep side effects at the boundaries. Explain non-obvious decisions and invariants in comments.
+- Apply DRY to knowledge and behaviour. Keep each rule in one place. Extract shared logic when callers need the same behaviour to evolve together. Avoid abstractions based on superficial similarity.
+- Follow idiomatic, readable Python in the spirit of Fluent Python. Use standard protocols, context managers, comprehensions and type hints where they clarify intent. Prefer straightforward control flow over clever expressions.
+- Test observable behaviour, including important failure paths. In each deliverable record, explain the code structure, relevant coding practices and tricky logic with links to the implementation and tests.
+- Keep test suites compact. Aim for full line, branch and function coverage of application code. Exercise normal, extreme and exceptional inputs, including meaningful permutations of compound conditions. Branch coverage alone does not prove those permutations were exercised.
+- Use shared fixtures and scoped setup/teardown for isolation. Parameterise cases with descriptive IDs when they share the same behaviour and assertions. Avoid redundant cases and unrelated assertions bundled to lower the test count. Report measured coverage and any unverified gaps separately.
+
+## Frontend and testing conventions
+
+- Use `@/` for imports from frontend/src. Keep TypeScript paths as the source of truth for Vite and Vitest. Relative imports are fine for adjacent files that travel together, such as an isolated mutation fixture.
+- Co-locate typed Emotion styles in `Component.styles.ts`. Keep component rules scoped, use global rules only for page defaults, and preserve keyboard focus and non-colour feedback.
+- Separate unit, component and integration responsibilities. Use targeted mutation tests on consequential rules to assess assertion quality. Keep them separate from routine coverage checks and report the scope of mutation results.
+
 ## Engineering boundaries
 
 - Python backend (FastAPI), React/TypeScript browser frontend, DuckDB persistence, original raw files, Polars for appropriate transforms. Use uv, Ruff and ty; prefer the intended Python 3.15 target if the dependencies support it. Verify versions and compatibility during setup.

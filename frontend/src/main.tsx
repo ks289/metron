@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
-import { Title } from "./Title";
+import { App } from "@/App";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing root element");
-createRoot(root).render(<Title />);
+createRoot(root).render(<App />);

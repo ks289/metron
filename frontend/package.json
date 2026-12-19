@@ -7,19 +7,27 @@
   },
   "packageManager": "npm@12.2.3",
   "scripts": {
-    "lint": "biome check src",
+    "dev": "vite",
+    "lint": "biome check src scripts vite.config.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "vite build"
+    "build": "vite build",
+    "coverage": "vitest run --coverage",
+    "mutate": "node scripts/mutate.mjs"
   },
   "dependencies": {
+    "@emotion/css": "^11.13.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

@@ -240,3 +240,10 @@ __marimo__/
 node_modules/
 frontend/dist/
 *.tsbuildinfo
+
+# Test and mutation reports
+/mutants/
+/frontend/coverage/
+/frontend/mutation-*/
+/frontend/.vitest/
+/coverage.json

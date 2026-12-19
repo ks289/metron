@@ -21,10 +21,15 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "coverage>=7.18.0",
     "httpx2>=2.18.1",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
     "ty>=1.5.0",
+]
+mutation = [
+    "mutmut>=3.10.0",
 ]
 spike = [
     "fitdecode>=0.11.0",
@@ -41,4 +46,17 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-ra"
+addopts = "-ra --import-mode=importlib"
+
+[project.scripts]
+metron = "metron.cli:main"
+
+[tool.coverage.run]
+branch = true
+source = ["src/metron"]
+
+[tool.mutmut]
+on_dependency_change = "rerun"
+source_paths = ["src/metron"]
+only_mutate = ["src/metron/config.py"]
+pytest_add_cli_args_test_selection = ["tests/unit/test_config.py"]

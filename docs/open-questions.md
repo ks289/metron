@@ -37,4 +37,4 @@ All other implementation details can be iterated through small prototypes, docum
 ## Phase 0 evidence
 
 Q-02 has [local compatibility results](work-items/M-001.1.md) for Python 3.15.2
-and the browser toolchain. Review is pending. Hosted Linux CI remains unverified.
+and the browser toolchain. The athlete approved the dependencies and confirmed the build and integration tests passed. Q-02 is resolved for this local baseline.

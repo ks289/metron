@@ -21,8 +21,8 @@ This is the v0.1 design baseline for implementation, consolidated from the proje
 
 ## Development
 
-Start with the [implementation records](docs/work-items/README.md). The current
-frontend renders a heading for build verification. There is no application server yet.
+The [local connection check](docs/work-items/M-001.3.md) is the first working
+browser slice. It checks API responsiveness only. No athlete data is required.
 
 Use Python 3.15, uv 0.14.0, Node 26.15.1 and npm 12.2.3. Check installed versions
 with `uv --version`, `node --version` and `npm --version`. On this Mac,
@@ -39,7 +39,7 @@ uv sync --locked --group spike
 uv run --no-sync ruff check .
 uv run --no-sync ruff format --check .
 uv run --no-sync ty check
-uv run --no-sync pytest
+uv run --no-sync pytest --cov --cov-report=term-missing
 ```
 
 For the frontend, run the following from the repository root.
@@ -49,7 +49,7 @@ cd frontend
 npm ci
 npm run lint
 npm run typecheck
-npm test
+npm run coverage
 npm run build
 ```
 
@@ -57,3 +57,33 @@ Installation needs package registry access or populated caches. Subsequent check
 run locally. Keep real exports, credentials and backups outside the checkout.
 Storage defaults to `~/metron-data`. Set `METRON_DATA_DIR` to an absolute path
 to override it. No database or archive is created by configuration.
+
+### Start Metron locally
+
+From the repository root on macOS or Linux, after the installs above, run
+
+```sh
+uv run metron dev
+```
+
+Open [Metron](http://127.0.0.1:5173/). The terminal prefixes output with
+`[api]` and `[web]`. Ctrl+C stops both services. Set `NO_COLOR=1` for plain text.
+If either service exits, the launcher stops the other. Keep ports 8000 and 5173 free.
+Restart after Python edits. Vite handles browser changes during development.
+
+For independent debugging use `uv run metron api` and `uv run metron web` in
+separate terminals. Check [the API directly](http://127.0.0.1:8000/api/v1/health).
+The browser checks once. Use **Retry** after starting or restarting the API.
+A Vite proxy error is expected while Python is stopped.
+
+### Targeted mutation checks
+
+Run separately from normal CI at the repository root.
+
+```sh
+uv run --locked --group mutation mutmut run --max-children 2
+npm --prefix frontend run mutate
+```
+
+See [M-001.4](docs/work-items/M-001.4.md) for the targets, code walkthrough,
+coverage limits and how to interpret failures.
