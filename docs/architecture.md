@@ -50,13 +50,13 @@ A configurable data directory (not in version control):
 metron-data/
   raw/
     garmin/
-      activities/<external-id>/<content-hash>.<original-extension>
+      sha256/<first-two-hex>/<full-sha256>
       ...
   metron.duckdb
   backups/
 ```
 
-Illustrative paths; preserve actual original formats (e.g. FIT and JSON) when accessible. A manifest in DuckDB links raw objects, checksums, source identifiers and import events. No parquet layer or separate SQLite application database initially.
+[M-003.2](work-items/M-003.2.md) stores unchanged payloads under extensionless names derived from the original bytes. The [v1 DuckDB manifest](work-items/M-003.3.md#implementation-record) links verified raw objects to offline ingestion runs through source artifacts. Startup checks the schema. Explicit offline commands handle upgrades and archive verification. No parquet layer or separate SQLite application database initially.
 
 DuckDB is the structured store for canonical summaries/streams, manual records, versions and selected analytical results. Treat source-derived and athlete-owned records as separate logical ownership domains. A raw archive cannot reconstruct manual annotations, goals, approved plans or knowledge references. Back up both archive and DB; rebuild only source-derived records.
 

@@ -6,6 +6,7 @@ import os
 import signal
 import sys
 from contextlib import suppress
+from pathlib import Path
 
 COMMANDS = {
     "api": (
@@ -110,26 +111,51 @@ def main() -> int:
     for name in ("dev", *COMMANDS):
         modes.add_parser(name)
     storage = modes.add_parser("storage", help="Offline storage maintenance")
-    storage.add_argument("action", choices=["init"])
-    mode = parser.parse_args().mode
+    actions = storage.add_subparsers(dest="action", required=True)
+    actions.add_parser("init")
+    actions.add_parser("verify")
+    actions.add_parser("migrate").add_argument("--adopt-empty", action="store_true")
+    args = parser.parse_args()
     try:
-        if mode == "storage":
-            from metron.persistence.store import StorageError, initialise
-
-            try:
-                initialise(
-                    announce=lambda root: print(f"Initialising storage in {root}", flush=True)
-                )
-            except StorageError as error:
-                parser.exit(1, f"Cannot initialise storage: {error.reason.value}\n")
-            except FileExistsError:
-                parser.exit(1, "Storage target already exists. No changes made.\n")
-            except OSError:
-                parser.exit(1, "Cannot initialise storage. Check the directory and permissions.\n")
-            print("Storage initialised.")
-            return 0
-        return asyncio.run(run(mode))
+        if args.mode == "storage":
+            return _storage(parser, args)
+        return asyncio.run(run(args.mode))
     except KeyboardInterrupt:
         return 130
     except OSError as error:
         parser.exit(1, f"metron: {error}\n")
+
+
+def _confirm_empty(root: Path) -> bool:
+    if (root / "raw").exists():
+        print("Existing archive needs reconciliation. Run storage verify after adoption.")
+    return input(f"Type the full path to adopt the empty database in {root}: ") == str(root)
+
+
+def _storage(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    import duckdb
+
+    from metron.persistence.store import StorageError, initialise, migrate
+    from metron.persistence.verify import verify
+
+    try:
+        if args.action == "init":
+            initialise(announce=lambda root: print(f"Initialising storage in {root}", flush=True))
+            print("Storage initialised.")
+        elif args.action == "migrate":
+            migrate(confirm_empty=_confirm_empty if args.adopt_empty else None)
+            print("Storage schema is current.")
+        else:
+            issues = verify()
+            if issues:
+                for name, count in sorted(issues.items()):
+                    print(f"{name}={count}")
+                return 1
+            print("Storage verified.")
+    except StorageError as error:
+        parser.exit(1, f"Storage unavailable: {error.reason.value}\n")
+    except FileExistsError:
+        parser.exit(1, "Storage target already exists. No changes made.\n")
+    except OSError, EOFError, duckdb.Error:
+        parser.exit(1, "Storage operation incomplete. Check ownership and integrity.\n")
+    return 0

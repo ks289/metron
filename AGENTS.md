@@ -6,6 +6,8 @@ Build an explainable, local-first running analytics application that supports at
 
 ## Workflow
 
+- Maintain the [project tracker](docs/work-items/README.md) when work starts, changes review stage, becomes blocked or is accepted. Link the deliverable record, keep the board and register consistent and check phase exits against evidence. Record design approval before implementation and athlete acceptance before marking work complete.
+
 - Keep a separate review record in `docs/work-items/` for each deliverable, covering what changed, why, alternatives, checks, limitations and open questions. Stop for athlete review before the next deliverable unless explicitly authorised to batch them.
 - Check latest stable releases when selecting or updating tools, frameworks and dependencies. Lock tested versions and document compatibility exceptions.
 

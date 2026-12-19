@@ -1,11 +1,15 @@
 """One database owner per application lifespan, one cursor per operation."""
 
 from collections.abc import Generator
-from contextlib import AbstractContextManager, ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
+from pathlib import Path
 from threading import Condition, Lock
+from typing import BinaryIO
 
 import duckdb
 
+from metron.persistence import manifest, schema
+from metron.persistence.archive import Receipt, install
 from metron.persistence.store import (
     DATABASE,
     Reason,
@@ -17,6 +21,7 @@ from metron.persistence.store import (
 
 
 class Database:
+    _root: Path
     _db: duckdb.DuckDBPyConnection
 
     def __init__(self) -> None:
@@ -35,8 +40,10 @@ class Database:
                 if not root.exists():
                     return owner
                 resources.enter_context(own_directory(root))
+                owner._root = root
                 owner._db = open_existing(root / DATABASE)
                 resources.callback(owner._db.close)
+                schema.validate(owner._db)
                 owner._reason = None
                 owner.check()
             except StorageError as error:
@@ -59,43 +66,74 @@ class Database:
     def close(self) -> None:
         with self._state:
             self._reason = Reason.STOPPING
+            self._state.notify_all()
             self._state.wait_for(lambda: self._active == 0)
             self._resources.close()
 
     @contextmanager
-    def _transaction(self, *, writable: bool) -> Generator[duckdb.DuckDBPyConnection]:
+    def _operation(self) -> Generator[None]:
         with self._state:
             if self._reason:
                 raise StorageError(self._reason)
             self._active += 1
         try:
-            with self._db.cursor() as cursor:
-                cursor.execute("SET TimeZone = 'UTC'")
-                cursor.execute("BEGIN" if writable else "BEGIN TRANSACTION READ ONLY")
-                try:
-                    yield cursor
-                except BaseException as error:
-                    try:
-                        cursor.rollback()
-                    except duckdb.Error:
-                        error.add_note("Rollback failed. Reconcile before retrying.")
-                    raise
-                else:
-                    cursor.commit()
+            yield
         finally:
             with self._state:
                 self._active -= 1
                 self._state.notify_all()
 
-    def read(self) -> AbstractContextManager[duckdb.DuckDBPyConnection]:
-        return self._transaction(writable=False)
+    def archive(
+        self,
+        source: BinaryIO,
+        *,
+        expected_size: int | None = None,
+        expected_sha256: str | None = None,
+    ) -> Receipt:
+        with self._operation():
+            return install(
+                self._root, source, expected_size=expected_size, expected_sha256=expected_sha256
+            )
+
+    def ingest(self, request: manifest.Export, source: BinaryIO) -> manifest.Registration:
+        with self._operation():
+            return manifest.ingest(self._root, self._write, request, source)
 
     @contextmanager
-    def write(self) -> Generator[duckdb.DuckDBPyConnection]:
+    def _transaction(self, *, writable: bool) -> Generator[duckdb.DuckDBPyConnection]:
+        with self._db.cursor() as cursor:
+            cursor.execute("SET TimeZone = 'UTC'")
+            cursor.execute("BEGIN" if writable else "BEGIN TRANSACTION READ ONLY")
+            try:
+                yield cursor
+            except BaseException as error:
+                try:
+                    cursor.rollback()
+                except duckdb.Error:
+                    error.add_note("Rollback failed. Reconcile before retrying.")
+                raise
+            else:
+                cursor.commit()
+
+    @contextmanager
+    def read(self) -> Generator[duckdb.DuckDBPyConnection]:
+        with self._operation(), self._transaction(writable=False) as cursor:
+            yield cursor
+
+    @contextmanager
+    def _write(self, *, check_admission: bool = False) -> Generator[duckdb.DuckDBPyConnection]:
         if not self._writer.acquire(timeout=5):
             raise StorageError(Reason.IN_USE)
         try:
-            with self._transaction(writable=True) as cursor:
+            with (
+                self._operation() if check_admission else nullcontext(),
+                self._transaction(writable=True) as cursor,
+            ):
                 yield cursor
         finally:
             self._writer.release()
+
+    @contextmanager
+    def write(self) -> Generator[duckdb.DuckDBPyConnection]:
+        with self._write(check_admission=True) as cursor:
+            yield cursor

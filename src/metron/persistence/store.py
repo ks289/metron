@@ -5,31 +5,18 @@ import os
 import stat
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
-from enum import StrEnum
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import duckdb
 
 from metron.config import data_dir
+from metron.persistence import schema
+from metron.persistence.errors import Reason as Reason
+from metron.persistence.errors import StorageError as StorageError
 
 DATABASE = "metron.duckdb"
 CHECKOUT = Path(__file__).resolve().parents[3]
-
-
-class Reason(StrEnum):
-    UNINITIALISED = "uninitialised"
-    MISSING = "missing_database"
-    IN_USE = "in_use"
-    CONFIGURATION = "configuration_error"
-    UNAVAILABLE = "storage_unavailable"
-    STOPPING = "stopping"
-
-
-class StorageError(Exception):
-    def __init__(self, reason: Reason) -> None:
-        self.reason = reason
-        super().__init__(reason.value)
 
 
 def storage_root() -> Path:
@@ -96,6 +83,7 @@ def initialise(*, announce: Callable[[Path], None] | None = None) -> Path:
             fresh = Path(staging) / DATABASE
             try:
                 with duckdb.connect(str(fresh), config={"enable_external_access": False}) as db:
+                    schema.upgrade(db, adopt=True)
                     db.execute("CHECKPOINT")
             except duckdb.Error as error:
                 raise StorageError(Reason.UNAVAILABLE) from error
@@ -112,7 +100,7 @@ def file_identity(path: Path) -> tuple[int, int]:
     return info.st_dev, info.st_ino
 
 
-def open_existing(path: Path) -> duckdb.DuckDBPyConnection:
+def open_existing(path: Path, *, read_only: bool = False) -> duckdb.DuckDBPyConnection:
     if not path.exists() and not path.is_symlink():
         raise StorageError(missing_reason(path.parent))
     for suffix in (".wal", ".tmp"):
@@ -120,7 +108,9 @@ def open_existing(path: Path) -> duckdb.DuckDBPyConnection:
             raise StorageError(Reason.CONFIGURATION)
     identity = file_identity(path)
     try:
-        db = duckdb.connect(str(path), config={"enable_external_access": False})
+        db = duckdb.connect(
+            str(path), read_only=read_only, config={"enable_external_access": False}
+        )
     except duckdb.IOException as error:
         if "could not set lock" in str(error).lower():
             raise StorageError(Reason.IN_USE) from error
@@ -128,10 +118,20 @@ def open_existing(path: Path) -> duckdb.DuckDBPyConnection:
     try:
         if file_identity(path) != identity:
             raise StorageError(Reason.UNAVAILABLE)
-        # Replace this empty-catalogue guard with migration validation in M-003.3.
-        if db.execute("SELECT 1 FROM information_schema.tables LIMIT 1").fetchone():
-            raise StorageError(Reason.UNAVAILABLE)
         return db
     except BaseException:
         db.close()
         raise
+
+
+def migrate(*, confirm_empty: Callable[[Path], bool] | None = None) -> None:
+    root = storage_root()
+    with own_directory(root):
+        path = root / DATABASE
+        with open_existing(path) as db:
+            if confirm_empty is not None:
+                if schema.catalogue(db) or not confirm_empty(root):
+                    raise StorageError(Reason.INVALID)
+            schema.upgrade(db, adopt=confirm_empty is not None)
+        with open_existing(path) as reopened:
+            schema.validate(reopened)

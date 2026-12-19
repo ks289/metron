@@ -2,6 +2,8 @@
 
 **Status:** Proposed sequencing. Each phase produces a usable vertical slice and test evidence. Scope is prioritised; phase estimates are intentionally omitted until existing repository and Garmin coverage are inspected.
 
+See the [project tracker](work-items/README.md) for the current board, deliverable records, data load sequence and milestone dependencies. This plan defines phase scope and acceptance criteria.
+
 ## Phase 0 — foundation and source spike
 
 **Deliver:** repo skeleton, dev/test workflow, sample exports, archive and database proof of concept.
@@ -87,19 +89,9 @@ Phase 2 and 3 are separable after the ingestion foundation; implement a thin per
 
 For each slice: spec and acceptance tests; source fixtures; pure metric tests including units and missingness; persistence/migration integration tests; API schema tests; UI behaviour/empty/error state tests; lint/type/build; measure query performance against real history before optimising. Record actual method choices and research references. Revisit [open questions](open-questions.md) as needed.
 
-## Initial issue list
+## Milestone sequencing
 
-| Work item | Dependency |
-|---|---|
-| M-001 Inspect repo, confirm dependency and tooling compatibility | None |
-| M-002 Verify Garmin access and representative export shape | None |
-| M-003 Create archive manifest + versioned schema + fixtures | M-001/002 |
-| M-004 Implement offline import, stable IDs and safe replay | M-003 |
-| M-005 Activity summary/detail API + UI | M-004 |
-| M-006 Add annotations/RPE and test backup preservation | M-004 |
-| M-007 Implement weekly volume and coverage | M-005 |
-| M-008 Record races and compute baseline equivalencies + goal gap | M-005 |
-| M-009 Version zones and compute distributions | M-004/006 |
-| M-010 Logical session grouping/segment corrections | M-005/006 |
-
-Order does not require building broad foundations before any useful feature. Complete first slice before expanding implementation scope.
+The [roadmap](work-items/README.md#roadmap) extends the original M-001 through
+M-010 issue list and preserves their IDs. Use its dependencies to plan work.
+Deliver small useful slices before expanding foundations. The initial race
+ladder can proceed independently of the full training analysis pipeline.

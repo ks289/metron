@@ -16,6 +16,7 @@ This is the v0.1 design baseline for implementation, consolidated from the proje
 | [Analytics methodology](docs/analytics-methodology.md) | Definitions, candidate calculations, evidence and validation |
 | [Recommendation design](docs/recommendation-design.md) | Evidence-informed block recommendations and collaborative refinement |
 | [Decisions](docs/decisions.md) | Agreed design decisions and delegated defaults |
+| [Project tracker](docs/work-items/README.md) | Current board, review status, data loads and milestone dependencies |
 | [Implementation plan](docs/implementation-plan.md) | Vertical slices, dependencies and acceptance tests |
 | [Open questions](docs/open-questions.md) | Unresolved details to settle during implementation |
 
@@ -116,3 +117,20 @@ new, initialise it once and restart. For `in_use`, check for another owner.
 For `missing_database`, preserve the directory for recovery. Never delete a
 WAL or replace files while the server is running. Use Ctrl+C and let the API
 finish active work. See [M-003.1](docs/work-items/M-003.1.md#implementation-record).
+
+### Offline storage maintenance
+
+Stop the backend and check the selected data root first. New stores already
+include the current schema. These commands use the same root as the API.
+
+| Command | When to use it |
+|---|---|
+| `uv run metron storage verify` | Audit the manifest, archive and abandoned staging entries. A clean check exits 0. Discrepancies or an incomplete check exit 1. No repairs are made. |
+| `uv run metron storage migrate` | Apply pending migrations to a recognised older store after reviewing the upgrade and backup. A current schema is unchanged. |
+| `uv run metron storage migrate --adopt-empty` | Only for a known empty pre-schema Metron database reporting `schema_unidentified`. Confirm by entering the displayed absolute path. Verify any existing archive afterwards. |
+
+For `migration_required` use the ordinary migration command. For
+`schema_newer` use a compatible release. For `schema_invalid` stop and
+investigate the database and migration package before retrying. Never edit
+applied scripts or erase history to force startup. See the
+[M-003.3 record](docs/work-items/M-003.3.md#implementation-record).

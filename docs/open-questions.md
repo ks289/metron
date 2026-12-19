@@ -59,4 +59,7 @@ remain open. The proposed 0–10 protocol is not the confirmed Garmin scale.
 Q-04 has [local lifecycle evidence](work-items/M-003.1.md#implementation-record)
 for ownership, concurrent reads, serial writes and shutdown. DuckDB can create
 a missing file during writable open, so external maintenance requires downtime.
-Schema identity, archive consistency and restore with manual records remain open.
+[M-003.3](work-items/M-003.3.md#implementation-record) adds local evidence for
+schema checks, transactional upgrades, manifest recovery and read-only
+reconciliation. Keep Q-04 open until M-003.6 demonstrates restoring both
+archive and database with athlete-owned records intact.

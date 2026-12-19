@@ -10,11 +10,11 @@ Baseline compiled 2026-12-19.
 |---|---|---|
 | D-001 | Agreed | Personal local-first running performance analytics, primarily next-block development and retrospective evaluation, not day-to-day coaching. |
 | D-002 | Agreed | Garmin only initially; retain all raw imported in-scope data; no initial wellness/recovery ingestion. |
-| D-003 | Agreed | Raw archive + DuckDB; drop SQLite/Parquet as separate storage layers initially. Polars for transformations where helpful. |
+| D-003 | Agreed | Content-addressed raw archive by SHA-256 ([M-003.2](work-items/M-003.2.md)) + DuckDB; drop SQLite/Parquet as separate storage layers initially. Polars for transformations where helpful. |
 | D-004 | Default | Provider-independent canonical IDs; preserve immutable raw objects/versions, build replayable parsing and preserve manual data on rebuild. |
 | D-005 | Agreed | Manual annotations, lactate and athlete context as first-class records. |
 | D-006 | Agreed | Full-stack Python/FastAPI + React/TypeScript; uv, Ruff, ty, preferred Python 3.15 subject to compatibility. Streamlit useful for prototyping, not required in production. |
-| D-007 | Default | Local one-process write ownership; privacy-preserving offline-first core; versioned methods and migrations. |
+| D-007 | Agreed | One local write owner, offline-first operation and [explicit offline schema migrations](work-items/M-003.3.md). Validate on startup. Register verified archive objects transactionally and audit offline without automatic repair. Keep analytical methods versioned. |
 | D-008 | Agreed | Hybrid block definition: athlete sets objectives/periods, system analyses and proposes subdivisions. |
 | D-009 | Agreed | Structured coaching principles, athlete training-style inputs and constraints as data for agent context, not verbatim coaching plans or rigid philosophy templates. |
 

@@ -1,9 +1,37 @@
-# Implementation records
+# Metron project tracker
 
-Each deliverable has its own review record. Read alongside the linked code and
-lockfiles. Document review questions and subsequent changes in the same record.
-Use the decision register for confirmed design changes and the open questions
-register for unresolved choices.
+**Phase 0 · Implementation review · [M-003.3 — Schema, migrations and manifest](M-003.3.md)**
+
+The approved design is implemented locally. Review the
+[transaction order, recovery tests and limitations](M-003.3.md#implementation-record)
+before accepting the deliverable. M-003.4 remains in the backlog.
+
+[Board](#board) · [Records](#deliverable-register) · [Data loads](#data-loads) · [Roadmap](#roadmap) · [Review gates](#review-gates)
+
+## Board
+
+| Stage | Work |
+|---|---|
+| Backlog | Next up is M-003.4 sample summaries, then M-003.5 replay and M-003.6 recovery. All unscheduled work is in the roadmap below. |
+| Design review | — |
+| Ready | — |
+| In progress | — |
+| Implementation review | [M-003.3](M-003.3.md#implementation-record) |
+| Complete | M-001.1–4, M-002.1 design, M-002.2, M-003.1–2 |
+
+### Open decisions and blockers
+
+- **M-002.3** — [Sample verification](M-002.3.md#pre-m-003-verification--source-agreement) supports session cadence. Keep raw effort per recording. Resolve encoding and duration before calculating RPE load (Q-06). This does not block the manifest.
+- **M-003** — Q-04 has local migration and reconciliation evidence. Restore with manual data remains open for M-003.6. The personal inbox is intentionally empty. Select a verified sample for M-003.4.
+- **M-004** — Confirm API coverage, historical limits and checkpoint policy before backfill (Q-01, Q-05). Report inaccessible history explicitly.
+
+See [open questions](../open-questions.md) for unresolved choices and
+[decisions](../decisions.md) for confirmed ones.
+
+## Deliverable register
+
+Each link leads to the design, implementation evidence and review history.
+Use the board for current work and the register for individual outcomes.
 
 | Deliverable | Scope | Status |
 |---|---|---|
@@ -14,5 +42,136 @@ register for unresolved choices.
 | [M-002 preparation](M-002-preparation.md) | Garmin export collection skill | [Initial samples reviewed](M-002-sample-review.md) |
 | [M-002.1](M-002.1.md) | Personal API documentation and integration design | Approved |
 | [M-002.2](M-002.2.md) | Three-activity authenticated comparison | Complete |
-| [M-002.3](M-002.3.md) | Source mapping and canonical contracts | Approved, verification pending |
-| [M-003.1](M-003.1.md) | Storage architecture and database lifecycle | Implemented locally, awaiting review |
+| [M-002.3](M-002.3.md) | Source mapping and canonical contracts | Approved, field verification ongoing |
+| [M-003.1](M-003.1.md) | Storage architecture and database lifecycle | Complete |
+| [M-003.2](M-003.2.md) | Immutable raw archive installation | Complete |
+| [M-003.3](M-003.3.md) | Versioned schema, migrations and archive manifest | Implementation review |
+
+| Upcoming deliverable | Outcome | Depends on |
+|---|---|---|
+| M-003.4 | Archive a verified Garmin sample and persist its first canonical summary with stable identity | M-003.3, M-002.3 mappings |
+| M-003.5 | Replay offline and distinguish a changed payload from a new workout | M-003.4 |
+| M-003.6 | Restore an isolated archive and database with synthetic athlete-owned data intact | M-003.5 |
+
+## Data loads
+
+**First real sample — M-003.4. First full historical load — M-004.3.**
+The earlier three-activity experiment compared sources. It did not populate
+the application database. Use a separate development store through Phase 0.
+
+| M-004 step | Data and outcome | Depends on |
+|---|---|---|
+| M-004.1 Offline import | Real exports through a repeatable importer with IDs, summaries, laps, streams, dynamics and missingness | M-003 |
+| M-004.2 API ingestion | Small recent window. Match API and offline evidence and preserve distinct revisions | M-004.1, M-002.2 |
+| M-004.3 Historical backfill | Load accessible Garmin running history into the personal store with resumable checkpoints and failure reporting | M-004.2 |
+| M-004.4 Incremental sync | Discover new and modified activities, retry failed resources and preserve manual edits | M-004.3 |
+| M-004.5 Reconciliation | Compare counts, dates, gaps, duplicates, totals and revisions with source evidence and document coverage | M-004.4 |
+
+## Roadmap
+
+IDs are stable references. Dependencies determine order. M-008 can start
+alongside training analysis once M-005 is available. Later IDs and splits
+are planning proposals. Each analysis includes its calculation, evidence,
+validation and user-facing result where applicable. Method choices remain
+open until their design reviews.
+
+The [implementation plan](../implementation-plan.md) defines phase scope and
+full exit criteria. The checkboxes below track acceptance. Apply
+[requirements](../requirements.md) NFR-01–08 throughout.
+
+### Phase 0 — Foundation and source evidence
+
+| ID | Outcome | Depends on |
+|---|---|---|
+| M-001 | Local development, tooling, tests and browser connection | — |
+| M-002 | Garmin access, sample evidence and source contracts | — |
+| M-003 | Immutable archive, versioned database, sample summary, replay and recovery | M-001, M-002 evidence |
+
+- [x] Establish [offline development and test workflow](M-001.2.md).
+- [ ] Reopen a byte-identical real sample, parse it offline and demonstrate stable identity, schema and recovery.
+
+### Phase 1 — Ingestion and activity explorer
+
+| ID | Outcome | Depends on | Requirements |
+|---|---|---|---|
+| M-004 | [Historical and incremental ingestion](#data-loads) | M-003 | DATA-01–04, DATA-09 |
+| M-005 | Browse activities, inspect summaries, laps, streams and coverage through API and UI | M-004 | DATA-04 |
+| M-006 | Attach notes, RPE and intended purpose. Preserve edits through restore and replay | M-004 | DATA-05, DATA-09 |
+| M-007 | Weekly and monthly distance, duration, frequency, running days, elevation and coverage | M-005 | TRN-01 |
+
+- [ ] Reconcile hand-calculated totals. Show missing values, preserve notes and prevent duplicate workouts on replay and revision.
+
+### Phase 2 — Training analysis
+
+| ID | Outcome | Depends on | Requirements |
+|---|---|---|---|
+| M-009 | Version pace and HR zones independently. Show distributions, threshold and marathon-pace exposure | M-004, M-006 | TRN-02, TRN-06 |
+| M-010 | Group recordings, correct segments and compare main effort with whole session | M-005, M-006 | TRN-07, TRN-09 |
+| M-011 | Separate external load, validated HR-based TRIMP and per-recording RPE load | M-009, M-010 | TRN-03 |
+| M-012 | Show 7/28/90-day trends, monotony, strain and descriptive acute:chronic comparisons | M-007, M-011 | TRN-04, EVAL-03 |
+| M-013 | Suggest grouping, interval structure and session classifications with athlete corrections | M-009, M-010 | TRN-07–09 |
+| M-014 | Compare similar sessions, progression, hard-day spacing, interruptions and cutbacks | M-012, M-013 | TRN-08, TRN-10 |
+| M-015 | Identify and compare long runs by composition, drift, late execution and preceding load | M-011, M-013 | TRN-11–12 |
+| M-016 | Optional composite load, only if validated and explainable alongside components | M-011, M-012, Q-07 | TRN-05 |
+
+- [ ] Reconcile zones over valid time and grouped totals without double-counting. Validate calculations and avoid risk labels. M-016 is optional.
+
+### Phase 3 — Performance modelling
+
+| ID | Outcome | Depends on | Requirements |
+|---|---|---|---|
+| M-008 | Record races, time trials and context. Calculate reference equivalencies and baseline goal gap | M-005 | DATA-07, PERF-03, PERF-05–07 |
+| M-017 | Track PBs, historical performance curves and race-based Speed Ladder | M-008 | PERF-02–04 |
+| M-018 | Estimate current fitness with confidence and compare fitness and race ladders against goal-relative Speed Gap | M-017 | PERF-04–06, EVAL-02 |
+| M-019 | Examine marathon conversion using race results, specific sessions and long-run execution | M-015, M-017 | PERF-08 |
+| M-020 | Evaluate individualised performance curves against held-out races and baseline predictions | M-017, M-018 | PERF-03, PERF-06 |
+
+- [ ] Reproduce signed goal gaps and historical views without future evidence. Distinguish results, equivalencies, estimates and goals.
+
+### Phase 4 — Physiological development
+
+| ID | Outcome | Depends on | Requirements |
+|---|---|---|---|
+| M-021 | Record linked or standalone assessments, lactate stages, field tests and lab protocols | M-005 | DATA-06, PHYS-05–06 |
+| M-022 | Compare aerobic efficiency, steady pace–HR curves and durability under comparable conditions | M-015, M-021 | PHYS-02, PHYS-04 |
+| M-023 | Estimate LT1/LT2 and propose evidence-backed zone revisions for athlete approval | M-009, M-021 | PHYS-01, TRN-06 |
+| M-024 | Separate measured VO₂max, Garmin estimates and independent estimates. Track laboratory economy | M-017, M-021 | PHYS-03–05 |
+| M-025 | Assess eight dimensions with confidence, goal relevance, progress and targeted reassessment suggestions | M-018, M-019, M-022–024 | PERF-01, PHYS-07, EVAL-01–04 |
+
+- [ ] Qualify incompatible protocols and correlated evidence. Show uncertainty and unknowns where evidence is insufficient.
+
+### Phase 5 — Training blocks and planning
+
+| ID | Outcome | Depends on | Requirements |
+|---|---|---|---|
+| M-026 | Maintain dated athlete preferences, constraints, objectives, target races, blocks and phases | M-006, M-008 | DATA-08, PLAN-01 |
+| M-027 | Create and revise manual plans with reusable workout definitions and deterministic validation | M-026 | PLAN-03, DATA-09 |
+| M-028 | Match planned sessions to completed training. Review adherence and suggested subdivisions | M-010, M-014, M-027 | TRN-10, PLAN-01, PLAN-03 |
+| M-029 | Compare blocks, intended adaptations, maintenance and subsequent physiological and performance outcomes | M-025, M-028 | PLAN-02, PLAN-07, EVAL-03 |
+
+- [ ] Preserve approved versions and reconcile planned versus actual training. Evaluate stimulus and outcomes separately.
+
+### Phase 6 — Recommendations and collaboration
+
+| ID | Outcome | Depends on | Requirements |
+|---|---|---|---|
+| M-030 | Curate sourced coaching principles and workout evidence with provenance | M-027, Q-18 | PLAN-05 |
+| M-031 | Explain development and maintenance priorities from goals, evidence and constraints | M-029, M-030 | PLAN-04–05, EVAL-04 |
+| M-032 | Draft, validate, compare, refine and explicitly approve proposals with revision history | M-027, M-031 | PLAN-05–06, DATA-09 |
+| M-033 | Add opt-in AI collaboration over minimised structured context with privacy and validation checks | M-032, Q-19 | PLAN-06, NFR-05 |
+| M-034 | Review recommendation evidence and later block outcomes to inform subsequent proposals | M-029, M-032 | PLAN-07, EVAL-01 |
+
+- [ ] Reject invalid proposals, cite evidence, retain feedback and require explicit approval. Manual planning remains usable offline.
+
+## Review gates
+
+Move each deliverable through **Backlog → Design review → Ready → In progress
+→ Implementation review → Complete**. Design approval permits scheduling.
+Start implementation when authorised. Mark complete after athlete review.
+For research-only work, record acceptance of the findings. Track unresolved
+verification separately. Mark a blocker with its reason and next decision.
+
+Split later milestones into reviewable steps when their design approaches.
+Link each record here, update the board and register together, and check
+phase exits only when the evidence is linked. A milestone on the roadmap
+does not authorise implementation, personal imports or data sharing.

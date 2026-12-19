@@ -1,0 +1,121 @@
+"""Validate migration history and the live DuckDB catalogue before use."""
+
+import hashlib
+import json
+from dataclasses import dataclass
+from importlib.resources import files
+
+import duckdb
+
+from metron.persistence.errors import Reason, StorageError
+
+type Connection = duckdb.DuckDBPyConnection
+# One reviewed digest per version of the structured catalogue, independent of row data.
+CATALOGUES = ("0d8487ce4e325005fa2a7149db4dce7c25a223e26b023031c5e139f1c71a1143",)
+
+
+@dataclass(frozen=True)
+class Migration:
+    name: str
+    sql: bytes
+
+    @property
+    def checksum(self) -> str:
+        return hashlib.sha256(self.sql).hexdigest()
+
+
+def scripts() -> list[Migration]:
+    directory = files("metron.persistence").joinpath("migrations")
+    paths = sorted(
+        (p for p in directory.iterdir() if p.name.endswith(".sql")), key=lambda p: p.name
+    )
+    if len(paths) != len(CATALOGUES) or any(
+        not path.name.startswith(f"{i:04}_") for i, path in enumerate(paths, 1)
+    ):
+        raise StorageError(Reason.INVALID)
+    return [Migration(p.name, p.read_bytes()) for p in paths]
+
+
+def catalogue(db: Connection) -> list[str]:
+    # Exclude engine object IDs, estimates, and constraint ordering, which change on reopen.
+    queries = (
+        "SELECT schema_name FROM duckdb_schemas() WHERE NOT internal",
+        "SELECT schema_name, table_name FROM duckdb_tables() WHERE NOT internal",
+        "SELECT schema_name, view_name FROM duckdb_views() WHERE NOT internal",
+        "SELECT schema_name, type_name FROM duckdb_types() WHERE NOT internal",
+        "SELECT schema_name, function_name FROM duckdb_functions() WHERE NOT internal",
+        "SELECT schema_name, index_name FROM duckdb_indexes() WHERE true",
+        "SELECT schema_name, sequence_name FROM duckdb_sequences() WHERE true",
+        """SELECT schema_name, table_name, column_index, column_name, data_type,
+                  is_nullable, column_default, is_generated, generation_expression
+           FROM duckdb_columns() WHERE NOT internal""",
+        """SELECT schema_name, table_name, constraint_type, expression,
+                  constraint_column_names, referenced_table, referenced_column_names
+           FROM duckdb_constraints() WHERE true""",
+    )
+    rows = []
+    for kind, query in enumerate(queries):
+        for row in db.execute(query + " AND database_name=current_database()").fetchall():
+            rows.append(json.dumps((kind, *row)))
+    return sorted(rows)
+
+
+def fingerprint(rows: list[str]) -> str:
+    return hashlib.sha256("\n".join(rows).encode()).hexdigest()
+
+
+def version(db: Connection, plan: list[Migration]) -> int:
+    rows = catalogue(db)
+    if not rows:
+        return 0
+    if json.dumps((1, "metron", "schema_migration")) not in rows:
+        raise StorageError(Reason.INVALID)
+    try:
+        history = db.execute("""SELECT version,application,name,sql_sha256
+            FROM metron.metron.schema_migration ORDER BY version""").fetchall()
+    except duckdb.Error:
+        raise StorageError(Reason.INVALID) from None
+    if not history:
+        raise StorageError(Reason.INVALID)
+    for i, (number, app, name, digest) in enumerate(history, 1):
+        if number != i or app != "metron":
+            raise StorageError(Reason.INVALID)
+        if i <= len(plan) and (name, digest) != (plan[i - 1].name, plan[i - 1].checksum):
+            raise StorageError(Reason.INVALID)
+    if len(history) > len(plan):
+        raise StorageError(Reason.NEWER)
+    if fingerprint(rows) != CATALOGUES[len(history) - 1]:
+        raise StorageError(Reason.INVALID)
+    return len(history)
+
+
+def validate(db: Connection) -> None:
+    plan = scripts()
+    current = version(db, plan)
+    if current != len(plan):
+        raise StorageError(Reason.MIGRATE if current else Reason.UNIDENTIFIED)
+
+
+def upgrade(db: Connection, *, adopt: bool = False) -> None:
+    plan = scripts()
+    current = version(db, plan)
+    if not current and not adopt:
+        raise StorageError(Reason.UNIDENTIFIED)
+    if current and adopt:
+        raise StorageError(Reason.INVALID)
+    if current == len(plan):
+        return
+    db.begin()
+    try:
+        for i, step in enumerate(plan[current:], current + 1):
+            db.execute(step.sql.decode("utf-8"))
+            db.execute(
+                """INSERT INTO metron.metron.schema_migration
+                VALUES (?, 'metron', ?, ?, current_timestamp)""",
+                [i, step.name, step.checksum],
+            )
+        validate(db)
+    except BaseException:
+        db.rollback()
+        raise
+    db.commit()

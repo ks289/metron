@@ -40,8 +40,11 @@ def test_rollback_and_restart(db: Database) -> None:
     db.close()
     with duckdb.connect(str(data_dir() / DATABASE), read_only=True) as connection:
         assert connection.execute("SELECT * FROM test_values").fetchall() == [(3,)]
-    # User tables are not yet recognised as a Metron schema.
-    with closing(Database.start()) as restarted, pytest.raises(StorageError, match="unavailable"):
+    # Unexpected user tables are outside the recognised schema.
+    with (
+        closing(Database.start()) as restarted,
+        pytest.raises(StorageError, match="schema_invalid"),
+    ):
         restarted.check()
 
 
