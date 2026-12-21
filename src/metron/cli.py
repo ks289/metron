@@ -110,6 +110,9 @@ def main() -> int:
     modes = parser.add_subparsers(dest="mode", required=True)
     for name in ("dev", *COMMANDS):
         modes.add_parser(name)
+    from metron import import_cli
+
+    import_cli.configure(modes.add_parser("import"))
     storage = modes.add_parser("storage", help="Offline storage maintenance")
     actions = storage.add_subparsers(dest="action", required=True)
     actions.add_parser("init")
@@ -122,6 +125,8 @@ def main() -> int:
     restore.add_argument("--to", type=Path, required=True)
     args = parser.parse_args()
     try:
+        if args.mode == "import":
+            return import_cli.command(args)
         if args.mode == "storage":
             return _storage(parser, args)
         return asyncio.run(run(args.mode))

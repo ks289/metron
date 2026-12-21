@@ -118,6 +118,28 @@ For `missing_database`, preserve the directory for recovery. Never delete a
 WAL or replace files while the server is running. Use Ctrl+C and let the API
 finish active work. See [M-003.1](docs/work-items/M-003.1.md#implementation-record).
 
+### Offline activity import
+
+Stop the API. Set `METRON_DATA_DIR` to an absolute path for a private,
+initialised schema v4 store. Use a fresh development root for experiments.
+Review [backup and migration instructions](#offline-storage-maintenance)
+before touching an existing store. Import never initialises or upgrades it.
+
+```sh
+uv run metron import directory "$EXPORTS" --dry-run
+uv run metron import directory "$EXPORTS"
+uv run metron import review
+```
+
+Use `--recursive` on both directory commands to include subfolders. A dry run
+counts candidates by extension only. For explicit input order use
+`uv run metron import files "$FIRST" "$SECOND"`. Leave the originals in place.
+The first valid recording in an empty store is selected automatically.
+The CLI holds unfamiliar FITs for review and recognises repeated FITs across
+ZIP wrappers. Exit 2 means unresolved items or individual failures. Exit 1
+means a command or storage problem. See the [operator workflow](docs/work-items/M-004.1.md#1-operator-workflow)
+for identity, approval and restart commands.
+
 ### Offline storage maintenance
 
 Stop the backend and check the selected data root first. New stores already

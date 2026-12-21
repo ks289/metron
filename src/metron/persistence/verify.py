@@ -90,13 +90,38 @@ def audit(root: Path, db: schema.Connection) -> Counter[str]:
         FROM metron.metron.processing_run p
         LEFT JOIN metron.metron.activity_summary s USING(processing_id)
         WHERE (p.status='succeeded') <> (s.processing_id IS NOT NULL)""").fetchall()[0][0]
-    links = db.execute("""SELECT DISTINCT artifact_id,member_index,fit_sha256
+    issues["invalid_coverage"] = db.execute("""SELECT count(*)
+        FROM metron.metron.processing_run p LEFT JOIN metron.metron.detail_coverage c
+        USING(processing_id) WHERE (p.status='succeeded' AND p.mapping_version='fit-detail-v1')
+        <> (c.processing_id IS NOT NULL)""").fetchall()[0][0]
+    for table, field in (
+        ("activity_lap", "laps"),
+        ("activity_sample", "samples"),
+        ("timer_event", "events"),
+    ):
+        issues["invalid_detail"] += db.execute(f"""SELECT count(*)
+            FROM metron.metron.detail_coverage c FULL JOIN (
+                SELECT processing_id,count(*) AS n,min(seq) AS lo,max(seq) AS hi
+                FROM metron.metron.{table} GROUP BY processing_id
+            ) d USING(processing_id)
+            WHERE c.{field} IS DISTINCT FROM coalesce(n,0) OR lo<>0 OR hi<>n-1""").fetchall()[0][0]
+    issues["invalid_item"] = db.execute("""SELECT count(*) FROM metron.metron.import_item i
+        LEFT JOIN metron.metron.source_artifact a USING(artifact_id)
+        LEFT JOIN metron.metron.detail_coverage c USING(processing_id)
+        WHERE (i.artifact_id IS NOT NULL AND i.run_id IS DISTINCT FROM a.run_id)
+        OR (i.state IN ('new_recording','duplicate','approved','revision_review')
+            AND (c.processing_id IS NULL OR i.artifact_id IS NULL))""").fetchall()[0][0]
+    links = db.execute("""SELECT DISTINCT artifact_id,member_index,fit_sha256,false
         FROM metron.metron.processing_run JOIN metron.metron.source_revision USING(revision_id)
-        WHERE status='succeeded'""").fetchall()
-    for artifact_id, index, digest in links:
+        WHERE status='succeeded'
+        UNION SELECT i.artifact_id,NULL,r.fit_sha256,true FROM metron.metron.import_item i
+        JOIN metron.metron.processing_run p USING(processing_id)
+        JOIN metron.metron.source_revision r USING(revision_id)
+        WHERE i.artifact_id<>p.artifact_id""").fetchall()
+    for artifact_id, index, digest, shared in links:
         try:
             member = activities.artifact(db, artifact_id).member(root)
-            if (member.index, member.digest) != (index, digest):
+            if member.digest != digest or (not shared and member.index != index):
                 issues["invalid_member"] += 1
         except ArchiveError, MappingError:
             issues["unverified_member"] += 1

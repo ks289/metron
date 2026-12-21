@@ -66,7 +66,7 @@ def member(payload: bytes, format_name: str) -> Member:
         raise MappingError("invalid_zip") from None
 
 
-def decode(data: bytes) -> Summary:
+def messages_from(data: bytes) -> dict:
     from garmin_fit_sdk import Decoder, Stream
 
     # The integrity check consumes the stream. Reject trailing chained FIT files too.
@@ -86,4 +86,8 @@ def decode(data: bytes) -> Summary:
     sessions = messages.get("session_mesgs", [])
     if len(sessions) != 1:
         raise MappingError("session_count")
-    return map_session(sessions[0])
+    return dict(messages)
+
+
+def decode(data: bytes) -> Summary:
+    return map_session(messages_from(data)["session_mesgs"][0])

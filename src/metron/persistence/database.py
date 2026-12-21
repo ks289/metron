@@ -100,6 +100,10 @@ class Database:
         with self._operation():
             return manifest.ingest(self._root, self._write, request, source)
 
+    def read_member(self, source: activities.Artifact):
+        with self._operation():
+            return source.member(self._root)
+
     def process_summary(self, artifact_id: UUID) -> activities.Interpretation:
         with self._operation():
             with self._transaction(writable=False) as db:

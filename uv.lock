@@ -288,6 +288,7 @@ source = { editable = "." }
 dependencies = [
     { name = "duckdb" },
     { name = "fastapi" },
+    { name = "garmin-fit-sdk" },
     { name = "polars" },
     { name = "pydantic" },
     { name = "uvicorn" },
@@ -305,15 +306,13 @@ dev = [
 mutation = [
     { name = "mutmut" },
 ]
-spike = [
-    { name = "fitdecode" },
-    { name = "garmin-fit-sdk" },
-]
+spike = [{ name = "fitdecode" }]
 
 [package.metadata]
 requires-dist = [
     { name = "duckdb", specifier = ">=2.0.1" },
     { name = "fastapi", specifier = ">=0.168.3" },
+    { name = "garmin-fit-sdk", specifier = ">=21.223.0" },
     { name = "polars", specifier = ">=2.2.0" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "uvicorn", specifier = ">=0.58.0" },
@@ -329,10 +328,7 @@ dev = [
     { name = "ty", specifier = ">=1.5.0" },
 ]
 mutation = [{ name = "mutmut", specifier = ">=3.10.0" }]
-spike = [
-    { name = "fitdecode", specifier = ">=0.11.0" },
-    { name = "garmin-fit-sdk", specifier = ">=21.223.0" },
-]
+spike = [{ name = "fitdecode", specifier = ">=0.11.0" }]
 
 [[package]]
 name = "mutmut"

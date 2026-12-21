@@ -71,7 +71,9 @@ handling remain open for M-004.
 
 Q-04 has [local recovery evidence](work-items/M-003.6.md#implementation-record) for v3 and a test-only schema with manual records. The athlete accepted this Phase 0 proof. Repeat the drill as production annotations and plan tables arrive.
 
-[M-004.1](work-items/M-004.1.md) proposes explicit confirmation of unfamiliar
-offline recordings and versioned lap and sample mapping. Q-03 still needs
-field-level checks for cadence, dynamics and gaps. Q-05 still needs the
-identity and retry policy reviewed before implementation.
+[M-004.1](work-items/M-004.1.md#implementation-record) is accepted. Its
+three-export comparison supports Q-03 for the sampled cadence and dynamics
+fields. Device variation and gap interpretation remain open.
+[M-004.2](work-items/M-004.2.md) proposes a bounded pilot for Q-01 and Q-05.
+Confirm stable account evidence, pagination and API-only changes before
+backfill. History depth, recurring overlap and deletion policy remain open.

@@ -93,6 +93,7 @@ def _record(
     *,
     revision: UUID | None = None,
     error: str | None = None,
+    method: str | None = None,
 ) -> UUID:
     processing = uuid4()
     db.execute(
@@ -105,7 +106,7 @@ def _record(
             index,
             DECODER,
             decoder_version,
-            mapping.VERSION,
+            method or mapping.VERSION,
             "failed" if error else "succeeded",
             error,
         ],
@@ -114,7 +115,15 @@ def _record(
 
 
 def _save(
-    db: Connection, source: Artifact, member: fit.Member, decoder_version: str, summary: Summary
+    db: Connection,
+    source: Artifact,
+    member: fit.Member,
+    decoder_version: str,
+    summary: Summary,
+    *,
+    method: str | None = None,
+    new: bool = False,
+    target: UUID | None = None,
 ) -> Interpretation:
     # Serialised lookup and insert handles concurrent attempts after decoding.
     digest = member.digest
@@ -130,6 +139,18 @@ def _save(
         JOIN metron.metron.source_revision r USING(revision_id)
         WHERE p.status='succeeded' AND a.external_activity_id IS NOT NULL""").fetchall()
     activity = resolve_identity(row[0] if row else None, source.external_id, links)
+    if new and activity is not None:
+        raise mapping.MappingError("stale_decision")
+    if target is not None:
+        if (
+            activity is not None
+            or source.external_id is not None
+            or not db.execute(
+                "SELECT 1 FROM metron.metron.activity WHERE activity_id=?", [target]
+            ).fetchone()
+        ):
+            raise mapping.MappingError("identity_conflict")
+        activity = target
     initial = activity is None
     if activity is None:
         activity = uuid4()
@@ -137,9 +158,16 @@ def _save(
         revision = row[1]
         prior = db.execute(
             """SELECT processing_id FROM metron.metron.processing_run
-            WHERE artifact_id=? AND revision_id=? AND decoder_name=? AND decoder_version=?
+            WHERE (? OR artifact_id=?) AND revision_id=? AND decoder_name=? AND decoder_version=?
             AND mapping_version=? AND status='succeeded'""",
-            [source.artifact_id, revision, DECODER, decoder_version, mapping.VERSION],
+            [
+                method is not None,
+                source.artifact_id,
+                revision,
+                DECODER,
+                decoder_version,
+                method or mapping.VERSION,
+            ],
         ).fetchone()
         if prior:
             for saved in summaries(db, activity):
@@ -150,7 +178,7 @@ def _save(
             raise mapping.MappingError("missing_summary")
     else:
         if initial:
-            if db.execute("SELECT 1 FROM metron.metron.activity LIMIT 1").fetchone():
+            if not new and db.execute("SELECT 1 FROM metron.metron.activity LIMIT 1").fetchone():
                 raise mapping.MappingError("identity_review")
             db.execute(
                 "INSERT INTO metron.metron.activity VALUES (?,current_timestamp)", [activity]
@@ -160,7 +188,9 @@ def _save(
             "INSERT INTO metron.metron.source_revision VALUES (?,?,?,?)",
             [revision, activity, digest, source.observed_at],
         )
-    processing = _record(db, source, decoder_version, member.index, revision=revision)
+    processing = _record(
+        db, source, decoder_version, member.index, revision=revision, method=method
+    )
     values = summary.model_dump()
     # Only model-declared names enter SQL. Bind every value, including nested notes.
     columns = ", ".join(Summary.model_fields)
