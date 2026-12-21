@@ -2,6 +2,7 @@
 
 import fcntl
 import os
+import re
 import stat
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
@@ -16,6 +17,9 @@ from metron.persistence.errors import Reason as Reason
 from metron.persistence.errors import StorageError as StorageError
 
 DATABASE = "metron.duckdb"
+INCOMPLETE = ".metron-incomplete"
+MANIFEST = "manifest.json"
+SNAPSHOT_NAME = re.compile(r"[0-9]{8}T[0-9]{6}Z_[a-f0-9]{32}")
 CHECKOUT = Path(__file__).resolve().parents[3]
 
 
@@ -44,7 +48,7 @@ def check_private(path: Path, *, directory: bool) -> os.stat_result:
 
 
 @contextmanager
-def own_directory(root: Path) -> Generator[None]:
+def own_directory(root: Path, *, snapshot: bool = False) -> Generator[None]:
     # DuckDB locks a file, but initialisation has no file to lock yet.
     check_private(root, directory=True)
     fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
@@ -53,6 +57,11 @@ def own_directory(root: Path) -> Generator[None]:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
             raise StorageError(Reason.IN_USE) from error
+        if os.path.lexists(root / INCOMPLETE) or (
+            not snapshot
+            and (os.path.lexists(root / MANIFEST) or SNAPSHOT_NAME.fullmatch(root.name))
+        ):
+            raise StorageError(Reason.CONFIGURATION)
         yield
     finally:
         os.close(fd)

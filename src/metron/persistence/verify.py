@@ -57,7 +57,7 @@ def _walk(
             issues["unreadable"] += 1
 
 
-def _audit(root: Path, db: schema.Connection) -> Counter[str]:
+def audit(root: Path, db: schema.Connection) -> Counter[str]:
     issues: Counter[str] = Counter()
     expected = {
         digest: (path, size)
@@ -100,6 +100,16 @@ def _audit(root: Path, db: schema.Connection) -> Counter[str]:
                 issues["invalid_member"] += 1
         except ArchiveError, MappingError:
             issues["unverified_member"] += 1
+    issues["unselected"] = db.execute("""SELECT count(*) FROM metron.metron.activity
+        ANTI JOIN metron.metron.activity_selection USING(activity_id)""").fetchall()[0][0]
+    issues["invalid_selection"] = db.execute("""SELECT count(*) FROM (
+        SELECT *,row_number() OVER (PARTITION BY activity_id ORDER BY selection_no) AS expected
+        FROM metron.metron.activity_selection) d
+        LEFT JOIN metron.metron.processing_run p USING(processing_id)
+        LEFT JOIN metron.metron.source_revision r USING(revision_id)
+        LEFT JOIN metron.metron.activity_summary s USING(processing_id)
+        WHERE r.activity_id IS DISTINCT FROM d.activity_id OR p.status<>'succeeded'
+        OR s.processing_id IS NULL OR d.selection_no<>d.expected""").fetchall()[0][0]
     return +issues
 
 
@@ -107,4 +117,4 @@ def verify() -> Counter[str]:
     root = storage_root()
     with own_directory(root), open_existing(root / DATABASE, read_only=True) as db:
         schema.validate(db)
-        return _audit(root, db)
+        return audit(root, db)

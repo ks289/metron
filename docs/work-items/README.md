@@ -1,10 +1,9 @@
 # Metron project tracker
 
-**Phase 0 · Implementation review · [M-003.4 — First activity summary](M-003.4.md)**
+**Phase 1 · Design review · [M-004.1 — Offline activity import](M-004.1.md)**
 
-One real easy-run summary survived restart and retry in a private development
-store. Review the [mapping, identity rules and evidence](M-003.4.md#implementation-record)
-before accepting M-003.4. No historical load has started.
+Phase 0 is complete and accepted. Review how to admit multiple recordings,
+store lap and stream data and handle ambiguous exports before implementation.
 
 [Board](#board) · [Records](#deliverable-register) · [Data loads](#data-loads) · [Roadmap](#roadmap) · [Review gates](#review-gates)
 
@@ -12,17 +11,17 @@ before accepting M-003.4. No historical load has started.
 
 | Stage | Work |
 |---|---|
-| Backlog | Next up is M-003.5 replay and M-003.6 recovery. All unscheduled work is in the roadmap below. |
-| Design review | — |
+| Backlog | M-004.2 follows offline import. All unscheduled work is in the roadmap below. |
+| Design review | [M-004.1](M-004.1.md) |
 | Ready | — |
 | In progress | — |
-| Implementation review | [M-003.4](M-003.4.md#implementation-record) |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–3 |
+| Implementation review | — |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6 |
 
 ### Open decisions and blockers
 
 - **Q-06 follow-up** — [Sample verification](M-002.3.md#pre-m-003-verification--source-agreement) supports session cadence. Keep raw effort per recording. Resolve encoding and duration before calculating RPE load (Q-06). This does not block the FIT summary.
-- **M-003** — Q-04 has local migration and reconciliation evidence. Restore with manual data remains open for M-003.6. The easy run was loaded separately from the personal store. M-003.5 still needs revision and replay evidence.
+- **M-004.1** — Review offline identity confirmation, stream semantics and restart handling. Repeat the accepted recovery drill when production corrections and plans exist.
 - **M-004** — Confirm API coverage, historical limits and checkpoint policy before backfill (Q-01, Q-05). Report inaccessible history explicitly.
 
 See [open questions](../open-questions.md) for unresolved choices and
@@ -46,22 +45,20 @@ Use the board for current work and the register for individual outcomes.
 | [M-003.1](M-003.1.md) | Storage architecture and database lifecycle | Complete |
 | [M-003.2](M-003.2.md) | Immutable raw archive installation | Complete |
 | [M-003.3](M-003.3.md) | Versioned schema, migrations and archive manifest | Complete |
-| [M-003.4](M-003.4.md) | First archived FIT summary and stable recording identity | Implementation review |
-
-| Upcoming deliverable | Outcome | Depends on |
-|---|---|---|
-| M-003.5 | Replay offline and distinguish a changed payload from a new workout | M-003.4 |
-| M-003.6 | Restore an isolated archive and database with synthetic athlete-owned data intact | M-003.5 |
+| [M-003.4](M-003.4.md) | First archived FIT summary and stable recording identity | Complete |
+| [M-003.5](M-003.5.md) | Replay, deduplication and revision handling | Complete |
+| [M-003.6](M-003.6.md) | Backup, isolated restore and recovery drill | Complete |
+| [M-004.1](M-004.1.md) | Offline multi-recording import, laps, streams and quality | Design review |
 
 ## Data loads
 
 **First real sample — M-003.4. First full historical load — M-004.3.**
 The earlier three-activity experiment compared sources. It did not populate
-the application database. Use a separate development store through Phase 0.
+the application database. Keep M-004.1 validation in a separate development store.
 
 | M-004 step | Data and outcome | Depends on |
 |---|---|---|
-| M-004.1 Offline import | Real exports through a repeatable importer with IDs, summaries, laps, streams, dynamics and missingness | M-003 |
+| [M-004.1 Offline import](M-004.1.md) | Real exports through a repeatable importer with IDs, summaries, laps, streams, dynamics and missingness | M-003 |
 | M-004.2 API ingestion | Small recent window. Match API and offline evidence and preserve distinct revisions | M-004.1, M-002.2 |
 | M-004.3 Historical backfill | Load accessible Garmin running history into the personal store with resumable checkpoints and failure reporting | M-004.2 |
 | M-004.4 Incremental sync | Discover new and modified activities, retry failed resources and preserve manual edits | M-004.3 |
@@ -79,7 +76,7 @@ The [implementation plan](../implementation-plan.md) defines phase scope and
 full exit criteria. The checkboxes below track acceptance. Apply
 [requirements](../requirements.md) NFR-01–08 throughout.
 
-### Phase 0 — Foundation and source evidence
+### Phase 0 — Foundation and source evidence (complete)
 
 | ID | Outcome | Depends on |
 |---|---|---|
@@ -89,7 +86,8 @@ full exit criteria. The checkboxes below track acceptance. Apply
 
 - [x] Establish [offline development and test workflow](M-001.2.md).
 - [x] Reopen a byte-identical real sample, parse it offline and demonstrate [stable identity and schema](M-003.4.md#private-easy-run-check).
-- [ ] Demonstrate changed-input replay and restore with athlete-owned data in M-003.5–6.
+- [x] Demonstrate [changed-input replay and explicit approval](M-003.5.md#implementation-record).
+- [x] Accept the [M-003.6 restore evidence](M-003.6.md#implementation-record) for athlete-owned fixture data.
 
 ### Phase 1 — Ingestion and activity explorer
 

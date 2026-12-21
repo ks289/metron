@@ -1,10 +1,12 @@
 # Implementation plan
 
-**Status:** Proposed sequencing. Each phase produces a usable vertical slice and test evidence. Scope is prioritised; phase estimates are intentionally omitted until existing repository and Garmin coverage are inspected.
+**Status:** Phase 0 complete and accepted. Phase 1 starts with [offline import design](work-items/M-004.1.md). Later sequencing remains proposed. Each phase produces a usable vertical slice and test evidence. Scope is prioritised; phase estimates are intentionally omitted until existing repository and Garmin coverage are inspected.
 
 See the [project tracker](work-items/README.md) for the current board, deliverable records, data load sequence and milestone dependencies. This plan defines phase scope and acceptance criteria.
 
 ## Phase 0 — foundation and source spike
+
+[Phase 0 evidence](work-items/README.md#phase-0--foundation-and-source-evidence-complete) covers the easy, strides and treadmill samples. Race, long-run and missing-stream real examples remain future coverage.
 
 **Deliver:** repo skeleton, dev/test workflow, sample exports, archive and database proof of concept.
 

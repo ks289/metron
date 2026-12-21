@@ -207,5 +207,16 @@ def test_concurrent_retry_shutdown_and_audit(monkeypatch: pytest.MonkeyPatch) ->
         with pytest.raises(MappingError, match="missing_summary"):
             db.process_summary(source.artifact_id)
         with db.write() as cursor:
-            cursor.execute("UPDATE metron.metron.processing_run SET member_index=5")
-    assert verify() == {"invalid_processing": 1, "invalid_member": 1}
+            selected = cursor.execute("SELECT * FROM metron.metron.activity_selection").fetchall()[
+                0
+            ]
+            cursor.execute("DELETE FROM metron.metron.activity_selection")
+        with db.write() as cursor:
+            cursor.execute(
+                "UPDATE metron.metron.processing_run SET member_index=5 WHERE status='succeeded'"
+            )
+        with db.write() as cursor:
+            cursor.execute(
+                "INSERT INTO metron.metron.activity_selection VALUES (?,?,?,?,?)", selected
+            )
+    assert verify() == {"invalid_processing": 1, "invalid_member": 1, "invalid_selection": 1}

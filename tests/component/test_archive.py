@@ -77,7 +77,7 @@ def test_failure_boundary(
                 archive.hashlib, "file_digest", Mock(return_value=archive.hashlib.sha256())
             )
         elif fault == "sync":
-            patch.setattr(archive, "_sync_directory", Mock(side_effect=failure))
+            patch.setattr(archive, "sync_directory", Mock(side_effect=failure))
         elif fault == "write":
             output = mock_open()
             output.return_value.write.side_effect = failure

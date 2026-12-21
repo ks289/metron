@@ -35,7 +35,7 @@ def _directory(parent: Path, name: str) -> Path:
     return path
 
 
-def _sync_directory(path: Path) -> None:
+def sync_directory(path: Path) -> None:
     fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         os.fsync(fd)
@@ -109,11 +109,11 @@ def _publish(root: Path, staged: Path, checksum: str, size: int) -> Receipt:
         outcome = "installed"
     # A second publisher must never observe the temporary second link.
     staged.unlink()
-    _sync_directory(staged.parent)
+    sync_directory(staged.parent)
     while directory != root:
-        _sync_directory(directory)
+        sync_directory(directory)
         directory = directory.parent
-    _sync_directory(root)
+    sync_directory(root)
     return Receipt(target.relative_to(root), checksum, size, outcome)
 
 
@@ -130,7 +130,7 @@ def install(
             with _publication:
                 failure = "publication_uncertain"
                 receipt = _publish(root, staged, checksum, size)
-        _sync_directory(temporary)
+        sync_directory(temporary)
         return receipt
     except StorageError:
         raise ArchiveError("unsafe_path") from None

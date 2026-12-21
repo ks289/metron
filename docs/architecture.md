@@ -53,14 +53,14 @@ metron-data/
       sha256/<first-two-hex>/<full-sha256>
       ...
   metron.duckdb
-  backups/
+  backups/<snapshot-id>/  # independent DB, raw archive and manifest.json
 ```
 
 [M-003.2](work-items/M-003.2.md) stores unchanged payloads under extensionless names derived from the original bytes. The [v1 DuckDB manifest](work-items/M-003.3.md#implementation-record) links verified raw objects to offline ingestion runs through source artifacts. The [v2 summary](work-items/M-003.4.md#implementation-record) links one recording to FIT content revisions and immutable processing results. Startup checks the schema. Explicit offline commands handle upgrades and archive verification. No parquet layer or separate SQLite application database initially.
 
 DuckDB is the structured store for canonical summaries/streams, manual records, versions and selected analytical results. Treat source-derived and athlete-owned records as separate logical ownership domains. A raw archive cannot reconstruct manual annotations, goals, approved plans or knowledge references. Back up both archive and DB; rebuild only source-derived records.
 
-For local concurrency, prefer one backend process owning writable connections; serialise writes as necessary and validate concurrent reads/writes in the chosen execution model. Do not run multiple independent writers or development workers against the same writable DB. Use safe maintenance/backup procedures appropriate to the validated DuckDB version.
+For local concurrency, prefer one backend process owning writable connections; serialise writes as necessary and validate concurrent reads/writes in the chosen execution model. Do not run multiple independent writers or development workers against the same writable DB. Use [offline snapshots and isolated restore](work-items/M-003.6.md#implementation-record) with matching application, schema and engine versions.
 
 ## Ingestion lifecycle
 

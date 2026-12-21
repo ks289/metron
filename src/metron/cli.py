@@ -115,6 +115,11 @@ def main() -> int:
     actions.add_parser("init")
     actions.add_parser("verify")
     actions.add_parser("migrate").add_argument("--adopt-empty", action="store_true")
+    actions.add_parser("backup").add_argument("--destination", type=Path)
+    actions.add_parser("verify-backup").add_argument("snapshot", type=Path)
+    restore = actions.add_parser("restore")
+    restore.add_argument("snapshot", type=Path)
+    restore.add_argument("--to", type=Path, required=True)
     args = parser.parse_args()
     try:
         if args.mode == "storage":
@@ -135,6 +140,7 @@ def _confirm_empty(root: Path) -> bool:
 def _storage(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     import duckdb
 
+    from metron.persistence.backup import BackupError, backup, restore, verify_backup
     from metron.persistence.store import StorageError, initialise, migrate
     from metron.persistence.verify import verify
 
@@ -145,6 +151,14 @@ def _storage(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         elif args.action == "migrate":
             migrate(confirm_empty=_confirm_empty if args.adopt_empty else None)
             print("Storage schema is current.")
+        elif args.action == "backup":
+            print(f"Backup complete {backup(args.destination).name}")
+        elif args.action == "verify-backup":
+            verify_backup(args.snapshot)
+            print("Backup verified.")
+        elif args.action == "restore":
+            restore(args.snapshot, args.to)
+            print("Restore verified. Select the new root explicitly to use it.")
         else:
             issues = verify()
             if issues:
@@ -152,6 +166,8 @@ def _storage(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
                     print(f"{name}={count}")
                 return 1
             print("Storage verified.")
+    except BackupError as error:
+        parser.exit(1, f"Snapshot operation failed: {error}\n")
     except StorageError as error:
         parser.exit(1, f"Storage unavailable: {error.reason.value}\n")
     except FileExistsError:

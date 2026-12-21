@@ -9,7 +9,7 @@ from uuid import UUID
 
 import duckdb
 
-from metron.persistence import activities, manifest, schema
+from metron.persistence import activities, manifest, schema, selection
 from metron.persistence.archive import Receipt, install
 from metron.persistence.store import (
     DATABASE,
@@ -105,6 +105,24 @@ class Database:
             with self._transaction(writable=False) as db:
                 source = activities.artifact(db, artifact_id)
             return activities.process(self._root, source, self._write)
+
+    def review_summary(self, activity_id: UUID) -> selection.Selection:
+        with self.read() as db:
+            return selection.review(db, activity_id)
+
+    def approve_summary(
+        self, activity_id: UUID, processing_id: UUID, *, expected: int
+    ) -> selection.Selection:
+        with self.write() as db:
+            return selection.approve(db, activity_id, processing_id, expected)
+
+    def compare_summaries(
+        self, activity_id: UUID, before: UUID, after: UUID
+    ) -> dict[str, tuple[object, object]]:
+        history = {item.processing_id: item.summary for item in self.summaries(activity_id)}
+        if before not in history or after not in history:
+            raise selection.SelectionError("invalid_candidate")
+        return activities.differences(history[before], history[after])
 
     def summaries(self, activity_id: UUID) -> list[activities.Interpretation]:
         with self.read() as db:

@@ -134,3 +134,51 @@ For `migration_required` use the ordinary migration command. For
 investigate the database and migration package before retrying. Never edit
 applied scripts or erase history to force startup. See the
 [M-003.3 record](docs/work-items/M-003.3.md#implementation-record).
+
+### Backup and recovery
+
+Stop the backend. Confirm the selected root and run `uv run metron storage verify`.
+Resolve any discrepancies before backup. Preserve a suspect store including
+its WAL for investigation. Never delete sidecars to force a backup.
+
+```sh
+uv run metron storage backup
+```
+
+This prints the snapshot ID. The default parent is `backups/` under the
+active root. To keep an independent copy on another disk, use
+`uv run metron storage backup --destination "/absolute/private/directory"`.
+Use an owner-only directory on a trusted encrypted filesystem supporting
+Unix permissions, hard links, locking and directory sync. The parent of
+that directory must exist. Use absolute paths without symlinks.
+
+For a recovery drill, set SNAPSHOT to the complete snapshot directory
+(including the printed ID) and NEW_ROOT to an absent directory outside
+the old store. Keep the snapshot directory name unchanged.
+
+```sh
+uv run metron storage verify-backup "$SNAPSHOT"
+uv run metron storage restore "$SNAPSHOT" --to "$NEW_ROOT"
+```
+
+Only after success, select the restored store in the shell that will
+start Metron. Check the audit, readiness and expected records before
+retiring anything. Restore never switches configuration automatically.
+
+```sh
+export METRON_DATA_DIR="$NEW_ROOT"
+uv run metron storage verify
+uv run metron dev
+```
+
+Use the same Metron release, schema and DuckDB version. For an older
+snapshot restore with its matching environment, then review upgrades on
+a separate copy. On failure preserve partial directories, verify the prior
+snapshot and retry into a fresh path. Never remove an incomplete marker
+manually. A final sync error can leave complete bytes with uncertain
+durability. Reverify before relying on them.
+
+Snapshots contain private data in plaintext. Protect unimported inbox
+files, credentials and environment settings separately. Keep at least
+two verified generations including one on another encrypted device.
+Backups and retention are manual. See [M-003.6](docs/work-items/M-003.6.md#implementation-record).

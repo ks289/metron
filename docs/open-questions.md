@@ -63,5 +63,15 @@ for ownership, concurrent reads, serial writes and shutdown. DuckDB can create
 a missing file during writable open, so external maintenance requires downtime.
 [M-003.3](work-items/M-003.3.md#implementation-record) adds local evidence for
 schema checks, transactional upgrades, manifest recovery and read-only
-reconciliation. Keep Q-04 open until M-003.6 demonstrates restoring both
-archive and database with athlete-owned records intact.
+reconciliation.
+
+Q-05 has [offline revision and approval evidence](work-items/M-003.5.md#implementation-record).
+Account-scoped identity, metadata revisions, checkpoints and remote deletion
+handling remain open for M-004.
+
+Q-04 has [local recovery evidence](work-items/M-003.6.md#implementation-record) for v3 and a test-only schema with manual records. The athlete accepted this Phase 0 proof. Repeat the drill as production annotations and plan tables arrive.
+
+[M-004.1](work-items/M-004.1.md) proposes explicit confirmation of unfamiliar
+offline recordings and versioned lap and sample mapping. Q-03 still needs
+field-level checks for cadence, dynamics and gaps. Q-05 still needs the
+identity and retry policy reviewed before implementation.

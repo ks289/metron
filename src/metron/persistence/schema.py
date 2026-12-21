@@ -14,6 +14,7 @@ type Connection = duckdb.DuckDBPyConnection
 CATALOGUES = (
     "0d8487ce4e325005fa2a7149db4dce7c25a223e26b023031c5e139f1c71a1143",
     "e34a3781a5123d484cf3e9f3eebf98f41cf0f32bb93e1d8f17a0b221f0a70db6",
+    "e00d11ff97c60732cd8f3021258e2916bbcf9ea0ee7a32b561cf849c144eea4c",
 )
 
 
