@@ -111,13 +111,48 @@ def audit(root: Path, db: schema.Connection) -> Counter[str]:
         WHERE (i.artifact_id IS NOT NULL AND i.run_id IS DISTINCT FROM a.run_id)
         OR (i.state IN ('new_recording','duplicate','approved','revision_review')
             AND (c.processing_id IS NULL OR i.artifact_id IS NULL))""").fetchall()[0][0]
+    issues["invalid_api_artifact"] = db.execute("""SELECT count(*)
+        FROM metron.metron.source_artifact a
+        JOIN metron.metron.ingestion_run r USING(run_id)
+        LEFT JOIN metron.metron.api_attempt t USING(run_id)
+        WHERE (r.method='personal_api' AND (a.resource_kind IS DISTINCT FROM t.kind
+            OR t.kind='token' OR (t.kind<>'search'
+            AND t.locator IS DISTINCT FROM a.external_activity_id)))
+            OR (r.method='offline_export' AND a.resource_kind<>'activity_export')
+        """).fetchall()[0][0]
+    issues["invalid_observation"] = db.execute("""SELECT count(*)
+        FROM metron.metron.connect_observation o
+        LEFT JOIN metron.metron.api_item i USING(observation_id)
+        LEFT JOIN metron.metron.api_member m ON m.artifact_id=o.page_id AND m.position=o.position
+        LEFT JOIN metron.metron.source_identity s ON s.activity_id=o.activity_id
+            AND s.external_id=i.external_id AND s.provider='garmin'
+        LEFT JOIN metron.metron.garmin_account g USING(account_id)
+        JOIN metron.metron.source_artifact d ON d.artifact_id=o.detail_id
+        JOIN metron.metron.source_artifact a ON a.artifact_id=o.original_id
+        JOIN metron.metron.processing_run p ON p.processing_id=o.processing_id
+        LEFT JOIN metron.metron.source_revision r ON r.revision_id=p.revision_id
+        WHERE r.activity_id IS DISTINCT FROM o.activity_id OR g.account_id IS NULL
+            OR i.external_id IS DISTINCT FROM m.external_id OR d.resource_kind<>'detail'
+            OR a.resource_kind<>'original' OR d.external_activity_id IS DISTINCT FROM i.external_id
+            OR a.external_activity_id IS DISTINCT FROM i.external_id""").fetchall()[0][0]
+    issues["invalid_overlay"] = db.execute("""SELECT count(*)
+        FROM metron.metron.connect_selection c
+        JOIN metron.metron.activity_selection s USING(activity_id,selection_no)
+        JOIN metron.metron.connect_observation o USING(observation_id)
+        WHERE o.activity_id<>s.activity_id OR o.processing_id<>s.processing_id
+        """).fetchall()[0][0]
     links = db.execute("""SELECT DISTINCT artifact_id,member_index,fit_sha256,false
         FROM metron.metron.processing_run JOIN metron.metron.source_revision USING(revision_id)
         WHERE status='succeeded'
         UNION SELECT i.artifact_id,NULL,r.fit_sha256,true FROM metron.metron.import_item i
         JOIN metron.metron.processing_run p USING(processing_id)
         JOIN metron.metron.source_revision r USING(revision_id)
-        WHERE i.artifact_id<>p.artifact_id""").fetchall()
+        WHERE i.artifact_id<>p.artifact_id
+        UNION SELECT o.original_id,NULL,r.fit_sha256,true
+        FROM metron.metron.connect_observation o
+        JOIN metron.metron.processing_run p USING(processing_id)
+        JOIN metron.metron.source_revision r USING(revision_id)
+        WHERE o.original_id<>p.artifact_id""").fetchall()
     for artifact_id, index, digest, shared in links:
         try:
             member = activities.artifact(db, artifact_id).member(root)

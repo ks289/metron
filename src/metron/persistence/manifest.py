@@ -1,4 +1,4 @@
-"""One offline observation per run. Transactions are supplied by the storage owner."""
+"""One source observation per run. Transactions are supplied by the storage owner."""
 
 import hashlib
 import re
@@ -30,6 +30,8 @@ class Export:
     expected_size: int | None = None
     expected_sha256: str | None = None
 
+    kind: Literal["activity_export", "search", "detail", "original", "workouts"] = "activity_export"
+
     def __post_init__(self) -> None:
         if self.format not in ("zip", "fit", "json") or (
             self.external_activity_id is not None
@@ -49,7 +51,7 @@ class Registration:
 def _lookup(db: Connection, request: Export) -> Registration | None:
     row = db.execute(
         """SELECT r.status,a.artifact_id,o.object_id,o.relative_path,o.sha256,
-          o.byte_count,a.outcome,o.format,a.external_activity_id
+          o.byte_count,a.outcome,o.format,a.external_activity_id,a.resource_kind
         FROM metron.metron.ingestion_run r
         LEFT JOIN metron.metron.source_artifact a ON a.run_id=r.run_id AND a.ordinal=0
         LEFT JOIN metron.metron.raw_object o ON o.object_id=a.object_id
@@ -58,11 +60,12 @@ def _lookup(db: Connection, request: Export) -> Registration | None:
     ).fetchone()
     if row is None:
         return None
-    status, artifact_id, object_id, path, digest, size, outcome, fmt, external = row
-    if (status, fmt, external) != (
+    status, artifact_id, object_id, path, digest, size, outcome, fmt, external, kind = row
+    if (status, fmt, external, kind) != (
         "succeeded",
         request.format,
         request.external_activity_id,
+        request.kind,
     ) or path != object_path(digest).as_posix():
         raise ManifestError("run_conflict")
     return Registration(
@@ -104,11 +107,12 @@ def _register(db: Connection, request: Export, receipt: Receipt) -> Registration
     result = Registration(request.run_id, uuid4(), object_id, receipt)
     db.execute(
         """INSERT INTO metron.metron.source_artifact
-        SELECT ?,run_id,?,0,'activity_export',started_at,?,?
+        SELECT ?,run_id,?,0,?,started_at,?,?
         FROM metron.metron.ingestion_run WHERE run_id=?""",
         [
             result.artifact_id,
             object_id,
+            request.kind,
             request.external_activity_id,
             receipt.outcome,
             request.run_id,
@@ -124,8 +128,11 @@ def _begin(write: Write, request: Export) -> Registration | None:
             if prior is None:
                 db.execute(
                     """INSERT INTO metron.metron.ingestion_run
-                    VALUES (?,'garmin','offline_export',current_timestamp,NULL,'running',NULL)""",
-                    [request.run_id],
+                    VALUES (?,'garmin',?,current_timestamp,NULL,'running',NULL)""",
+                    [
+                        request.run_id,
+                        "offline_export" if request.kind == "activity_export" else "personal_api",
+                    ],
                 )
         return prior
     except duckdb.Error:

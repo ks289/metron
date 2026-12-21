@@ -74,6 +74,16 @@ Q-04 has [local recovery evidence](work-items/M-003.6.md#implementation-record) 
 [M-004.1](work-items/M-004.1.md#implementation-record) is accepted. Its
 three-export comparison supports Q-03 for the sampled cadence and dynamics
 fields. Device variation and gap interpretation remain open.
-[M-004.2](work-items/M-004.2.md) proposes a bounded pilot for Q-01 and Q-05.
-Confirm stable account evidence, pagination and API-only changes before
-backfill. History depth, recurring overlap and deletion policy remain open.
+[M-004.2](work-items/M-004.2.md#implementation-record) verified matching
+owner fields, two bounded searches, original download, an offline overlap
+and credential-free replay. Metadata-only changes were tested synthetically.
+Q-01 and Q-05 remain open for multi-page history, quotas, real remote edits,
+persistent backfill checkpoints, look-back, missing originals and deletions.
+
+[M-004.3](work-items/M-004.3.md) requires a real historical load for
+acceptance. For Q-01 and Q-05, review how to establish an evidence-backed
+lower date bound, include or explicitly account for multisport legs,
+distinguish missing originals from missing activities and decide whether
+the measured throughput, storage and recovery evidence support extending
+the first range to all accessible running history. Recurring sync remains
+M-004.4.

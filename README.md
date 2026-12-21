@@ -121,7 +121,7 @@ finish active work. See [M-003.1](docs/work-items/M-003.1.md#implementation-reco
 ### Offline activity import
 
 Stop the API. Set `METRON_DATA_DIR` to an absolute path for a private,
-initialised schema v4 store. Use a fresh development root for experiments.
+initialised schema v5 store. Use a fresh development root for experiments.
 Review [backup and migration instructions](#offline-storage-maintenance)
 before touching an existing store. Import never initialises or upgrades it.
 
@@ -139,6 +139,30 @@ The CLI holds unfamiliar FITs for review and recognises repeated FITs across
 ZIP wrappers. Exit 2 means unresolved items or individual failures. Exit 1
 means a command or storage problem. See the [operator workflow](docs/work-items/M-004.1.md#1-operator-workflow)
 for identity, approval and restart commands.
+
+### Garmin Personal API pilot
+
+Stop the API and select a fresh private development store with
+`METRON_DATA_DIR`. Initialise it explicitly. The live command reads
+`METRON_GARMIN_API_KEY_FILE`, an owner-only file containing your personal
+key. Keep the key itself out of shell commands. Use inclusive activity-local
+dates in YYYY-MM-DD format. Start with a dry run.
+
+```sh
+uv run metron import garmin --from "$START" --to "$END" --dry-run
+uv run metron import garmin --from "$START" --to "$END" --confirm-account
+uv run metron import review
+uv run metron import replay "$BATCH"
+```
+
+Use `--confirm-account` for initial binding after checking the chosen root
+and key. Subsequent live imports check the bound owner. The dry run only
+validates limits. Review and replay are offline. Run review in a private
+terminal for field comparisons. For an interrupted batch use
+`uv run metron import garmin --resume "$BATCH"`, which can access Garmin.
+A new window fetches new evidence. Resume reuses archived responses.
+See the [pilot record](docs/work-items/M-004.2.md#implementation-record)
+for limits, approval and recovery. Historical loading is a separate step.
 
 ### Offline storage maintenance
 

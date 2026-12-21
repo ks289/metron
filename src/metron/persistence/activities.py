@@ -138,6 +138,11 @@ def _save(
         JOIN metron.metron.source_artifact a USING(artifact_id)
         JOIN metron.metron.source_revision r USING(revision_id)
         WHERE p.status='succeeded' AND a.external_activity_id IS NOT NULL""").fetchall()
+    if method is not None:
+        links.extend(
+            db.execute("""SELECT activity_id,external_id FROM metron.metron.source_identity
+            WHERE provider='garmin'""").fetchall()
+        )
     activity = resolve_identity(row[0] if row else None, source.external_id, links)
     if new and activity is not None:
         raise mapping.MappingError("stale_decision")

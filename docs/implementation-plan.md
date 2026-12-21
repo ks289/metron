@@ -1,6 +1,6 @@
 # Implementation plan
 
-**Status:** Phase 0 complete and accepted. Phase 1 [offline import](work-items/M-004.1.md) is accepted. [Garmin API ingestion](work-items/M-004.2.md) is in design review. Later sequencing remains proposed. Each phase produces a usable vertical slice and test evidence. Scope is prioritised; phase estimates are intentionally omitted until existing repository and Garmin coverage are inspected.
+**Status:** Phase 0 complete and accepted. Phase 1 [offline import](work-items/M-004.1.md) and [Garmin API ingestion](work-items/M-004.2.md#implementation-record) are accepted. [Historical backfill](work-items/M-004.3.md) is in design review. Later sequencing remains proposed. Each phase produces a usable vertical slice and test evidence. Scope is prioritised; phase estimates are intentionally omitted until existing repository and Garmin coverage are inspected.
 
 See the [project tracker](work-items/README.md) for the current board, deliverable records, data load sequence and milestone dependencies. This plan defines phase scope and acceptance criteria.
 
@@ -21,7 +21,7 @@ See the [project tracker](work-items/README.md) for the current board, deliverab
 
 **Requirements:** DATA-01–05, DATA-09, TRN-01, NFR-01–07.
 
-- Idempotent historical import/replay and incremental sync checkpoint/error handling; preserve revisions.
+- Demonstrate a real historical backfill, idempotent replay and recovery. Extend to full accessible running history when ready and authorised. Preserve revisions and handle incremental sync checkpoints and errors.
 - Canonical summary, laps and streams; activity list/detail UI, dates and units; manual notes and RPE.
 - Basic weekly/monthly summaries and data coverage status.
 - Prove non-destructive reprocessing and backup/restore.

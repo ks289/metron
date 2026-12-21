@@ -1,8 +1,9 @@
 """Explicit decisions over successful interpretations of a recording."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from uuid import UUID
 
+from metron.ingestion.garmin.connect import overlay
 from metron.persistence.activities import Interpretation, summaries
 from metron.persistence.schema import Connection
 
@@ -29,6 +30,15 @@ def review(db: Connection, activity: UUID) -> Selection:
         if stored != number or processing not in results:
             raise SelectionError("invalid_selection")
     current = results[history[-1][1]] if history else None
+    if current:
+        extra = db.execute(
+            """SELECT o.evidence FROM metron.metron.connect_selection c
+          JOIN metron.metron.connect_observation o USING(observation_id)
+          WHERE c.activity_id=? AND c.selection_no=? AND o.processing_id=?""",
+            [activity, len(history), current.processing_id],
+        ).fetchone()
+        if extra:
+            current = replace(current, summary=overlay(current.summary, extra[0]))
     # One candidate per source and method, regardless of how often it was wrapped.
     rows = db.execute(
         """SELECT p.processing_id,p.revision_id,p.decoder_name,

@@ -100,6 +100,15 @@ class Database:
         with self._operation():
             return manifest.ingest(self._root, self._write, request, source)
 
+    def payload(self, source: activities.Artifact) -> bytes:
+        from metron.ingestion.garmin.fit import MAX_BYTES
+        from metron.persistence.archive import read_verified
+
+        with self._operation():
+            return read_verified(
+                self._root, source.path, source.digest, source.size, limit=MAX_BYTES
+            )
+
     def read_member(self, source: activities.Artifact):
         with self._operation():
             return source.member(self._root)

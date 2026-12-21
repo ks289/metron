@@ -1,8 +1,8 @@
 # Metron project tracker
 
-**Phase 1 · Design review · [M-004.2 — Garmin API ingestion](M-004.2.md)**
+**Phase 1 · Design review · [M-004.3 — Historical backfill](M-004.3.md)**
 
-Phase 0 and M-004.1 are accepted. Review the [bounded Garmin import](M-004.2.md) before implementation or live access.
+Phase 0 and M-004.1–2 are accepted. [M-004.3](M-004.3.md) requires a real historical load. Full accessible history depends on the readiness checks and agreed scope.
 
 [Board](#board) · [Records](#deliverable-register) · [Data loads](#data-loads) · [Roadmap](#roadmap) · [Review gates](#review-gates)
 
@@ -10,17 +10,17 @@ Phase 0 and M-004.1 are accepted. Review the [bounded Garmin import](M-004.2.md)
 
 | Stage | Work |
 |---|---|
-| Backlog | M-004.3 historical backfill follows the API pilot. All unscheduled work is in the roadmap below. |
-| Design review | [M-004.2](M-004.2.md) |
+| Backlog | M-004.4 incremental sync follows historical backfill. All unscheduled work is in the roadmap below. |
+| Design review | [M-004.3](M-004.3.md) |
 | Ready | — |
 | In progress | — |
 | Implementation review | — |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1 |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–2 |
 
 ### Open decisions and blockers
 
 - **Q-06 follow-up** — [Sample verification](M-002.3.md#pre-m-003-verification--source-agreement) supports session cadence. Keep raw effort per recording. Resolve encoding and duration before calculating RPE load (Q-06). This does not block the FIT summary.
-- **M-004.2** — Review the live window, account binding, evidence selection and recovery rules. Repeat the accepted recovery drill when production corrections and plans exist.
+- **M-004.3** — Review the first real range, personal-store safeguards, full-history boundary and handling of incomplete windows. Repeat the recovery drill when production corrections and plans exist.
 - **M-004** — Confirm API coverage, historical limits and checkpoint policy before backfill (Q-01, Q-05). Report inaccessible history explicitly.
 
 See [open questions](../open-questions.md) for unresolved choices and
@@ -48,19 +48,20 @@ Use the board for current work and the register for individual outcomes.
 | [M-003.5](M-003.5.md) | Replay, deduplication and revision handling | Complete |
 | [M-003.6](M-003.6.md) | Backup, isolated restore and recovery drill | Complete |
 | [M-004.1](M-004.1.md) | Offline file and directory import, laps, streams and quality | Complete |
-| [M-004.2](M-004.2.md) | Bounded Garmin Personal API import and offline reconciliation | Design review |
+| [M-004.2](M-004.2.md) | Bounded Garmin Personal API import and offline reconciliation | Complete |
+| [M-004.3](M-004.3.md) | Real historical backfill, resumable windows and readiness for full history | Design review |
 
 ## Data loads
 
-**First real sample — M-003.4. First full historical load — M-004.3.**
+**First real sample — M-003.4. First real historical backfill required — M-004.3.**
 The earlier three-activity experiment compared sources. It did not populate
-the application database. M-004.1 loaded three exports in a temporary private store. The personal store is unchanged.
+the application database. M-004.1 loaded three exports in a temporary private store. M-004.2 imported three recordings into a separate private development store and verified offline replay. The personal store is unchanged.
 
 | M-004 step | Data and outcome | Depends on |
 |---|---|---|
 | [M-004.1 Offline import](M-004.1.md) | Real exports through a repeatable importer with IDs, summaries, laps, streams, dynamics and missingness | M-003 |
 | [M-004.2 API ingestion](M-004.2.md) | Small recent window. Match API and offline evidence and preserve distinct revisions | M-004.1, M-002.2 |
-| M-004.3 Historical backfill | Load accessible Garmin running history into the personal store with resumable checkpoints and failure reporting | M-004.2 |
+| [M-004.3 Historical backfill](M-004.3.md) | Load and verify a real historical range in the personal store. Extend to the full accessible range if ready and authorised | M-004.2 |
 | M-004.4 Incremental sync | Discover new and modified activities, retry failed resources and preserve manual edits | M-004.3 |
 | M-004.5 Reconciliation | Compare counts, dates, gaps, duplicates, totals and revisions with source evidence and document coverage | M-004.4 |
 

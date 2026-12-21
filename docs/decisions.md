@@ -9,7 +9,7 @@ Baseline compiled 2026-12-19.
 | ID | Status | Decision |
 |---|---|---|
 | D-001 | Agreed | Personal local-first running performance analytics, primarily next-block development and retrospective evaluation, not day-to-day coaching. |
-| D-002 | Agreed | Garmin only initially; retain all raw imported in-scope data; no initial wellness/recovery ingestion. |
+| D-002 | Agreed | Garmin only initially; retain all raw imported in-scope data; no initial wellness/recovery ingestion. The [Personal API pilot](work-items/M-004.2.md) shares the offline archive. Scope Garmin IDs to one confirmed owner and preserve Connect observations separately from FIT results. |
 | D-003 | Agreed | Content-addressed raw archive by SHA-256 ([M-003.2](work-items/M-003.2.md)) + DuckDB; drop SQLite/Parquet as separate storage layers initially. Polars for transformations where helpful. |
 | D-004 | Agreed | Stable provider-independent IDs, immutable sources, replayable processing and preservation of manual records. Select the first valid summary automatically. Require [explicit approval](work-items/M-003.5.md) to change the selected interpretation and retain prior decisions. [Offline imports](work-items/M-004.1.md) require explicit identity confirmation for unmatched FITs after the first recording. Directory traversal is opt-in, with recursion separately requested. |
 | D-005 | Agreed | Manual annotations, lactate and athlete context as first-class records. |

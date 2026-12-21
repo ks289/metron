@@ -1,16 +1,19 @@
-"""Offline import operator interface. Discovery never opens the data store."""
+"""Local operator interface for offline and Personal API imports."""
 
 import argparse
 import os
 import sys
 from collections import Counter
 from contextlib import closing
+from datetime import date
 from pathlib import Path
 from uuid import UUID
 
 import duckdb
 
-from metron.persistence import imports
+from metron.ingestion.garmin.mapping import MappingError
+from metron.ingestion.garmin.personal import PilotError, Window
+from metron.persistence import garmin, imports
 from metron.persistence.archive import ArchiveError
 from metron.persistence.database import Database
 from metron.persistence.manifest import ManifestError
@@ -31,6 +34,20 @@ def configure(parser: argparse.ArgumentParser) -> None:
             action="store_true",
             help="Count candidates without reading their contents or opening storage",
         )
+    live = commands.add_parser("garmin", help="Import a bounded Garmin Personal API window")
+    live.add_argument("--from", dest="first", type=date.fromisoformat)
+    live.add_argument("--to", dest="last", type=date.fromisoformat)
+    live.add_argument("--resume", type=UUID)
+    live.add_argument(
+        "--workout-input", type=int, default=0, help="One-based search result for workout lookup"
+    )
+    live.add_argument("--dry-run", action="store_true")
+    live.add_argument(
+        "--confirm-account",
+        action="store_true",
+        help="Bind the first verified Garmin owner to this store",
+    )
+    commands.add_parser("replay").add_argument("batch", type=UUID)
     commands.add_parser("review")
     commands.add_parser("resume").add_argument("batch", type=UUID)
     retry = commands.add_parser("retry")
@@ -103,6 +120,20 @@ def report(owner: Database, batch: UUID | None) -> int:
 def command(args: argparse.Namespace) -> int:
     try:
         root = storage_root()
+        if args.action == "garmin":
+            if args.resume:
+                if args.first or args.last or args.workout_input or args.dry_run:
+                    raise PilotError("invalid_resume")
+            elif (
+                not args.first
+                or not args.last
+                or not 0 <= (args.last - args.first).days < 7
+                or not 0 <= args.workout_input <= 10
+            ):
+                raise PilotError("invalid_window")
+            if args.dry_run:
+                print(f"days={(args.last - args.first).days + 1} max_activities=10 max_attempts=50")
+                return 0
         if args.action in ("directory", "files"):
             paths = discover(args, root)
             if args.dry_run:
@@ -115,11 +146,35 @@ def command(args: argparse.Namespace) -> int:
             print(f"Store {root}")
         with closing(Database.start()) as owner:
             owner.check()
+            if args.action == "garmin":
+                batch = args.resume or garmin.start(
+                    owner, Window(args.first.isoformat(), args.last.isoformat(), args.workout_input)
+                )
+                print(f"batch={batch}", flush=True)
+                garmin.run(owner, batch, confirmed=args.confirm_account)
+                return garmin.report(owner, batch)
+            if args.action == "replay":
+                print(f"replayed={garmin.replay(owner, args.batch)}")
+                return garmin.report(owner, args.batch)
             if args.action == "review":
                 if sys.stdout.isatty():
                     for line in imports.preview(owner):
                         print(line)
-                return report(owner, None)
+                return max(report(owner, None), garmin.report(owner, private=sys.stdout.isatty()))
+            if args.action in ("resolve", "approve") and (
+                bid := garmin.item_batch(owner, args.item)
+            ):
+                if args.action == "approve":
+                    garmin.approve(owner, args.item, args.expected)
+                else:
+                    garmin.run(
+                        owner,
+                        bid,
+                        resolve=args.item,
+                        new=args.new_recording,
+                        target=args.revision_of,
+                    )
+                return garmin.report(owner, bid)
             if args.action == "resolve":
                 result = imports.process(
                     owner, args.item, new=args.new_recording, target=args.revision_of
@@ -143,7 +198,14 @@ def command(args: argparse.Namespace) -> int:
             print(f"batch={batch}", flush=True)
             imports.run(owner, batch, inputs)
             return report(owner, batch)
-    except (imports.ImportProblem, SelectionError, ManifestError, ArchiveError) as error:
+    except (
+        PilotError,
+        MappingError,
+        imports.ImportProblem,
+        SelectionError,
+        ManifestError,
+        ArchiveError,
+    ) as error:
         print(str(error), file=sys.stderr)
     except StorageError as error:
         print(error.reason.value, file=sys.stderr)
