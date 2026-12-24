@@ -33,7 +33,7 @@ class Database:
         self._reason: Reason | None = Reason.UNINITIALISED
 
     @classmethod
-    def start(cls) -> Database:
+    def start(cls, *, read_only: bool = False) -> Database:
         owner = cls()
         with ExitStack() as resources:
             try:
@@ -42,7 +42,7 @@ class Database:
                     return owner
                 resources.enter_context(own_directory(root))
                 owner._root = root
-                owner._db = open_existing(root / DATABASE)
+                owner._db = open_existing(root / DATABASE, read_only=read_only)
                 resources.callback(owner._db.close)
                 schema.validate(owner._db)
                 owner._reason = None

@@ -48,26 +48,30 @@ def discover(resources: Resources, number: int) -> dict[str, connect.Entry]:
 def _plan_items(owner, batch, entries):
     # Plan all candidates together so an interruption never hides later siblings.
     with owner.write() as db:
-        if not entries:
-            db.execute(
-                """UPDATE metron.metron.api_attempt SET result='empty_window'
-                WHERE batch_id=? AND kind='search' AND locator='2:0' AND result='archived'""",
-                [batch],
-            )
-            return {}
-        db.executemany(
-            """INSERT INTO metron.metron.api_item
-            VALUES (?,?,?,'queued',NULL,NULL) ON CONFLICT DO NOTHING""",
-            [(uuid4(), batch, external) for external in entries],
+        return plan_items(db, batch, entries)
+
+
+def plan_items(db, batch, entries):
+    if not entries:
+        db.execute(
+            """UPDATE metron.metron.api_attempt SET result='empty_window'
+            WHERE batch_id=? AND kind='search' AND locator='2:0' AND result='archived'""",
+            [batch],
         )
-        history.capture(db, "api_item", batch)
-        return {
-            external: (item, state)
-            for external, item, state in db.execute(
-                "SELECT external_id,item_id,state FROM metron.metron.api_item WHERE batch_id=?",
-                [batch],
-            ).fetchall()
-        }
+        return {}
+    db.executemany(
+        """INSERT INTO metron.metron.api_item
+        VALUES (?,?,?,'queued',NULL,NULL) ON CONFLICT DO NOTHING""",
+        [(uuid4(), batch, external) for external in entries],
+    )
+    history.capture(db, "api_item", batch)
+    return {
+        external: (item, state)
+        for external, item, state in db.execute(
+            "SELECT external_id,item_id,state FROM metron.metron.api_item WHERE batch_id=?",
+            [batch],
+        ).fetchall()
+    }
 
 
 def _account(owner, owner_id, confirmed):
@@ -106,12 +110,15 @@ def _store(
     new: bool,
     target: UUID | None,
     decoded=None,
+    cached=None,
 ):
     evidence = data.values
     with owner.read() as db:
         source = activities.artifact(db, data.original)
     member = owner.read_member(source)
-    recording = decoded if decoded is not None else details.decode(member.data)
+    recording = (
+        None if cached else (decoded if decoded is not None else details.decode(member.data))
+    )
     with owner.write() as db:
         # Recognised FIT digests and provider links must agree, in either import order.
         matched = db.execute(
@@ -140,17 +147,23 @@ def _store(
                 [account, external, target],
             )
         initial = not matched and not target
-        result = activities._save(
-            db,
-            source,
-            member,
-            version(activities.DECODER),
-            recording.summary,
-            method=details.VERSION,
-            new=initial,
-        )
-        imports._persist(db, result.processing_id, recording)
-        aid, pid = result.activity_id, result.processing_id
+        if cached:
+            aid, pid = cached
+            if matched != [(aid,)]:
+                raise PilotError("identity_conflict")
+        else:
+            assert recording is not None
+            result = activities._save(
+                db,
+                source,
+                member,
+                version(activities.DECODER),
+                recording.summary,
+                method=details.VERSION,
+                new=initial,
+            )
+            imports._persist(db, result.processing_id, recording)
+            aid, pid = result.activity_id, result.processing_id
         db.execute(
             """INSERT INTO metron.metron.source_identity VALUES ('garmin',?,?,?)
             ON CONFLICT DO NOTHING""",
@@ -178,7 +191,9 @@ def _store(
         seen = db.execute(
             """SELECT 1 FROM metron.metron.connect_selection c
             JOIN metron.metron.connect_observation o USING(observation_id)
-            WHERE o.processing_id=? AND o.evidence=? AND o.mapping_version=?""",
+            WHERE o.processing_id=? AND o.evidence=? AND o.mapping_version=?
+            AND c.selection_no=(SELECT max(selection_no) FROM metron.metron.activity_selection
+                WHERE activity_id=c.activity_id)""",
             [pid, evidence, connect.VERSION],
         ).fetchone()
         if initial:
@@ -188,6 +203,26 @@ def _store(
             state = "new_recording"
         else:
             state = "duplicate" if seen else "revision_review"
+            if not seen:
+                pending = db.execute(
+                    """SELECT i.item_id FROM metron.metron.api_item i
+                    JOIN metron.metron.connect_observation o USING(observation_id)
+                    WHERE state='revision_review' AND processing_id=? AND evidence=?
+                    AND mapping_version=?
+                    ORDER BY observed_at LIMIT 1""",
+                    [pid, evidence, connect.VERSION],
+                ).fetchone()
+                if (
+                    pending
+                    and db.execute(
+                        """UPDATE metron.metron.sync_member SET candidate_id=?
+                    WHERE (batch_id,external_id) IN (SELECT batch_id,external_id
+                        FROM metron.metron.api_item WHERE item_id=?)
+                    RETURNING candidate_id""",
+                        [pending[0], item],
+                    ).fetchone()
+                ):
+                    state = "pending_review"
         db.execute(
             """UPDATE metron.metron.api_item SET state=?,issue=NULL,observation_id=?
             WHERE item_id=?""",
@@ -196,10 +231,23 @@ def _store(
         history.capture(db, "api_item")
 
 
+def check_sport(entry, detail):
+    search_type = entry.row.get("activityType") or {}
+    detail_type = detail.get("activityTypeDTO") or {}
+    for sport in (search_type, detail_type):
+        if not isinstance(sport, dict):
+            raise PilotError("invalid_detail")
+        key = sport.get("typeKey")
+        if key and (not isinstance(key, str) or key != "running" and not key.endswith("_running")):
+            raise PilotError("sport_review")
+
+
 def prepare(resources, entry, external, number, confirmed):
     detail_id, data = resources.fetch("detail", external)
     detail = connect.decode(data, dict)
     entry.validate(detail)
+    if resources.budget and resources.budget.sync:
+        check_sport(entry, detail)
     account = _account(resources.owner, entry.owner(), confirmed)
     original, _ = resources.fetch("original", external)
     workout_id = workouts = None
@@ -356,7 +404,7 @@ def approve(owner, item, expected):
         db.execute("""UPDATE metron.metron.api_item SET state='approved' WHERE item_id=?""", [item])
         db.execute(
             """UPDATE metron.metron.api_item SET state='duplicate'
-            WHERE state='revision_review' AND observation_id IN
+            WHERE state IN ('revision_review','pending_review') AND observation_id IN
             (SELECT observation_id FROM metron.metron.connect_observation
             WHERE processing_id=? AND evidence=?)""",
             [pid, evidence],

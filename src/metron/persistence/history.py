@@ -42,6 +42,7 @@ def operations(db: Connection):
         FROM metron.metron.import_batch
         UNION ALL SELECT batch_id,'api',created_at FROM metron.metron.api_batch
         UNION ALL SELECT job_id,'backfill',created_at FROM metron.metron.backfill_job
+        UNION ALL SELECT sync_id,'sync',created_at FROM metron.metron.sync_run
         UNION ALL SELECT plan_id,'history',created_at FROM metron.metron.history_plan
     ), items AS (
         SELECT batch_id,state FROM metron.metron.import_item WHERE state<>'superseded'
@@ -52,9 +53,10 @@ def operations(db: Connection):
         FROM items GROUP BY batch_id
     ), jobs AS (
         SELECT operation_id,arg_max(state,event_no) AS status
-        FROM metron.metron.import_status_event WHERE kind IN ('job','plan') GROUP BY operation_id
+        FROM metron.metron.import_status_event WHERE kind IN ('job','plan','sync')
+        GROUP BY operation_id
     )
-    SELECT id,kind,created,CASE WHEN kind IN ('backfill','history') THEN status
+    SELECT id,kind,created,CASE WHEN kind IN ('backfill','history','sync') THEN status
        WHEN EXISTS (SELECT 1 FROM metron.metron.backfill_attempt a
            JOIN metron.metron.backfill_window child ON child.parent_id=a.window_id
            WHERE a.batch_id=id) THEN 'split'
@@ -77,7 +79,15 @@ def resolve(db: Connection, ref: str | None, kind=None, *, unfinished=False) -> 
         if len(matches) != 1 or (kind and matches[0][1] != kind):
             raise PilotError("unknown_or_ambiguous_id")
         return matches[0][0]
-    jobs = [r[0] for r in rows if r[1] == kind and (not unfinished or r[3] != "verified")]
+    jobs = [
+        r[0]
+        for r in rows
+        if r[1] == kind
+        and (
+            not unfinished
+            or (r[3] in ("created", "running", "paused") if kind == "sync" else r[3] != "verified")
+        )
+    ]
     if not jobs or (unfinished and len(jobs) != 1):
         raise PilotError("specify_operation_id")
     return jobs[0]
@@ -89,6 +99,7 @@ def listing(db: Connection, kind=None):
         for key, first, last in db.execute("""SELECT batch_id,first_day,last_day
         FROM metron.metron.api_batch UNION ALL SELECT job_id,first_day,last_day
         FROM metron.metron.backfill_job
+        UNION ALL SELECT sync_id,first_day,last_day FROM metron.metron.sync_run
         UNION ALL SELECT plan_id,first_day,last_day FROM metron.metron.history_plan""").fetchall()
     }
     for identifier, category, created, status, done, total in operations(db):
@@ -103,6 +114,7 @@ def timeline(db: Connection, operation: UUID):
         f"""WITH related AS (
             SELECT ? AS id UNION ALL
             SELECT job_id FROM metron.metron.history_job WHERE plan_id=?
+            UNION ALL SELECT job_id FROM metron.metron.sync_job WHERE sync_id=?
         )
         SELECT occurred_at,kind,subject_id,state,reason FROM {EVENTS}
         WHERE operation_id IN (SELECT id FROM related) OR operation_id IN (
@@ -110,6 +122,6 @@ def timeline(db: Connection, operation: UUID):
             JOIN metron.metron.backfill_window USING(window_id)
             WHERE job_id IN (SELECT id FROM related))
         ORDER BY event_no""",
-        [operation, operation],
+        [operation, operation, operation],
     ).fetchall():
         print(f"{when:%Y-%m-%d %H:%M:%S} UTC {kind} {subject} {state}", reason or "")

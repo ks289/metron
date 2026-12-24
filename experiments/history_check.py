@@ -129,6 +129,9 @@ def main():
         backup.restore(snapshot, root)
         print("restored_s", round(perf_counter() - started, 1), flush=True)
         os.environ["METRON_DATA_DIR"] = str(root)
+        from metron.persistence.store import migrate
+
+        migrate()
         with closing(Database.start()) as owner:
             with owner.read() as db:
                 plan = history.resolve(db, None, "history")

@@ -5,6 +5,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date
+from importlib.metadata import version
 from itertools import zip_longest
 from urllib.parse import urlencode
 from uuid import UUID, uuid4
@@ -250,7 +251,9 @@ def discover(owner, p, budget, scope):
 
 
 def issue(owner, item, reason):
-    state = "unavailable" if reason == "unavailable" else "failed"
+    state = "unavailable" if reason in ("unavailable", "original_404", "detail_404") else "failed"
+    if reason == "identity_review":
+        state = reason
     with owner.write() as db:
         db.execute(
             "UPDATE metron.metron.api_item SET state=?,issue=? WHERE item_id=?",
@@ -267,10 +270,35 @@ def commit(owner, pending):
         garmin._store(
             owner, item, external, account, bundle, new=False, target=None, decoded=future.result()
         )
+    except PilotError as error:
+        if str(error) not in ("identity_review", "identity_conflict"):
+            raise
+        issue(owner, item, str(error))
     except mapping.MappingError as error:
         if str(error) in ("replay_drift", "missing_summary"):
             raise
         issue(owner, item, str(error))
+
+
+def cached_processing(db, account, external, digest):
+    # A FIT hash alone cannot establish the owner or the processing contract.
+    return db.execute(
+        """SELECT s.activity_id,p.processing_id FROM metron.metron.source_identity s
+        JOIN metron.metron.source_revision r USING(activity_id)
+        JOIN metron.metron.processing_run p USING(revision_id)
+        JOIN metron.metron.detail_coverage USING(processing_id)
+        WHERE s.provider='garmin' AND s.account_id=? AND s.external_id=? AND r.fit_sha256=?
+        AND p.status='succeeded' AND p.decoder_name=? AND p.decoder_version=?
+        AND p.mapping_version=?""",
+        [
+            account,
+            external,
+            digest,
+            activities.DECODER,
+            version(activities.DECODER),
+            details.VERSION,
+        ],
+    ).fetchone()
 
 
 def process(owner, queues):
@@ -289,11 +317,37 @@ def process(owner, queues):
                         commit(owner, pending)
                         pending = None
                     with owner.read() as db:
-                        data = owner.read_member(activities.artifact(db, bundle.original)).data
-                    pending = item, external, account, bundle, pool.submit(details.decode, data)
+                        member = owner.read_member(activities.artifact(db, bundle.original))
+                        cached = (
+                            cached_processing(db, account, external, member.digest)
+                            if r.budget.sync
+                            else None
+                        )
+                    if cached:
+                        garmin._store(
+                            owner,
+                            item,
+                            external,
+                            account,
+                            bundle,
+                            new=False,
+                            target=None,
+                            cached=cached,
+                        )
+                    else:
+                        pending = (
+                            item,
+                            external,
+                            account,
+                            bundle,
+                            pool.submit(details.decode, member.data),
+                        )
                 except (PilotError, mapping.MappingError) as exc:
                     if isinstance(exc, PilotError) and str(exc) not in (
                         "multisport_review",
+                        "sport_review",
+                        "identity_review",
+                        "identity_conflict",
                         "unavailable",
                         "invalid_detail",
                         "invalid_measurement",
@@ -301,7 +355,16 @@ def process(owner, queues):
                         raise
                     if str(exc) in ("replay_drift", "missing_summary"):
                         raise
-                    issue(owner, item, str(exc))
+                    reason = str(exc)
+                    if reason == "unavailable" and r.budget.sync:
+                        with owner.read() as db:
+                            kind = db.execute(
+                                """SELECT kind FROM metron.metron.api_attempt WHERE batch_id=?
+                                AND locator=? ORDER BY ordinal DESC LIMIT 1""",
+                                [r.batch, external],
+                            ).fetchall()[0][0]
+                        reason = kind + "_404"
+                    issue(owner, item, reason)
         commit(owner, pending)
 
 
@@ -342,6 +405,13 @@ def run_job(owner, scope, job, budget):
                 history.event(db, job, "window", result, p.id)
 
 
+def recover(db, pending):
+    for run, batch, artifact in pending:
+        outcome = "archived" if artifact else "interrupted"
+        db.execute("UPDATE metron.metron.api_attempt SET result=? WHERE run_id=?", [outcome, run])
+        history.event(db, batch, "request", outcome, run)
+
+
 def execute(owner, plan):
     root = storage_root()
     capacity(root)
@@ -361,12 +431,7 @@ def execute(owner, plan):
             WHERE plan_id=? AND result='planned'""",
             [plan],
         ).fetchall()
-        for run, batch, artifact in pending:
-            outcome = "archived" if artifact else "interrupted"
-            db.execute(
-                "UPDATE metron.metron.api_attempt SET result=? WHERE run_id=?", [outcome, run]
-            )
-            history.event(db, batch, "request", outcome, run)
+        recover(db, pending)
         history.event(db, plan, "plan", "running")
     try:
         edges(owner, scope, first, budget, False)

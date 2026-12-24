@@ -30,7 +30,7 @@ from metron.persistence.verify import verify
 def fixture_schema(monkeypatch: pytest.MonkeyPatch) -> None:
     plan = schema.scripts()
     extra = schema.Migration(
-        "0008_fixture.sql",
+        "0009_fixture.sql",
         b"""
         CREATE TABLE metron.metron.correction(
             id UUID PRIMARY KEY, activity_id UUID REFERENCES activity(activity_id),note VARCHAR);
@@ -178,7 +178,7 @@ def test_refuse_damage(fault: str, tmp_path: Path) -> None:
         case "duplicate":
             manifest.write_bytes(b'{"format":1,' + manifest.read_bytes()[1:])
         case "version":
-            manifest.write_bytes(manifest.read_bytes().replace(b'"schema":7', b'"schema":8'))
+            manifest.write_bytes(manifest.read_bytes().replace(b'"schema":8', b'"schema":9'))
         case "traversal":
             manifest.write_bytes(manifest.read_bytes().replace(b"metron.duckdb", b"../x"))
         case "truncated":

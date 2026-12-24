@@ -43,6 +43,10 @@ def configure(parser: argparse.ArgumentParser):
 
 def command(args):
     try:
+        if args.mode == "sync":
+            from metron import sync_cli
+
+            return sync_cli.command(args)
         root = storage_root()
         if args.action in ("run", "plan"):
             windows = list(backfill.ranges(args.first, args.last))
@@ -104,5 +108,8 @@ def command(args):
     except StorageError as exc:
         print(exc.reason.value, file=sys.stderr)
     except OSError, duckdb.Error, ValueError:
-        print("Backfill interrupted. Verify storage and inspect job history.", file=sys.stderr)
+        print(
+            f"{args.mode.capitalize()} interrupted. Verify storage and inspect job history.",
+            file=sys.stderr,
+        )
     return 1

@@ -208,6 +208,8 @@ def execute(owner, job, *, confirmed=False, stop_after=None, retry=False):
         parts(db, job)
         if db.execute("SELECT 1 FROM metron.metron.history_job WHERE job_id=?", [job]).fetchone():
             raise PilotError("resume_history_plan")
+        if db.execute("SELECT 1 FROM metron.metron.sync_job WHERE job_id=?", [job]).fetchone():
+            raise PilotError("resume_sync")
         history.event(db, job, "job", "running")
     visited = set()
     try:

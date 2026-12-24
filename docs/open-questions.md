@@ -94,13 +94,14 @@ product and single-session FITs appeared in the nine downloads.
 [Gate B](work-items/M-004.3b.md#gate-b-results) verified 548 unique
 IDs over the frozen range. Each had a selected recording. One 429
 occurred and the subsequent request respected the cooldown. This does
-not establish a standing quota. M-004.4 still needs an overlap policy
-for late uploads, edits and deletion evidence. Plan completion cannot
-serve as an incremental cursor. Independent inventory evidence remains
-open. The historical load used one live request at a time.
+not establish a standing quota.
 
-[Q-05 design review](work-items/M-004.4.md) proposes explicit sync,
-seven completed days of overlap plus catch-up and provisional today,
-fresh details and originals, separate discovery and retry state, and
-non-destructive handling of missing IDs. Trigger, refresh depth and
-older coverage remain open for athlete review.
+[Accepted incremental sync](work-items/M-004.4.md#implementation-record)
+records the approved explicit trigger, seven completed days of overlap,
+catch-up, provisional today and fresh detail and original reads. Both
+live runs completed. The athlete approved a separate optional period comparison.
+[M-004.5](work-items/M-004.5.md#implementation-record) reconciled the local
+snapshot. No comparable independent listing was supplied. Remaining
+uncertainties include older changes beyond
+the overlap, independent inventory coverage and evidence for removals.
+Real edits, changed sports and multisport examples remain unverified.

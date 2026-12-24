@@ -31,6 +31,7 @@ class Budget:
     token: str | None = field(default=None, repr=False)
     plan: UUID | None = None
     renewed: bool = False
+    sync: UUID | None = None
 
     def usage(self, db):
         return db.execute(
@@ -79,15 +80,23 @@ class Resources:
         now = datetime.now(UTC)
         with self.owner.write() as db:
             parent = db.execute(
-                """SELECT job_id,plan_id FROM metron.metron.backfill_attempt
+                """SELECT job_id,plan_id,sync_id FROM metron.metron.backfill_attempt
                 JOIN metron.metron.backfill_window USING(window_id)
-                LEFT JOIN metron.metron.history_job USING(job_id) WHERE batch_id=?""",
+                LEFT JOIN metron.metron.history_job USING(job_id)
+                LEFT JOIN metron.metron.sync_job USING(job_id) WHERE batch_id=?""",
                 [self.batch],
             ).fetchone()
             if parent and (not self.budget or self.budget.job != parent[0]):
                 raise PilotError("resume_parent_job")
             if self.budget and (parent[1] if parent else None) != self.budget.plan:
                 raise PilotError("resume_history_plan")
+            if parent and self.budget and parent[2] != self.budget.sync:
+                raise PilotError("resume_sync")
+            cooldown = db.execute("SELECT max(retry_at) FROM metron.metron.api_attempt").fetchall()[
+                0
+            ][0]
+            if cooldown and cooldown > now:
+                raise PilotError("paused")
             if self.budget:
                 self.budget.check(db, now)
                 if self.budget.plan:

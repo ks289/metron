@@ -1,8 +1,8 @@
 # Metron project tracker
 
-**Phase 1 · [Gate B implementation review](M-004.3b.md#gate-b-results) · [M-004.4 design review](M-004.4.md)**
+**Phase 1 · M-004.4 accepted · [M-004.5 implementation review](M-004.5.md#implementation-record)**
 
-Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B loaded 548 recordings and awaits athlete review.
+Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accepted with 548 recordings. M-004.4 accepted with 549 selections.
 
 [Board](#board) · [Records](#deliverable-register) · [Data loads](#data-loads) · [Roadmap](#roadmap) · [Review gates](#review-gates)
 
@@ -10,17 +10,17 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B loade
 
 | Stage | Work |
 |---|---|
-| Backlog | M-004.5 reconciliation follows incremental sync. All unscheduled work is in the roadmap below. |
-| Design review | [M-004.4 Incremental sync](M-004.4.md) |
+| Backlog | M-005 activity explorer follows ingestion acceptance. All unscheduled work is in the roadmap below. |
+| Design review | — |
 | Ready | — |
 | In progress | — |
-| Implementation review | [M-004.3b Gate B](M-004.3b.md#gate-b-results) |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gate A, M-004.3c |
+| Implementation review | [M-004.5 Reconciliation](M-004.5.md#implementation-record) |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4 |
 
 ### Open decisions and blockers
 
 - **Q-06 follow-up** — [Sample verification](M-002.3.md#pre-m-003-verification--source-agreement) supports session cadence. Keep raw effort per recording. Resolve encoding and duration before calculating RPE load (Q-06). This does not block the FIT summary.
-- **M-004.3b** — Review the [Gate B load and recovery evidence](M-004.3b.md#gate-b-results) before incremental sync. Repeat the recovery drill when production corrections and plans exist.
+- **M-004.3b** — Repeat the recovery drill when production corrections and plans exist.
 - **M-004** — Q-01 and Q-05 remain open for independent inventory evidence, multisport, late uploads, edits and deletions.
 
 See [open questions](../open-questions.md) for unresolved choices and
@@ -50,25 +50,26 @@ Use the board for current work and the register for individual outcomes.
 | [M-004.1](M-004.1.md) | Offline file and directory import, laps, streams and quality | Complete |
 | [M-004.2](M-004.2.md) | Bounded Garmin Personal API import and offline reconciliation | Complete |
 | [M-004.3](M-004.3.md) | Real historical backfill, resumable windows and readiness for full history | Complete |
-| [M-004.3b](M-004.3b.md) | Full accessible running history and coordinated batches | Gate A complete, Gate B implementation review |
+| [M-004.3b](M-004.3b.md) | Full accessible running history and coordinated batches | Complete · Gates A and B accepted |
 | [M-004.3c](M-004.3c.md) | Storage efficiency investigation | Complete |
-| [M-004.4](M-004.4.md) | Incremental Garmin sync | Design review |
+| [M-004.4](M-004.4.md) | Incremental Garmin sync | Complete |
+| [M-004.5](M-004.5.md) | Ingestion reconciliation and coverage | Implementation review |
 
 ## Data loads
 
 **First real sample — M-003.4. First real historical backfill — M-004.3.**
 The earlier three-activity experiment compared sources. It did not populate
-the application database. M-004.1 loaded three exports in a temporary private store. M-004.2 imported three recordings into a separate private development store and verified offline replay. M-004.3 loaded 25 recordings across 28 days into the personal store. Five windows verified. M-004.3b Gate A replayed nine recordings in isolation and matched all 25 personal search rows. Gate B verified 548 distinct API-visible recordings in 692 days. Incremental sync has not run.
+the application database. M-004.1 loaded three exports in a temporary private store. M-004.2 imported three recordings into a separate private development store and verified offline replay. M-004.3 loaded 25 recordings across 28 days into the personal store. Five windows verified. M-004.3b Gate A replayed nine recordings in isolation and matched all 25 personal search rows. Gate B verified 548 distinct API-visible recordings in 692 days. M-004.4 added one recording. The repeat preserved all 549 selections. Both syncs replayed offline. M-004.5 reconciled a restored copy without a new import.
 
 | M-004 step | Data and outcome | Depends on |
 |---|---|---|
 | [M-004.1 Offline import](M-004.1.md) | Real exports through a repeatable importer with IDs, summaries, laps, streams, dynamics and missingness | M-003 |
 | [M-004.2 API ingestion](M-004.2.md) | Small recent window. Match API and offline evidence and preserve distinct revisions | M-004.1, M-002.2 |
-| [M-004.3 Historical backfill](M-004.3.md) | 28 days verified in the personal store. Full range pending readiness and authorisation | M-004.2 |
+| [M-004.3 Historical backfill](M-004.3.md) | 28 days verified in the personal store. Full range covered by Gate B | M-004.2 |
 | [M-004.3b Full history](M-004.3b.md) | Gate B verified 523 new recordings and reused 25. Two verified checkpoints | M-004.3 |
 | [M-004.3c Storage study](M-004.3c.md) | Offline trials only. Revised 4.0 GB reserve accepted | M-004.3b Gate A |
-| [M-004.4 Incremental sync](M-004.4.md) | Discover new and modified activities, retry failed resources and preserve manual edits | M-004.3b |
-| M-004.5 Reconciliation | Compare counts, dates, gaps, duplicates, totals and revisions with source evidence and document coverage | M-004.4 |
+| [M-004.4 Incremental sync](M-004.4.md) | Two eight-day passes. One new recording and nine duplicate observations. No unresolved items | M-004.3b |
+| [M-004.5 Reconciliation](M-004.5.md) | Standard and deep checks passed for all 549 selections and the five-recording overlap. Separate Connect inventory unchecked | M-004.4 |
 
 ## Roadmap
 

@@ -141,7 +141,7 @@ GPS tracks, notes and device identifiers.
 ### Offline activity import
 
 Stop the API. Set `METRON_DATA_DIR` to an absolute path for a private,
-initialised schema v7 store. Use a fresh development root for experiments.
+initialised schema v8 store. Use a fresh development root for experiments.
 Review [backup and migration instructions](#offline-storage-maintenance)
 before touching an existing store. Import never initialises or upgrades it.
 
@@ -257,6 +257,59 @@ verified 28-day job handle from the same store. The plan is unique per
 store and stores its own range. See [Gate B](docs/work-items/M-004.3b.md#gate-b-implementation)
 for evidence and limitations.
 
+### Incremental Garmin sync
+
+Stop the API. Set `METRON_DATA_DIR` to the personal v8 store with verified
+full history. Keep the key file private and set `METRON_GARMIN_API_KEY_FILE`
+only for live commands. Nothing runs automatically.
+
+```sh
+uv run metron sync plan
+uv run metron sync run
+uv run metron sync status
+uv run metron sync replay
+```
+
+Plan, status and replay work offline. Run searches the last seven completed
+days of coverage plus any gap through today. Today stays provisional.
+For older edits within the approved history use `sync plan --from "$FIRST" --to "$LAST"`
+then `sync run` with the same inclusive YYYY-MM-DD dates.
+
+Use `uv run metron sync resume` for a paused or interrupted run. A blocked
+run requires investigation before starting a fresh run. Use
+`uv run metron sync retry` for a fresh search of unresolved resource dates.
+Both commands can contact Garmin. Status, resume and replay accept a
+unique sync ID prefix from `uv run metron import history`. Omit it for
+the latest status or replay, or the single resumable run. Use
+`sync status --events` for individual transitions. Status includes the
+current store backlog alongside the recorded run outcome. Exit 2 means
+a pause or outstanding work on that run. Exit 1 indicates an error.
+Review candidates privately with `uv run metron import review` before any
+[approval](docs/work-items/M-004.4.md#implementation-record).
+
+### Reconcile imported recordings
+
+Stop the backend and select the intended store with `METRON_DATA_DIR`.
+These commands open DuckDB read-only. No Garmin key is needed. The deep
+check uses the existing locked spike group. Install that group before
+working offline.
+
+```sh
+uv run --locked metron reconcile
+uv run --locked --group spike metron reconcile --deep
+uv run --locked metron reconcile --from "$FIRST" --to "$LAST"
+```
+
+Use inclusive activity-local dates in YYYY-MM-DD form. Bounded runs still
+audit the whole archive and trace moves across date boundaries. Add
+`--private` in a private terminal for totals, dates and discrepancy handles.
+Keep this output out of logs. Exit 0 means the requested local checks
+passed, 2 means review is needed and 1 means failure or interruption.
+Independent Connect inventory coverage remains unchecked unless compared
+separately. See [M-004.5](docs/work-items/M-004.5.md#implementation-record)
+for the expected counts and the distinction between a repeated observation
+and a selected recording.
+
 ### Offline storage maintenance
 
 Stop the backend and check the selected data root first. New stores already
@@ -310,8 +363,8 @@ uv run metron storage verify
 uv run metron dev
 ```
 
-Use the same Metron release and DuckDB version. The v7 reader also
-supports v6 snapshots. After restoring v6, explicitly migrate the new
+Use the same Metron release and DuckDB version. The v8 reader also
+supports v6 and v7 snapshots. After restoring an older snapshot, explicitly migrate the new
 copy before application startup. For earlier schemas restore with the
 matching environment and review upgrades on a separate copy. On failure preserve partial directories, verify the prior
 snapshot and retry into a fresh path. Never remove an incomplete marker
