@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 
 from metron.ingestion.garmin import connect, details, mapping
 from metron.ingestion.garmin.personal import PilotError, Window
-from metron.persistence import activities, imports, selection
+from metron.persistence import activities, history, imports, selection
 from metron.persistence.database import Database
 from metron.persistence.requests import Resources
 
@@ -30,6 +30,8 @@ def discover(resources: Resources, number: int) -> dict[str, connect.Entry]:
             if external in entries and entries[external].row != row:
                 raise PilotError("conflicting_page")
             entries[external] = entry
+        if resources.budget and number < 3 and len(entries) > 10:
+            raise PilotError("dense_window")
         if len(entries) > 10 or len(entries) == before:
             raise PilotError("activity_cap_or_repeated_page")
         if not resources.offline:
@@ -58,6 +60,7 @@ def _plan_items(owner, batch, entries):
             VALUES (?,?,?,'queued',NULL,NULL) ON CONFLICT DO NOTHING""",
             [(uuid4(), batch, external) for external in entries],
         )
+        history.capture(db, "api_item", batch)
         return {
             external: (item, state)
             for external, item, state in db.execute(
@@ -102,12 +105,13 @@ def _store(
     *,
     new: bool,
     target: UUID | None,
+    decoded=None,
 ):
     evidence = data.values
     with owner.read() as db:
         source = activities.artifact(db, data.original)
     member = owner.read_member(source)
-    recording = details.decode(member.data)
+    recording = decoded if decoded is not None else details.decode(member.data)
     with owner.write() as db:
         # Recognised FIT digests and provider links must agree, in either import order.
         matched = db.execute(
@@ -189,9 +193,10 @@ def _store(
             WHERE item_id=?""",
             [state, observation, item],
         )
+        history.capture(db, "api_item")
 
 
-def _record(resources, item, entry, external, number, confirmed, new, target):
+def prepare(resources, entry, external, number, confirmed):
     detail_id, data = resources.fetch("detail", external)
     detail = connect.decode(data, dict)
     entry.validate(detail)
@@ -205,6 +210,11 @@ def _record(resources, item, entry, external, number, confirmed, new, target):
     bundle = Evidence(
         entry, detail_id, original, workout_id, detail.get("metadataDTO") or {}, evidence
     )
+    return account, bundle
+
+
+def _record(resources, item, entry, external, number, confirmed, new, target):
+    account, bundle = prepare(resources, entry, external, number, confirmed)
     _store(resources.owner, item, external, account, bundle, new=new, target=target)
 
 
@@ -220,10 +230,34 @@ def _window_entries(resources):
     return entries
 
 
-def run(owner: Database, batch: UUID, *, confirmed=False, resolve=None, new=False, target=None):
+def run(
+    owner: Database,
+    batch: UUID,
+    *,
+    confirmed=False,
+    resolve=None,
+    new=False,
+    target=None,
+    resources: Resources | None = None,
+):
     window = load(owner, batch)
-    resources = Resources(owner, batch, window, offline=resolve is not None)
+    resources = resources or Resources(owner, batch, window, offline=resolve is not None)
     entries = _window_entries(resources)
+    if resources.budget:
+        with owner.read() as db:
+            bound = db.execute("SELECT owner_id FROM metron.metron.garmin_account").fetchone()
+            if bound and any(e.owner() != bound[0] for e in entries.values()):
+                raise PilotError("owner_conflict")
+            siblings = db.execute(
+                """SELECT DISTINCT external_id FROM metron.metron.api_item
+                JOIN metron.metron.backfill_attempt USING(batch_id)
+                JOIN metron.metron.backfill_window USING(window_id)
+                WHERE job_id=? AND window_id<>(SELECT window_id FROM metron.metron.backfill_attempt
+                WHERE batch_id=?)""",
+                [resources.budget.job, batch],
+            ).fetchall()
+            if any(row[0] in entries for row in siblings):
+                raise PilotError("overlapping_ids")
     jobs = _plan_items(owner, batch, entries)
     for number, (external, entry) in enumerate(entries.items(), 1):
         item, state = jobs[external]
@@ -244,6 +278,9 @@ def run(owner: Database, batch: UUID, *, confirmed=False, resolve=None, new=Fals
                 "paused",
                 "deadline",
                 "request_cap",
+                "job_cap",
+                "disk_reserve",
+                "resume_parent_job",
                 "request_rejected",
                 "auth_failed",
                 "replay_drift",
@@ -259,6 +296,8 @@ def run(owner: Database, batch: UUID, *, confirmed=False, resolve=None, new=Fals
                     "UPDATE metron.metron.api_item SET state=?,issue=? WHERE item_id=?",
                     [state, issue, item],
                 )
+                history.capture(db, "api_item", batch)
+    return entries
 
 
 def start(owner: Database, window: Window) -> UUID:
@@ -322,6 +361,7 @@ def approve(owner, item, expected):
             WHERE processing_id=? AND evidence=?)""",
             [pid, evidence],
         )
+        history.capture(db, "api_item")
 
 
 def replay(owner, batch):
@@ -376,6 +416,7 @@ def report(owner, batch=None, *, private=False):
         incomplete = db.execute(
             """SELECT b.batch_id FROM metron.metron.api_batch b
             WHERE (? IS NULL OR b.batch_id=?)
+            AND NOT EXISTS (SELECT 1 FROM metron.metron.backfill_attempt WHERE batch_id=b.batch_id)
             AND NOT EXISTS (SELECT 1 FROM metron.metron.api_item WHERE batch_id=b.batch_id)
             AND NOT EXISTS (SELECT 1 FROM metron.metron.api_attempt
                 WHERE batch_id=b.batch_id AND result='empty_window')""",

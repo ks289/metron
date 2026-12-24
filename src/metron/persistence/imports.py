@@ -10,7 +10,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from metron.ingestion.garmin import details, fit, mapping
-from metron.persistence import activities, selection
+from metron.persistence import activities, history, selection
 from metron.persistence.database import Database
 from metron.persistence.manifest import Export
 from metron.persistence.schema import Connection
@@ -29,6 +29,7 @@ def begin(owner: Database, count: int) -> UUID:
             VALUES (?,?,?,1,NULL,?,NULL,NULL,'queued',NULL,now())""",
             [(uuid4(), batch, i, uuid4()) for i in range(count)],
         )
+        history.capture(db, "offline_item", batch)
     return batch
 
 
@@ -67,6 +68,7 @@ def retry(owner: Database, item: UUID) -> tuple[UUID, int]:
             [uuid4(), batch, ordinal, attempt + 1, item, uuid4()],
         )
 
+        history.capture(db, "offline_item", batch)
     return batch, ordinal
 
 
@@ -76,6 +78,7 @@ def _status(db: Connection, item: UUID, state: str, issue=None, artifact=None, p
         processing_id=?,updated_at=now() WHERE item_id=?""",
         [state, issue, artifact, processing, item],
     )
+    history.capture(db, "offline_item")
 
 
 def _persist(db: Connection, pid: UUID, record: details.Recording) -> bool:
@@ -182,6 +185,7 @@ def process(owner: Database, item: UUID, *, new=False, target: UUID | None = Non
                         WHERE fit_sha256=?)""",
                     ["duplicate" if new else state, result.processing_id, member.digest],
                 )
+                history.capture(db, "offline_item")
             return state
     except mapping.MappingError as error:
         if resolving or str(error) in ("missing_summary", "replay_drift"):
@@ -324,3 +328,4 @@ def approve(owner: Database, item: UUID, expected: int) -> None:
             WHERE processing_id=? AND state='revision_review'""",
             [row[1]],
         )
+        history.capture(db, "offline_item")

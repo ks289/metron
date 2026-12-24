@@ -118,10 +118,30 @@ For `missing_database`, preserve the directory for recovery. Never delete a
 WAL or replace files while the server is running. Use Ctrl+C and let the API
 finish active work. See [M-003.1](docs/work-items/M-003.1.md#implementation-record).
 
+### Finding local data on macOS
+
+In Finder press **⌘⇧G** and enter `~/metron-data` or the root selected by
+`METRON_DATA_DIR`. Each store has its own independent archive and history.
+
+| Location relative to the root | Contents |
+|---|---|
+| `raw/garmin/sha256/` | Original ZIP, FIT and JSON bytes. Each extensionless file sits under the first two characters of its content hash. Identical responses can share one file |
+| `metron.duckdb` | Activities, laps, samples, selections, import history and the archive manifest |
+| `inbox/` | Optional incoming files. This is separate from the managed archive |
+| `backups/` | Default location for verified snapshots |
+
+For a particular activity, the DuckDB table `connect_observation` links
+`original_id` and `detail_id` to `source_artifact.artifact_id`. Join
+`source_artifact.object_id` to `raw_object.object_id` to find the
+`relative_path` and `format`. An API original is normally a ZIP with a FIT
+member. Inspect a private copy with the appropriate extension. Leave
+managed filenames, bytes and permissions unchanged. Originals can contain
+GPS tracks, notes and device identifiers.
+
 ### Offline activity import
 
 Stop the API. Set `METRON_DATA_DIR` to an absolute path for a private,
-initialised schema v5 store. Use a fresh development root for experiments.
+initialised schema v6 store. Use a fresh development root for experiments.
 Review [backup and migration instructions](#offline-storage-maintenance)
 before touching an existing store. Import never initialises or upgrades it.
 
@@ -163,6 +183,44 @@ terminal for field comparisons. For an interrupted batch use
 A new window fetches new evidence. Resume reuses archived responses.
 See the [pilot record](docs/work-items/M-004.2.md#implementation-record)
 for limits, approval and recovery. Historical loading is a separate step.
+
+### Import history and historical backfill
+
+Stop the API, select the intended root with `METRON_DATA_DIR` and use a
+private terminal. Existing v5 stores need a verified matching-version
+backup and explicit migration. The history belongs to the selected store.
+
+```sh
+uv run metron import history
+uv run metron backfill list
+uv run metron backfill status --events
+uv run metron backfill verify
+uv run metron backfill replay
+```
+
+These commands work without Garmin credentials. Status, verify and replay
+default to the newest job. Pass a full UUID or unique prefix to select a
+specific job. Use `uv run metron import history "$ID"` for the event timeline
+of any listed operation. Older stores show migration baselines.
+
+```sh
+uv run metron backfill plan --from "$FIRST" --to "$LAST"
+uv run metron backfill run --from "$FIRST" --to "$LAST" --stop-after 1
+uv run metron backfill resume
+uv run metron backfill retry
+```
+
+Use inclusive YYYY-MM-DD dates for up to 28 days. Plan is offline.
+Run, resume and retry can contact Garmin. Set the key file variable as
+above and add `--confirm-account` on first binding. Verify the store
+and take a backup before loading. The optional stop demonstrates recovery.
+Resume skips verified windows. Retry also revisits incomplete windows.
+Omit the ID only when exactly one job is unfinished. If several qualify,
+select one with `uv run metron backfill resume "$ID"`. Review missing
+originals or held revisions with `uv run metron import review`.
+
+See [the implementation record](docs/work-items/M-004.3.md#implementation-record)
+for the real 28-day load, checkpoint rules and limits.
 
 ### Offline storage maintenance
 

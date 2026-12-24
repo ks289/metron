@@ -111,6 +111,16 @@ def audit(root: Path, db: schema.Connection) -> Counter[str]:
         WHERE (i.artifact_id IS NOT NULL AND i.run_id IS DISTINCT FROM a.run_id)
         OR (i.state IN ('new_recording','duplicate','approved','revision_review')
             AND (c.processing_id IS NULL OR i.artifact_id IS NULL))""").fetchall()[0][0]
+    issues["invalid_backfill"] = db.execute("""SELECT count(*)
+        FROM metron.metron.backfill_window w
+        LEFT JOIN metron.metron.backfill_job j ON j.job_id=w.job_id
+        LEFT JOIN metron.metron.backfill_attempt a ON a.window_id=w.window_id
+        LEFT JOIN metron.metron.api_batch b ON b.batch_id=a.batch_id
+        WHERE j.job_id IS NULL OR w.first_day<j.first_day OR w.last_day>j.last_day
+        OR b.first_day IS DISTINCT FROM w.first_day OR b.last_day IS DISTINCT FROM w.last_day
+        OR NOT EXISTS (SELECT 1 FROM metron.metron.import_status_event e
+            WHERE e.kind='window' AND e.operation_id=w.job_id AND e.subject_id=w.window_id)
+        """).fetchall()[0][0]
     issues["invalid_api_artifact"] = db.execute("""SELECT count(*)
         FROM metron.metron.source_artifact a
         JOIN metron.metron.ingestion_run r USING(run_id)

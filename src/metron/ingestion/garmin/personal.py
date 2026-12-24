@@ -27,6 +27,7 @@ class Window:
     first: str
     last: str
     workout: int = 0
+    page_size: int = 5
 
     def path(self, kind: str, locator: str) -> str:
         if kind == "search":
@@ -40,7 +41,7 @@ class Window:
                         activityType="running",
                         excludeChildren="true",
                         start=int(locator.split(":")[1]),
-                        limit=5,
+                        limit=self.page_size,
                     )
                 )
             )

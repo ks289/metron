@@ -2,32 +2,110 @@
 
 import random
 import re
+import shutil
 import time
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
+from pathlib import Path
 from typing import Literal
 from uuid import UUID, uuid4
 
 from metron.ingestion.garmin import personal
 from metron.ingestion.garmin.personal import PilotError, Window
-from metron.persistence import activities
+from metron.persistence import activities, history
 from metron.persistence.database import Database
 from metron.persistence.manifest import Export
 
+RESERVE = 2 * 1024**3
+JOB_LIMIT = 300
+SESSION_LIMIT = 150
+
+
+@dataclass
+class Budget:
+    job: UUID
+    root: Path
+    count: int = 0
+    deadline: float = field(default_factory=lambda: time.monotonic() + 900)
+    token: str | None = field(default=None, repr=False)
+    plan: UUID | None = None
+    renewed: bool = False
+
+    def usage(self, db):
+        return db.execute(
+            """SELECT count(*),max(retry_at)
+            FROM metron.metron.api_attempt JOIN metron.metron.backfill_attempt USING(batch_id)
+            JOIN metron.metron.backfill_window USING(window_id) WHERE job_id=?""",
+            [self.job],
+        ).fetchall()[0]
+
+    def check(self, db, now):
+        count, until = self.usage(db)
+        if count >= JOB_LIMIT:
+            raise PilotError("job_cap")
+        if (
+            self.count >= SESSION_LIMIT
+            or time.monotonic() >= self.deadline
+            or (until and until > now)
+        ):
+            raise PilotError("paused")
+        if shutil.disk_usage(self.root).free < RESERVE:
+            raise PilotError("disk_reserve")
+
 
 class Resources:
-    def __init__(self, owner: Database, batch: UUID, window: Window, *, offline: bool):
+    def __init__(
+        self,
+        owner: Database,
+        batch: UUID,
+        window: Window,
+        *,
+        offline: bool,
+        budget: Budget | None = None,
+    ):
         self.owner = owner
         self.batch = batch
         self.window = window
         self.offline = offline
-        self.token = None
+        self.budget = budget
+        self.token = budget.token if budget else None
         self.renewed = False
-        self.deadline = time.monotonic() + 180
+        self.deadline = (
+            min(time.monotonic() + 180, budget.deadline) if budget else time.monotonic() + 180
+        )
 
     def _plan(self, kind: str, locator: str) -> UUID:
         now = datetime.now(UTC)
         with self.owner.write() as db:
+            parent = db.execute(
+                """SELECT job_id FROM metron.metron.backfill_attempt
+                JOIN metron.metron.backfill_window USING(window_id) WHERE batch_id=?""",
+                [self.batch],
+            ).fetchone()
+            if parent and (not self.budget or self.budget.job != parent[0]):
+                raise PilotError("resume_parent_job")
+            if self.budget:
+                self.budget.check(db, now)
+                if self.budget.plan:
+                    slot, limit, until = db.execute(
+                        """SELECT count(r.run_id),p.request_limit,
+                        max(t.retry_at) FROM metron.metron.history_plan p
+                        LEFT JOIN metron.metron.history_reservation r USING(plan_id)
+                        LEFT JOIN metron.metron.api_attempt t USING(run_id)
+                        WHERE p.plan_id=? GROUP BY p.request_limit""",
+                        [self.budget.plan],
+                    ).fetchall()[0]
+                    if slot >= limit:
+                        raise PilotError("plan_cap")
+                    if until and until > now:
+                        raise PilotError("paused")
+            elif db.execute(
+                """SELECT 1 FROM metron.metron.import_status_event
+                WHERE kind='calibration' AND operation_id=?""",
+                [self.batch],
+            ).fetchone():
+                raise PilotError("resume_calibration")
             count, until = db.execute(
                 """SELECT count(*),max(retry_at) FROM metron.metron.api_attempt
                 WHERE batch_id=?""",
@@ -48,6 +126,14 @@ class Resources:
                 VALUES (?,?,?,?,?,?,'planned',now(),NULL)""",
                 [run, self.batch, count + 1, kind, locator, last[0] if last else None],
             )
+            if self.budget and self.budget.plan:
+                db.execute(
+                    "INSERT INTO metron.metron.history_reservation VALUES (?,?,?)",
+                    [self.budget.plan, run, slot + 1],
+                )
+            history.event(db, self.batch, "request", "planned", run, kind)
+            if self.budget:
+                self.budget.count += 1
             return run
 
     def _finish(self, run: UUID, result: str, delay: float = 0):
@@ -57,6 +143,7 @@ class Resources:
                 WHERE run_id=?""",
                 [result, datetime.now(UTC) + timedelta(seconds=delay) if delay else None, run],
             )
+            history.event(db, self.batch, "request", result, run)
 
     def _send(self, kind: str, locator: str, path: str):
         run = self._plan(kind, locator)
@@ -73,6 +160,8 @@ class Resources:
             self._finish(run, "auth_failed", response.delay)
             raise PilotError("auth_failed")
         self.token = response.data.strip().decode("ascii")
+        if self.budget:
+            self.budget.token = self.token
         self._finish(run, "issued")
 
     def fetch(
@@ -120,9 +209,12 @@ class Resources:
                 result = self.owner.ingest(spec, BytesIO(response.data))
                 self._finish(run, "archived")
                 return result.artifact_id, response.data
-            if code == 401 and not self.renewed:
+            if code == 401 and not self.renewed and not (self.budget and self.budget.renewed):
                 self._finish(run, "http_401")
                 self.token = None
+                if self.budget:
+                    self.budget.token = None
+                    self.budget.renewed = True
                 self.renewed = True
                 continue
             if code == 429 or code == 0 or 500 <= code < 600:

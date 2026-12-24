@@ -1,8 +1,8 @@
 # Metron project tracker
 
-**Phase 1 · Design review · [M-004.3 — Historical backfill](M-004.3.md)**
+**Phase 1 · In progress · [M-004.3b Gate B](M-004.3b.md)**
 
-Phase 0 and M-004.1–2 are accepted. [M-004.3](M-004.3.md) requires a real historical load. Full accessible history depends on the readiness checks and agreed scope.
+Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B authorised.
 
 [Board](#board) · [Records](#deliverable-register) · [Data loads](#data-loads) · [Roadmap](#roadmap) · [Review gates](#review-gates)
 
@@ -11,16 +11,16 @@ Phase 0 and M-004.1–2 are accepted. [M-004.3](M-004.3.md) requires a real hist
 | Stage | Work |
 |---|---|
 | Backlog | M-004.4 incremental sync follows historical backfill. All unscheduled work is in the roadmap below. |
-| Design review | [M-004.3](M-004.3.md) |
+| Design review | — |
 | Ready | — |
-| In progress | — |
+| In progress | [M-004.3b Gate B](M-004.3b.md) |
 | Implementation review | — |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–2 |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gate A, M-004.3c |
 
 ### Open decisions and blockers
 
 - **Q-06 follow-up** — [Sample verification](M-002.3.md#pre-m-003-verification--source-agreement) supports session cadence. Keep raw effort per recording. Resolve encoding and duration before calculating RPE load (Q-06). This does not block the FIT summary.
-- **M-004.3** — Review the first real range, personal-store safeguards, full-history boundary and handling of incomplete windows. Repeat the recovery drill when production corrections and plans exist.
+- **M-004.3b** — Review [Gate A findings and proposed limits](M-004.3b.md#gate-b-decision) and the [revised 4.0 GB proposal](M-004.3c.md#recommendation-for-gate-b) before authorising the wider load. Repeat the recovery drill when production corrections and plans exist.
 - **M-004** — Confirm API coverage, historical limits and checkpoint policy before backfill (Q-01, Q-05). Report inaccessible history explicitly.
 
 See [open questions](../open-questions.md) for unresolved choices and
@@ -49,20 +49,24 @@ Use the board for current work and the register for individual outcomes.
 | [M-003.6](M-003.6.md) | Backup, isolated restore and recovery drill | Complete |
 | [M-004.1](M-004.1.md) | Offline file and directory import, laps, streams and quality | Complete |
 | [M-004.2](M-004.2.md) | Bounded Garmin Personal API import and offline reconciliation | Complete |
-| [M-004.3](M-004.3.md) | Real historical backfill, resumable windows and readiness for full history | Design review |
+| [M-004.3](M-004.3.md) | Real historical backfill, resumable windows and readiness for full history | Complete |
+| [M-004.3b](M-004.3b.md) | Full accessible running history and coordinated batches | Gate A complete, Gate B in progress |
+| [M-004.3c](M-004.3c.md) | Storage efficiency investigation | Complete |
 
 ## Data loads
 
-**First real sample — M-003.4. First real historical backfill required — M-004.3.**
+**First real sample — M-003.4. First real historical backfill — M-004.3.**
 The earlier three-activity experiment compared sources. It did not populate
-the application database. M-004.1 loaded three exports in a temporary private store. M-004.2 imported three recordings into a separate private development store and verified offline replay. The personal store is unchanged.
+the application database. M-004.1 loaded three exports in a temporary private store. M-004.2 imported three recordings into a separate private development store and verified offline replay. M-004.3 loaded 25 recordings across 28 days into the personal store. Five windows verified. M-004.3b Gate A replayed nine recordings in isolation and matched all 25 personal search rows. No full-history load or incremental sync has run.
 
 | M-004 step | Data and outcome | Depends on |
 |---|---|---|
 | [M-004.1 Offline import](M-004.1.md) | Real exports through a repeatable importer with IDs, summaries, laps, streams, dynamics and missingness | M-003 |
 | [M-004.2 API ingestion](M-004.2.md) | Small recent window. Match API and offline evidence and preserve distinct revisions | M-004.1, M-002.2 |
-| [M-004.3 Historical backfill](M-004.3.md) | Load and verify a real historical range in the personal store. Extend to the full accessible range if ready and authorised | M-004.2 |
-| M-004.4 Incremental sync | Discover new and modified activities, retry failed resources and preserve manual edits | M-004.3 |
+| [M-004.3 Historical backfill](M-004.3.md) | 28 days verified in the personal store. Full range pending readiness and authorisation | M-004.2 |
+| [M-004.3b Full history](M-004.3b.md) | Gate A estimates 548 API rows in 692 days. Gate B in progress | M-004.3 |
+| [M-004.3c Storage study](M-004.3c.md) | Offline trials only. Revised 4.0 GB reserve accepted | M-004.3b Gate A |
+| M-004.4 Incremental sync | Discover new and modified activities, retry failed resources and preserve manual edits | M-004.3b |
 | M-004.5 Reconciliation | Compare counts, dates, gaps, duplicates, totals and revisions with source evidence and document coverage | M-004.4 |
 
 ## Roadmap

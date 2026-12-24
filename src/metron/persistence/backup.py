@@ -87,14 +87,18 @@ def _inventory(root: Path, *, extras: set[str]) -> Inventory:
     return result
 
 
-def _audit(root: Path) -> None:
+def _audit(root: Path) -> int:
     with open_existing(root / DATABASE, read_only=True) as db:
-        schema.validate(db)
+        current = schema.version(db, schema.scripts())
+        # v7 is additive. A v6 snapshot must still restore before an offline upgrade.
+        if current != 6:
+            schema.validate(db)
         if audit(root, db):
             raise BackupError("audit_failed")
+        return current
 
 
-def _manifest(identifier: str, inventory: Inventory) -> bytes:
+def _manifest(identifier: str, inventory: Inventory, revision: int) -> bytes:
     # One canonical representation also rejects duplicate keys and unexpected metadata.
     metadata = dict(
         format=1,
@@ -102,7 +106,7 @@ def _manifest(identifier: str, inventory: Inventory) -> bytes:
         created_utc=identifier.split("_")[0],
         application=version("metron"),
         duckdb=duckdb.__version__,
-        schema=len(schema.CATALOGUES),
+        schema=revision,
         file_count=len(inventory),
         files=inventory,
     )
@@ -115,11 +119,11 @@ def _verified(root: Path) -> Inventory:
     manifest = root / MANIFEST
     file_identity(manifest)
     inventory = _inventory(root, extras={MANIFEST})
-    expected = _manifest(root.name, inventory)
+    candidates = {v: _manifest(root.name, inventory, v) for v in {6, len(schema.CATALOGUES)}}
     with manifest.open("rb") as stream:
-        if stream.read(len(expected) + 1) != expected:
-            raise BackupError("incompatible_or_damaged")
-    _audit(root)
+        actual = stream.read(max(map(len, candidates.values())) + 1)
+    if actual not in candidates.values() or candidates.get(_audit(root)) != actual:
+        raise BackupError("incompatible_or_damaged")
     return inventory
 
 
@@ -162,10 +166,10 @@ def _copy(source: Path, target: Path, inventory: Inventory, *, restoring: bool) 
             sync_directory(folder)
         if _inventory(target, extras={INCOMPLETE}) != inventory:
             raise BackupError("copy_mismatch")
-        _audit(target)
+        revision = _audit(target)
         if not restoring:
             with marker.open("wb") as stream:
-                stream.write(_manifest(target.name, inventory))
+                stream.write(_manifest(target.name, inventory, revision))
                 stream.flush()
                 os.fsync(stream.fileno())
             os.link(marker, target / MANIFEST)

@@ -80,10 +80,17 @@ and credential-free replay. Metadata-only changes were tested synthetically.
 Q-01 and Q-05 remain open for multi-page history, quotas, real remote edits,
 persistent backfill checkpoints, look-back, missing originals and deletions.
 
-[M-004.3](work-items/M-004.3.md) requires a real historical load for
-acceptance. For Q-01 and Q-05, review how to establish an evidence-backed
-lower date bound, include or explicitly account for multisport legs,
-distinguish missing originals from missing activities and decide whether
-the measured throughput, storage and recovery evidence support extending
-the first range to all accessible running history. Recurring sync remains
-M-004.4.
+[M-004.3](work-items/M-004.3.md#implementation-record) verified multi-page
+search, dense-window splitting, a controlled restart and offline replay of
+28 real days. Q-01 and Q-05 still need an independently evidenced earliest
+run, multisport coverage, full-range limits, handling of older formats,
+and an incremental edit and deletion policy. A verified historical job
+is not an incremental sync cursor.
+
+[M-004.3b Gate A](work-items/M-004.3b.md#gate-a-results) estimates 548
+API rows in 692 days. Q-01 and Q-05 still lack independent earliest-date
+or inventory evidence and a verified multisport leg. Only one device
+product and single-session FITs appeared in the nine downloads.
+Review the [execution limits](work-items/M-004.3b.md#gate-b-decision)
+and [revised storage margin](work-items/M-004.3c.md#recommendation-for-gate-b) before Gate B. No full load or concurrent live GETs
+have been authorised.

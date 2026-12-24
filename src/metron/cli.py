@@ -110,7 +110,9 @@ def main() -> int:
     modes = parser.add_subparsers(dest="mode", required=True)
     for name in ("dev", *COMMANDS):
         modes.add_parser(name)
-    from metron import import_cli
+    from metron import backfill_cli, import_cli
+
+    backfill_cli.configure(modes.add_parser("backfill"))
 
     import_cli.configure(modes.add_parser("import"))
     storage = modes.add_parser("storage", help="Offline storage maintenance")
@@ -125,6 +127,8 @@ def main() -> int:
     restore.add_argument("--to", type=Path, required=True)
     args = parser.parse_args()
     try:
+        if args.mode == "backfill":
+            return backfill_cli.command(args)
         if args.mode == "import":
             return import_cli.command(args)
         if args.mode == "storage":

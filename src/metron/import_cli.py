@@ -13,7 +13,7 @@ import duckdb
 
 from metron.ingestion.garmin.mapping import MappingError
 from metron.ingestion.garmin.personal import PilotError, Window
-from metron.persistence import garmin, imports
+from metron.persistence import garmin, history, imports
 from metron.persistence.archive import ArchiveError
 from metron.persistence.database import Database
 from metron.persistence.manifest import ManifestError
@@ -37,7 +37,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
     live = commands.add_parser("garmin", help="Import a bounded Garmin Personal API window")
     live.add_argument("--from", dest="first", type=date.fromisoformat)
     live.add_argument("--to", dest="last", type=date.fromisoformat)
-    live.add_argument("--resume", type=UUID)
+    live.add_argument("--resume")
     live.add_argument(
         "--workout-input", type=int, default=0, help="One-based search result for workout lookup"
     )
@@ -47,9 +47,10 @@ def configure(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="Bind the first verified Garmin owner to this store",
     )
-    commands.add_parser("replay").add_argument("batch", type=UUID)
+    commands.add_parser("replay").add_argument("batch")
+    commands.add_parser("history").add_argument("operation", nargs="?")
     commands.add_parser("review")
-    commands.add_parser("resume").add_argument("batch", type=UUID)
+    commands.add_parser("resume").add_argument("batch")
     retry = commands.add_parser("retry")
     retry.add_argument("item", type=UUID)
     retry.add_argument("path", type=Path)
@@ -146,6 +147,24 @@ def command(args: argparse.Namespace) -> int:
             print(f"Store {root}")
         with closing(Database.start()) as owner:
             owner.check()
+            with owner.read() as db:
+                if args.action == "history":
+                    if args.operation:
+                        history.timeline(db, history.resolve(db, args.operation))
+                    else:
+                        history.listing(db)
+                    return 0
+                if args.action == "garmin" and args.resume:
+                    args.resume = history.resolve(db, args.resume, "api")
+                    if db.execute(
+                        "SELECT 1 FROM metron.metron.backfill_attempt WHERE batch_id=?",
+                        [args.resume],
+                    ).fetchone():
+                        raise PilotError("resume_parent_job")
+                if args.action in ("replay", "resume"):
+                    args.batch = history.resolve(
+                        db, args.batch, "api" if args.action == "replay" else "offline"
+                    )
             if args.action == "garmin":
                 batch = args.resume or garmin.start(
                     owner, Window(args.first.isoformat(), args.last.isoformat(), args.workout_input)

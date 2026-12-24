@@ -1,6 +1,6 @@
 # Implementation plan
 
-**Status:** Phase 0 complete and accepted. Phase 1 [offline import](work-items/M-004.1.md) and [Garmin API ingestion](work-items/M-004.2.md#implementation-record) are accepted. [Historical backfill](work-items/M-004.3.md) is in design review. Later sequencing remains proposed. Each phase produces a usable vertical slice and test evidence. Scope is prioritised; phase estimates are intentionally omitted until existing repository and Garmin coverage are inspected.
+**Status:** Phase 0 complete and accepted. Phase 1 [offline import](work-items/M-004.1.md) and [Garmin API ingestion](work-items/M-004.2.md#implementation-record) are accepted. The [28-day historical backfill](work-items/M-004.3.md#implementation-record) is accepted. [Historical calibration](work-items/M-004.3b.md#gate-a-results) and the [storage investigation](work-items/M-004.3c.md) are in implementation review. Gate B awaits authorisation. Later sequencing remains proposed. Each phase produces a usable vertical slice and test evidence. Scope is prioritised; phase estimates are intentionally omitted until existing repository and Garmin coverage are inspected.
 
 See the [project tracker](work-items/README.md) for the current board, deliverable records, data load sequence and milestone dependencies. This plan defines phase scope and acceptance criteria.
 
