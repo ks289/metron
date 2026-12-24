@@ -18,7 +18,8 @@ from metron.persistence.verify import audit
 KEEP = """schema_migration raw_object ingestion_run source_artifact activity source_revision
 processing_run activity_summary activity_selection import_batch import_item identity_decision
 source_identity garmin_account api_batch api_attempt api_member api_item connect_observation
-connect_selection backfill_job backfill_window backfill_attempt import_status_event history_plan history_job history_reservation""".split()
+connect_selection backfill_job backfill_window backfill_attempt import_status_event
+history_plan history_job history_reservation""".split()
 REBUILD = "activity_lap activity_sample timer_event detail_coverage processing_issue".split()
 
 

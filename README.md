@@ -141,7 +141,7 @@ GPS tracks, notes and device identifiers.
 ### Offline activity import
 
 Stop the API. Set `METRON_DATA_DIR` to an absolute path for a private,
-initialised schema v6 store. Use a fresh development root for experiments.
+initialised schema v7 store. Use a fresh development root for experiments.
 Review [backup and migration instructions](#offline-storage-maintenance)
 before touching an existing store. Import never initialises or upgrades it.
 
@@ -187,7 +187,7 @@ for limits, approval and recovery. Historical loading is a separate step.
 ### Import history and historical backfill
 
 Stop the API, select the intended root with `METRON_DATA_DIR` and use a
-private terminal. Existing v5 stores need a verified matching-version
+private terminal. Existing v5 and v6 stores need a verified matching-version
 backup and explicit migration. The history belongs to the selected store.
 
 ```sh
@@ -221,6 +221,41 @@ originals or held revisions with `uv run metron import review`.
 
 See [the implementation record](docs/work-items/M-004.3.md#implementation-record)
 for the real 28-day load, checkpoint rules and limits.
+
+### Full running history
+
+The full plan owns its child jobs. Stop the local API first. The following
+inspection commands use local data only. The plan handle is optional for
+the single full plan. A unique prefix also works.
+
+```sh
+export METRON_DATA_DIR="$HOME/metron-data"
+uv run metron backfill full status
+uv run metron backfill full status --events
+uv run metron backfill full verify
+uv run metron backfill full replay
+```
+
+Verify checks the raw archive, request ledger, coverage and membership.
+Replay also decodes the originals and compares saved values. Use
+`uv run metron import history` for local dates and operation IDs. A
+verified plan covers its frozen range. It does not fetch subsequent edits.
+
+For an unfinished plan, set `METRON_GARMIN_API_KEY_FILE` to the owner-only
+key file and run `uv run metron backfill full resume`. Resume honours
+previous attempts and cooldowns. Each invocation permits up to 150
+attempts or 15 minutes. Exit 2 can indicate a session limit, a verified
+snapshot awaiting continuation or outstanding review. Inspect status
+and the reported reason before continuing. Never resume child jobs
+individually. Exit 1 requires investigation.
+
+Only when creating the first full plan after a verified baseline,
+a backup and a reviewed calibration, the live start command is
+`uv run metron backfill full start --from "$FIRST" --to "$LAST" --expected "$ROWS" --baseline "$BASELINE"`.
+Supply the reviewed inclusive local dates, estimated row count and the
+verified 28-day job handle from the same store. The plan is unique per
+store and stores its own range. See [Gate B](docs/work-items/M-004.3b.md#gate-b-implementation)
+for evidence and limitations.
 
 ### Offline storage maintenance
 
@@ -275,9 +310,10 @@ uv run metron storage verify
 uv run metron dev
 ```
 
-Use the same Metron release, schema and DuckDB version. For an older
-snapshot restore with its matching environment, then review upgrades on
-a separate copy. On failure preserve partial directories, verify the prior
+Use the same Metron release and DuckDB version. The v7 reader also
+supports v6 snapshots. After restoring v6, explicitly migrate the new
+copy before application startup. For earlier schemas restore with the
+matching environment and review upgrades on a separate copy. On failure preserve partial directories, verify the prior
 snapshot and retry into a fresh path. Never remove an incomplete marker
 manually. A final sync error can leave complete bytes with uncertain
 durability. Reverify before relying on them.
@@ -285,4 +321,4 @@ durability. Reverify before relying on them.
 Snapshots contain private data in plaintext. Protect unimported inbox
 files, credentials and environment settings separately. Keep at least
 two verified generations including one on another encrypted device.
-Backups and retention are manual. See [M-003.6](docs/work-items/M-003.6.md#implementation-record).
+Full history takes year-boundary and final snapshots. Other backups and retention are manual. See [M-003.6](docs/work-items/M-003.6.md#implementation-record).

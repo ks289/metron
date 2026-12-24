@@ -100,10 +100,15 @@ def listing(db: Connection, kind=None):
 
 def timeline(db: Connection, operation: UUID):
     for when, kind, subject, state, reason in db.execute(
-        f"""SELECT occurred_at,kind,subject_id,state,reason
-        FROM {EVENTS} WHERE operation_id=? OR operation_id IN (
+        f"""WITH related AS (
+            SELECT ? AS id UNION ALL
+            SELECT job_id FROM metron.metron.history_job WHERE plan_id=?
+        )
+        SELECT occurred_at,kind,subject_id,state,reason FROM {EVENTS}
+        WHERE operation_id IN (SELECT id FROM related) OR operation_id IN (
             SELECT batch_id FROM metron.metron.backfill_attempt
-            JOIN metron.metron.backfill_window USING(window_id) WHERE job_id=?)
+            JOIN metron.metron.backfill_window USING(window_id)
+            WHERE job_id IN (SELECT id FROM related))
         ORDER BY event_no""",
         [operation, operation],
     ).fetchall():

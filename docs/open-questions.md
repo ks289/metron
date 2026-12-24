@@ -91,6 +91,16 @@ is not an incremental sync cursor.
 API rows in 692 days. Q-01 and Q-05 still lack independent earliest-date
 or inventory evidence and a verified multisport leg. Only one device
 product and single-session FITs appeared in the nine downloads.
-Review the [execution limits](work-items/M-004.3b.md#gate-b-decision)
-and [revised storage margin](work-items/M-004.3c.md#recommendation-for-gate-b) before Gate B. No full load or concurrent live GETs
-have been authorised.
+[Gate B](work-items/M-004.3b.md#gate-b-results) verified 548 unique
+IDs over the frozen range. Each had a selected recording. One 429
+occurred and the subsequent request respected the cooldown. This does
+not establish a standing quota. M-004.4 still needs an overlap policy
+for late uploads, edits and deletion evidence. Plan completion cannot
+serve as an incremental cursor. Independent inventory evidence remains
+open. The historical load used one live request at a time.
+
+[Q-05 design review](work-items/M-004.4.md) proposes explicit sync,
+seven completed days of overlap plus catch-up and provisional today,
+fresh details and originals, separate discovery and retry state, and
+non-destructive handling of missing IDs. Trigger, refresh depth and
+older coverage remain open for athlete review.

@@ -218,7 +218,8 @@ def study(work, mode):
         )
     # Upgrade only the scratch copy when replaying the original v6 fixture.
     from metron.persistence import schema
-    with closing(store.open_existing(root/store.DATABASE)) as db:
+
+    with closing(store.open_existing(root / store.DATABASE)) as db:
         schema.upgrade(db)
     if mode == "lazy":
         from experiments.storage_recovery import lazy

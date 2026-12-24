@@ -4,16 +4,17 @@ import argparse
 import os
 import sys
 import time
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urlencode
 from uuid import uuid4
 
 from metron.ingestion.garmin import connect, fit
 from metron.ingestion.garmin.personal import SEARCH, PilotError, Window
-from metron.persistence import activities, backfill, garmin, history, store
+from metron.persistence import activities, backfill, backup, garmin, history, schema, store
 from metron.persistence.archive import read_verified
 from metron.persistence.backfill import DAY
 from metron.persistence.database import Database
@@ -247,8 +248,31 @@ def baseline(source):
         return account, expected, parts, prior
 
 
+@contextmanager
+def replay_root(root, live):
+    if not live and (root / store.DATABASE).is_file():
+        with closing(store.open_existing(root / store.DATABASE, read_only=True)) as db:
+            legacy = schema.version(db, schema.scripts()) == 6
+        if legacy:
+            snapshots = sorted((root / "backups").glob("*_*"))
+            if not snapshots:
+                raise PilotError("missing_archive")
+            with TemporaryDirectory() as temp:
+                copy = Path(temp).resolve() / "calibration"
+                backup.restore(snapshots[-1], copy)
+                with closing(store.open_existing(copy / store.DATABASE)) as db:
+                    schema.upgrade(db)
+                yield copy
+            return
+    yield root
+
+
 def run(live=False, *, dates=False):
-    root = Path.home() / "metron-dev-m0043b"
+    with replay_root(Path.home() / "metron-dev-m0043b", live) as root:
+        calibrate(root, live, dates)
+
+
+def calibrate(root, live, dates):
     os.environ["METRON_DATA_DIR"] = str(root)
     source = Path.home() / "metron-data" / store.DATABASE
     account, expected, parts, prior = baseline(source)

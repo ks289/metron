@@ -139,10 +139,21 @@ class Source(Resources):
         return super().fetch(kind, locator)
 
 
-def edges(owner, scope, part, budget, offline):
+def anchor(db, job):
+    # Dense splitting replaces the newest leaf. The original root retains the edge probes.
+    return db.execute(
+        """SELECT batch_id FROM metron.metron.backfill_window
+        JOIN metron.metron.backfill_attempt USING(window_id)
+        WHERE job_id=? AND parent_id IS NULL AND generation=1
+        ORDER BY last_day DESC LIMIT 1""",
+        [job],
+    ).fetchall()[0][0]
+
+
+def edges(owner, scope, batch, budget, offline):
     r = Source(
         owner,
-        part.batch,
+        batch,
         Inclusive(str(scope.first), str(scope.last)),
         offline=offline,
         budget=budget,
@@ -338,9 +349,24 @@ def execute(owner, plan):
         scope, jobs = load(db, plan)
         if audit(root, db):
             raise PilotError("audit_failed")
-        first = backfill.parts(db, jobs[0][0])[0]
+        first = anchor(db, jobs[0][0])
     budget = PlanBudget(jobs[0][0], root, plan=plan)
     with owner.write() as db:
+        # Exclusive ownership guarantees no earlier requester is still in flight.
+        # Keep its slot even when no response was received before interruption.
+        pending = db.execute(
+            """SELECT t.run_id,t.batch_id,a.artifact_id
+            FROM metron.metron.history_reservation r JOIN metron.metron.api_attempt t USING(run_id)
+            LEFT JOIN metron.metron.source_artifact a USING(run_id)
+            WHERE plan_id=? AND result='planned'""",
+            [plan],
+        ).fetchall()
+        for run, batch, artifact in pending:
+            outcome = "archived" if artifact else "interrupted"
+            db.execute(
+                "UPDATE metron.metron.api_attempt SET result=? WHERE run_id=?", [outcome, run]
+            )
+            history.event(db, batch, "request", outcome, run)
         history.event(db, plan, "plan", "running")
     try:
         edges(owner, scope, first, budget, False)
@@ -400,6 +426,7 @@ def verify(owner, plan, *, replay=False):
         scope, jobs = load(db, plan)
         if audit(root, db):
             raise PilotError("audit_failed")
+        first = anchor(db, jobs[0][0])
         leaves = [p for job, _, _ in jobs for p in backfill.parts(db, job)]
         if any(p.state not in ("verified", "review") for p in leaves):
             raise PilotError("unfinished_plan")
@@ -422,7 +449,7 @@ def verify(owner, plan, *, replay=False):
         if linked != reserved or linked[0] != linked[1] or linked[0] > LIMIT:
             raise PilotError("reservation_drift")
     budget = PlanBudget(jobs[0][0], root, plan=plan)
-    edges(owner, scope, leaves[0], budget, True)
+    edges(owner, scope, first, budget, True)
     seen = set()
     clean = True
     for p in leaves:
