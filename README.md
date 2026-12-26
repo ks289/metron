@@ -295,10 +295,16 @@ Select the existing data root and start the regular local app.
 METRON_DATA_DIR="$HOME/metron-data" uv run --locked metron dev
 ```
 
-Open [Activities](http://127.0.0.1:5173/). Use the filters to find a
-recording and open it for summary, laps, heart rate, pace and coverage.
-The app reads your selected local recordings. The separate **Local API**
-page can help check that the backend responds.
+Open [Activities](http://127.0.0.1:5173/). Filters apply as you change
+them. Scroll for more recordings or use **Load more**. Open a recording
+for its summary, laps, heart rate, pace and coverage. Hover or tap the
+chart to inspect a point, or tab to it and use the arrow keys.
+**Smooth curve** shows 15-second window medians to reduce isolated
+spikes. The original plotted samples remain available in the table.
+Heart rate shows dashed estimates across pauses or gaps bounded by
+plotted readings. Pace keeps those breaks open. The app
+reads your selected local recordings. The **Local API** page can help
+check that the backend responds.
 
 ### Reconcile imported recordings
 

@@ -9,6 +9,7 @@ import {
 	type Signal,
 } from "@/api/explorer";
 import { distance, duration, measurement, missing } from "@/format";
+import { SignalChart } from "@/SignalChart";
 import { useRequest } from "@/useRequest";
 
 function Failure({ error }: { error: unknown }) {
@@ -29,11 +30,12 @@ function Failure({ error }: { error: unknown }) {
 function Plot({ recording }: { recording: Detail["recording"] }) {
 	const [signal, setSignal] = useState<Signal>("hr");
 	const [start, setStart] = useState(0);
+	const [smooth, setSmooth] = useState(false);
 	const { id, selection } = recording;
 	const response = useRequest(
 		useCallback(
-			(request) => getStream(id, selection, signal, start, request),
-			[id, selection, signal, start],
+			(request) => getStream(id, selection, signal, start, smooth, request),
+			[id, selection, signal, start, smooth],
 		),
 	);
 	const title = signal === "hr" ? "Heart rate" : "Pace";
@@ -57,6 +59,15 @@ function Plot({ recording }: { recording: Detail["recording"] }) {
 						<option value="pace">Pace</option>
 					</select>
 				</label>
+				<label className="flex items-center gap-2 text-sm">
+					<input
+						type="checkbox"
+						className="accent-accent"
+						checked={smooth}
+						onChange={(event) => setSmooth(event.target.checked)}
+					/>
+					Smooth curve
+				</label>
 			</div>
 			{response.phase === "loading" && <p role="status">Loading signal…</p>}
 			{response.phase === "failed" && <Failure error={response.error} />}
@@ -64,80 +75,72 @@ function Plot({ recording }: { recording: Detail["recording"] }) {
 				(() => {
 					const data = response.data;
 					const { points } = data;
+					const windowSeconds =
+						smooth && data.smoothed_points && data.smoothing_window_s
+							? data.smoothing_window_s
+							: null;
+					const display = windowSeconds
+						? (data.smoothed_points ?? points)
+						: points;
 					const unit = data.unit === "bpm" ? "bpm" : "min/km";
 					const format = (y: number) =>
 						signal === "hr" ? String(Math.round(y)) : duration(y);
-					const lo = Math.min(...points.map((p) => p.value));
-					const hi = Math.max(...points.map((p) => p.value));
-					const x = (t: number) =>
-						10 + (780 * (t - data.start_s)) / (data.end_s - data.start_s || 1);
-					const y = (v: number) =>
-						155 - (hi === lo ? 70 : (135 * (v - lo)) / (hi - lo));
-					const path = points
-						.map(
-							(p, i) =>
-								`${points[i - 1]?.segment === p.segment ? "L" : "M"}${x(p.elapsed_s)},${y(p.value)}`,
-						)
-						.join(" ");
+					const lo = Math.min(...display.map((p) => p.value));
+					const hi = Math.max(...display.map((p) => p.value));
 					return (
 						<>
+							{smooth && windowSeconds === null && (
+								<p role="status" className="mb-3 text-sm text-muted">
+									Restart the local backend to use smoothing. Showing the
+									original signal.
+								</p>
+							)}
 							{points.length ? (
 								<>
-									<div className="flex justify-between text-xs text-muted">
-										<span>
-											{title} ({unit})
-										</span>
-										<span>
-											{format(lo)}–{format(hi)}
-										</span>
-									</div>
-									<svg
-										viewBox="0 0 800 170"
-										className="my-2 w-full rounded-md bg-panel text-accent"
-										role="img"
-										aria-label={`${title} by elapsed time. Gaps indicate discontinuous or missing values.`}
-									>
-										<title>{title} by elapsed time</title>
-										<path
-											d="M10,20H790 M10,87.5H790 M10,155H790"
-											stroke="var(--color-line)"
-											fill="none"
-										/>
-										<path
-											d={path}
-											stroke="currentColor"
-											strokeWidth="2"
-											fill="none"
-										/>
-										{points
-											.filter(
-												(p, i) =>
-													points[i - 1]?.segment !== p.segment &&
-													points[i + 1]?.segment !== p.segment,
-											)
-											.map((p) => (
-												<circle
-													key={p.seq}
-													cx={x(p.elapsed_s)}
-													cy={y(p.value)}
-													r="2.5"
-													fill="currentColor"
-												/>
-											))}
-									</svg>
-									<div className="flex justify-between text-xs tabular-nums text-muted">
-										<span>{duration(data.start_s)}</span>
-										<span>Elapsed time</span>
-										<span>{duration(data.end_s)}</span>
-									</div>
+									{display.length ? (
+										<>
+											<div className="flex justify-between text-xs text-muted">
+												<span>
+													{title} ({unit})
+												</span>
+												<span>
+													{format(lo)}–{format(hi)}
+												</span>
+											</div>
+											<SignalChart
+												data={{ ...data, points: display }}
+												windowSeconds={windowSeconds}
+												format={format}
+												title={title}
+												unit={unit}
+											/>
+											<div className="flex justify-between text-xs tabular-nums text-muted">
+												<span>{duration(data.start_s)}</span>
+												<span>Elapsed time</span>
+												<span>{duration(data.end_s)}</span>
+											</div>
+										</>
+									) : (
+										<p role="status">
+											Too few samples per window to show a smoothed trace.
+										</p>
+									)}
 									<p className="mt-3 text-sm text-muted">
 										{data.available} of {data.examined} samples usable in this
 										window.{" "}
 										{data.sampled && `Showing ${points.length} display points.`}
 									</p>
+									{windowSeconds !== null && (
+										<p className="mt-1 text-sm text-muted">
+											Median of {windowSeconds}-second sample windows.{" "}
+											{signal === "hr"
+												? "Dashed sections estimate heart rate across pauses or gaps."
+												: "Watch pauses and longer gaps stay visible."}
+										</p>
+									)}
 									<details className="mt-3 text-sm">
 										<summary className="cursor-pointer text-accent">
-											View plotted samples
+											View original plotted samples
 										</summary>
 										<div className="mt-2 max-h-64 overflow-auto">
 											<table className={styles.table}>

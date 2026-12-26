@@ -41,3 +41,21 @@ def test_sampling_preserves_extrema_and_segment_ids():
     rows = [Point(i, i, v, 0 if i < 2 else 1) for i, v in enumerate([2, 99, 0, 7, 2])]
     assert sample(rows, 0, 4, 8) == rows
     assert sample(rows, 0, 4, 4) == [rows[i] for i in (0, 1, 2, 4)]
+
+
+@pytest.mark.parametrize("pace", [False, True], ids=["hr-spike", "pace-spike"])
+def test_window_medians_with_short_gaps_and_pauses(pace):
+    from metron.persistence.explorer import SMOOTH_MAX_GAP_S, window_medians
+
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    values = [2, 3, 0.001, None, 3, 3, 3]
+    rows = [(i, start + timedelta(seconds=i), v, False, 0) for i, v in enumerate(values)]
+    rows += [(7, start + timedelta(seconds=7), 8, True, 1)]
+    rows += [(8 + i, start + timedelta(seconds=9 + i), 4, False, 2) for i in range(3)]
+    rows += [(11 + i, start + timedelta(seconds=22 + i), 5, False, 2) for i in range(3)]
+    rows += [(14, start + timedelta(seconds=32), 100, False, 2)]
+    observed = signal_points(rows, start, pace=pace, max_gap_s=SMOOTH_MAX_GAP_S)
+    medians = window_medians(observed)
+    assert [(p.elapsed_s, p.segment) for p in medians] == [(3, 0), (10, 1), (23, 2)]
+    assert [p.value for p in medians] == pytest.approx([1000 / 3, 250, 200] if pace else [3, 4, 5])
+    assert observed[2].value == pytest.approx(1_000_000 if pace else 0.001)

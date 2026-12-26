@@ -70,6 +70,8 @@ class Laps(BaseModel):
 
 class Stream(BaseModel):
     points: list[explorer.Point]
+    smoothed_points: list[explorer.Point] | None
+    smoothing_window_s: int | None
     start_s: float
     end_s: float
     available: int
@@ -241,6 +243,7 @@ def stream(
     response: Response,
     selection: Selection,
     signal: Signal = "hr",
+    smooth: bool = False,
     start_s: Annotated[float, Query(ge=0, le=604800)] = 0,
     span_s: Annotated[float, Query(gt=0, le=86400)] = 21600,
     budget: Annotated[int, Query(ge=4, le=1200)] = 600,
@@ -282,8 +285,16 @@ def stream(
             else start_s
         )
         drawn = explorer.sample(points, start_s, end_s, budget)
+        smoothed = None
+        if smooth:
+            continuous = explorer.signal_points(
+                rows, start, pace=signal == "pace", max_gap_s=explorer.SMOOTH_MAX_GAP_S
+            )
+            smoothed = explorer.sample(explorer.window_medians(continuous), start_s, end_s, budget)
         return Stream(
             points=drawn,
+            smoothed_points=smoothed,
+            smoothing_window_s=explorer.SMOOTH_WINDOW_S if smooth else None,
             start_s=start_s,
             end_s=end_s,
             available=len(points),

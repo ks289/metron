@@ -9,6 +9,11 @@ const optional =
 	<T>(test: Schema<T>): Schema<T | null> =>
 	(v): v is T | null =>
 		v === null || test(v);
+// Smoothing fields are additive. A running backend may predate the frontend.
+const additive =
+	<T>(test: Schema<T>): Schema<T | null | undefined> =>
+	(v): v is T | null | undefined =>
+		v === undefined || v === null || test(v);
 const array =
 	<T>(test: Schema<T>): Schema<T[]> =>
 	(v): v is T[] =>
@@ -74,10 +79,18 @@ const laps = shape({
 	),
 	next_offset: optional(integer),
 });
+const points = array(
+	shape({
+		seq: integer,
+		elapsed_s: finite,
+		value: finite,
+		segment: integer,
+	}),
+);
 const stream = shape({
-	points: array(
-		shape({ seq: integer, elapsed_s: finite, value: finite, segment: integer }),
-	),
+	points,
+	smoothed_points: additive(points),
+	smoothing_window_s: additive(integer),
 	start_s: finite,
 	end_s: finite,
 	available: integer,
@@ -142,10 +155,11 @@ export const getStream = (
 	selection: number,
 	metric: Signal,
 	start: number,
+	smooth: boolean,
 	signal: AbortSignal,
 ) =>
 	read(
-		`/${encodeURIComponent(id)}/stream?selection=${selection}&signal=${metric}&start_s=${start}`,
+		`/${encodeURIComponent(id)}/stream?selection=${selection}&signal=${metric}&start_s=${start}&smooth=${smooth}`,
 		stream,
 		signal,
 	);

@@ -103,3 +103,10 @@ def test_long_stream_stays_bounded_across_pause(client):
     assert long["examined"] == 7200 and long["sampled"]
     assert 0 < len(long["points"]) <= 600 and long["unit"] == "s/km"
     assert long["points"][0]["elapsed_s"] == 1 and long["points"][-1]["elapsed_s"] == 7199
+    smooth = api.get(uri, params={"selection": 1, "signal": "pace", "smooth": "true"}).json()
+    assert smooth["points"] == long["points"]
+    assert smooth["smoothing_window_s"] == 15
+    windows = smooth["smoothed_points"]
+    assert len(windows) == 481 and len(windows) <= 600
+    assert windows[0]["segment"] != windows[1]["segment"]
+    assert all(p["value"] == pytest.approx(1000 / 3) for p in windows)

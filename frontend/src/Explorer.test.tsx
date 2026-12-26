@@ -53,6 +53,7 @@ const detail = {
 };
 afterEach(() => {
 	cleanup();
+	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
 	history.replaceState(null, "", "/");
 });
@@ -73,9 +74,7 @@ test("preserves filters and recording focus in the detail link", async () => {
 	expect(fetch.mock.calls[0][0]).toBe(
 		"/api/v1/activities?environment=indoor&last=2026-01-01",
 	);
-	expect(
-		screen.getByRole("link", { name: "Next page" }).getAttribute("href"),
-	).toContain("cursor=next");
+	expect(screen.getByRole("button", { name: "Load more" })).toBeDefined();
 	expect(screen.getByText(/unknown local dates/)).toBeDefined();
 });
 
@@ -108,6 +107,10 @@ test("shows selected evidence, updates the signal and reports a stale selection"
 						{ seq: 1, elapsed_s: 1, value: 152, segment: 0 },
 						{ seq: 3, elapsed_s: 5, value: 160, segment: 1 },
 					],
+					smoothed_points: url.includes("smooth=true")
+						? [{ seq: 0, elapsed_s: 1, value: 152, segment: 0 }]
+						: null,
+					smoothing_window_s: url.includes("smooth=true") ? 15 : null,
 					start_s: 0,
 					end_s: 10,
 					available: 3,
@@ -124,11 +127,51 @@ test("shows selected evidence, updates the signal and reports a stale selection"
 		screen.getByRole("link", { name: "← Activities" }).getAttribute("href"),
 	).toBe("/?environment=indoor");
 	expect(screen.getByText(/awaiting approval/)).toBeDefined();
-	expect(await screen.findByRole("img", { name: /heart rate/i })).toBeDefined();
+	const plot = await screen.findByRole("img", { name: /heart rate/i });
+	const inspect = screen.getByRole("slider", { name: /inspect heart rate/i });
+	inspect.focus();
+	fireEvent.keyDown(inspect, { key: "ArrowRight" });
+	expect(inspect.getAttribute("aria-valuetext")).toBe("0:00 elapsed, 150 bpm");
+	fireEvent.keyDown(inspect, { key: "End" });
+	expect(screen.getByText("160 bpm")).toBeDefined();
+	fireEvent.keyDown(inspect, { key: "Escape" });
+	expect(screen.queryByText("160 bpm")).toBeNull();
+	vi.spyOn(plot, "getBoundingClientRect").mockReturnValue({
+		left: 0,
+		width: 800,
+		right: 800,
+		top: 0,
+		bottom: 170,
+		height: 170,
+		x: 0,
+		y: 0,
+		toJSON: () => null,
+	});
+	function pointer(type: string, clientX: number, pointerType: string) {
+		fireEvent(
+			plot,
+			Object.assign(new MouseEvent(type, { clientX, bubbles: true }), {
+				pointerType,
+			}),
+		);
+	}
+	pointer("pointermove", 88, "mouse");
+	expect(inspect.getAttribute("aria-valuetext")).toBe("0:01 elapsed, 152 bpm");
+	pointer("pointermove", 240, "mouse");
+	expect(inspect.getAttribute("aria-valuetext")).toBe("No sample selected");
+	pointer("pointerup", 400, "touch");
+	expect(inspect.getAttribute("aria-valuetext")).toBe("0:05 elapsed, 160 bpm");
 	expect(
 		within(screen.getByRole("region", { name: "Laps" })).getByText("155 bpm"),
 	).toBeDefined();
 	expect(screen.getByText(/Garmin effort code 70/)).toBeDefined();
+	const smooth = screen.getByRole("checkbox", { name: "Smooth curve" });
+	expect((smooth as HTMLInputElement).checked).toBe(false);
+	fireEvent.click(smooth);
+	await screen.findByText(/median of 15-second sample windows/i);
+	fireEvent.click(smooth);
+	await screen.findByRole("img", { name: /heart rate/i });
+	expect(screen.queryByText(/median of 15-second sample windows/i)).toBeNull();
 	fireEvent.change(screen.getByRole("combobox", { name: "Signal" }), {
 		target: { value: "pace" },
 	});
@@ -138,6 +181,105 @@ test("shows selected evidence, updates the signal and reports a stale selection"
 			String(url).includes("selection=1&signal=pace"),
 		),
 	).toBe(true);
+});
+
+test("appends more records automatically and applies a new filter immediately", async () => {
+	let intersection: () => void = () => {};
+	vi.stubGlobal(
+		"IntersectionObserver",
+		class {
+			constructor(callback: IntersectionObserverCallback) {
+				intersection = () =>
+					callback(
+						[{ isIntersecting: true } as IntersectionObserverEntry],
+						this as unknown as IntersectionObserver,
+					);
+			}
+			observe() {}
+			disconnect() {}
+		},
+	);
+	const nextRow = {
+		...row,
+		id: "00000000-0000-0000-0000-000000000002",
+		title: "Easy run",
+	};
+	const fetch = vi
+		.spyOn(globalThis, "fetch")
+		.mockImplementation(async (path) => {
+			const value = String(path);
+			if (value.includes("environment=outdoor"))
+				return Response.json({
+					items: [nextRow],
+					next_cursor: null,
+					undated: 0,
+				});
+			if (value.includes("cursor=next"))
+				return Response.json({
+					items: [row, nextRow],
+					next_cursor: null,
+					undated: 0,
+				});
+			return Response.json({ items: [row], next_cursor: "next", undated: 0 });
+		});
+	render(<App />);
+	await screen.findByRole("button", { name: "Load more" });
+	intersection();
+	intersection();
+	const next = await screen.findByRole("link", { name: "Easy run" });
+	expect(next.getAttribute("href")).toContain("cursor%3Dnext");
+	expect(screen.getAllByRole("link", { name: row.title })).toHaveLength(1);
+	expect(
+		fetch.mock.calls.filter(([url]) => String(url).includes("cursor=next")),
+	).toHaveLength(1);
+	fireEvent.change(screen.getByRole("combobox", { name: "Environment" }), {
+		target: { value: "outdoor" },
+	});
+	expect(location.search).toBe("?environment=outdoor");
+	await screen.findByRole("link", { name: "Easy run" });
+	expect(screen.queryByRole("link", { name: row.title })).toBeNull();
+});
+
+test("keeps loaded rows on a page failure and aborts a retry when filters change", async () => {
+	let attempts = 0;
+	let pending: AbortSignal | undefined | null;
+	const fetch = vi
+		.spyOn(globalThis, "fetch")
+		.mockImplementation(async (path, options) => {
+			const url = String(path);
+			if (url.includes("cursor=next")) {
+				attempts++;
+				if (attempts === 1)
+					return Response.json({ detail: "unavailable" }, { status: 503 });
+				pending = options?.signal;
+				return new Promise((_resolve, reject) =>
+					pending?.addEventListener("abort", () => reject(pending?.reason), {
+						once: true,
+					}),
+				);
+			}
+			if (url.includes("first="))
+				return Response.json({ items: [], next_cursor: null, undated: 0 });
+			return Response.json({ items: [row], next_cursor: "next", undated: 0 });
+		});
+	render(<App />);
+	fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+	fireEvent.click(
+		await screen.findByRole("button", { name: "Retry loading more" }),
+	);
+	expect(screen.getByRole("link", { name: row.title })).toBeDefined();
+	fireEvent.change(screen.getByLabelText("From"), {
+		target: { value: "2026-01-02" },
+	});
+	await screen.findByText("No recordings match these filters.");
+	expect(pending?.aborted).toBe(true);
+	fireEvent.change(screen.getByLabelText("Through"), {
+		target: { value: "2026-01-01" },
+	});
+	expect(screen.getByRole("alert").textContent).toMatch(/end date/);
+	expect(fetch.mock.calls.some(([url]) => String(url).includes("last="))).toBe(
+		false,
+	);
 });
 
 test("rejects an invalid response", async () => {
@@ -159,4 +301,39 @@ test.each([
 	[3661, "1:01:01"],
 ] as const)("formats a duration of %s", (value, expected) =>
 	expect(duration(value)).toBe(expected),
+);
+
+test.each(["older", "malformed"] as const)(
+	"handles a %s signal response",
+	async (variant) => {
+		history.replaceState(null, "", `/activities/${id}`);
+		vi.spyOn(globalThis, "fetch").mockImplementation(async (path) => {
+			const url = String(path);
+			if (url.includes("/laps"))
+				return Response.json({ items: [], next_offset: null });
+			if (url.includes("/stream"))
+				return Response.json({
+					points: [{ seq: 0, elapsed_s: 0, value: 150, segment: 0 }],
+					start_s: 0,
+					end_s: 10,
+					available: 1,
+					examined: 1,
+					sampled: false,
+					more: false,
+					unit: "bpm",
+					...(variant === "malformed" ? { smoothed_points: "invalid" } : {}),
+				});
+			return Response.json(detail);
+		});
+		render(<App />);
+		if (variant === "malformed") {
+			expect(await screen.findByRole("alert")).toBeDefined();
+			return;
+		}
+		await screen.findByRole("img", { name: /heart rate/i });
+		fireEvent.click(screen.getByRole("checkbox", { name: "Smooth curve" }));
+		await screen.findByText(/restart the local backend to use smoothing/i);
+		expect(screen.getByRole("img", { name: /heart rate/i })).toBeDefined();
+		expect(screen.queryByRole("alert")).toBeNull();
+	},
 );

@@ -3,6 +3,9 @@
 import json
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from itertools import groupby
+from math import isfinite
+from statistics import median
 from uuid import UUID
 
 from metron.domain.summary import Summary
@@ -86,28 +89,72 @@ class Point:
     segment: int
 
 
-def signal_points(rows, start: datetime, *, pace: bool):
-    """Start a new line at missing data, pauses and discontinuous timestamps."""
+SMOOTH_WINDOW_S = 15
+SMOOTH_MAX_GAP_S = 5
+MIN_WINDOW_SAMPLES = 3
+
+
+def signal_points(rows, start: datetime, *, pace: bool, max_gap_s: int = 1):
+    """Keep timer transitions and invalid timestamp order as hard breaks."""
     points = []
     segment = 0
-    last = None
+    last_value_time = last_row_time = None
     previous_event = None
     for seq, stamp, value, paused, event in rows:
-        if stamp is None or value is None or paused or (pace and value <= 0):
+        elapsed = (stamp - start).total_seconds() if stamp else None
+        if (
+            elapsed is None
+            or elapsed < 0
+            or paused
+            or (last_row_time is not None and elapsed <= last_row_time)
+            or (last_value_time is not None and event != previous_event)
+        ):
             segment += 1
-            last = None
+            last_value_time = None
+        last_row_time = elapsed
+        if elapsed is None or elapsed < 0 or paused:
             continue
-        elapsed = (stamp - start).total_seconds()
-        if elapsed < 0:
-            segment += 1
-            last = None
+        if value is None or not isfinite(value) or (pace and value <= 0):
+            if max_gap_s == 1:
+                segment += 1
+                last_value_time = None
             continue
-        if last is not None and (elapsed <= last or elapsed - last > 1 or event != previous_event):
+        measured = 1000 / value if pace else value
+        if not isfinite(measured):
+            continue
+        if last_value_time is not None and elapsed - last_value_time > max_gap_s:
             segment += 1
-        points.append(Point(seq, elapsed, 1000 / value if pace else value, segment))
-        last = elapsed
+        points.append(Point(seq, elapsed, measured, segment))
+        last_value_time = elapsed
         previous_event = event
     return points
+
+
+def window_medians(points: list[Point]) -> list[Point]:
+    """Summarise full-resolution, timer-active samples in aligned elapsed windows."""
+    result = []
+    line = -1
+    for _, segment in groupby(points, key=lambda point: point.segment):
+        line += 1
+        previous_window = None
+        for index, window in groupby(
+            segment, key=lambda point: int(point.elapsed_s // SMOOTH_WINDOW_S)
+        ):
+            group = list(window)
+            if len(group) < MIN_WINDOW_SAMPLES:
+                continue
+            if previous_window is not None and index != previous_window + 1:
+                line += 1
+            result.append(
+                Point(
+                    group[0].seq,
+                    median(point.elapsed_s for point in group),
+                    median(point.value for point in group),
+                    line,
+                )
+            )
+            previous_window = index
+    return result
 
 
 def sample(points: list[Point], first: float, last: float, budget: int):

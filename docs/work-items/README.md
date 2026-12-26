@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 1 · M-004 complete · [M-005 implementation review](M-005.md#implementation-record)**
+**Phase 1 · M-005 complete · [M-006 design review](M-006.md)**
 
 Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accepted with 548 recordings. M-004.4 and M-004.5 accepted with 549 selections. The independent inventory comparison remains unchecked.
 
@@ -10,12 +10,12 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 
 | Stage | Work |
 |---|---|
-| Backlog | M-006 notes and M-007 summaries are in the roadmap below. |
-| Design review | — |
+| Backlog | M-007 summaries and later work are in the roadmap below. |
+| Design review | [M-006 Recording notes](M-006.md) |
 | Ready | — |
 | In progress | — |
-| Implementation review | [M-005 Activity explorer](M-005.md#implementation-record) |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004 |
+| Implementation review | — |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005 |
 
 ### Open decisions and blockers
 
@@ -55,7 +55,8 @@ Use the board for current work and the register for individual outcomes.
 | [M-004.4](M-004.4.md) | Incremental Garmin sync | Complete |
 | [M-004.5](M-004.5.md) | Ingestion reconciliation and coverage | Complete |
 | [M-004](#data-loads) | Historical and incremental ingestion | Complete |
-| [M-005](M-005.md) | Browse and inspect selected recordings | Implementation review |
+| [M-005](M-005.md) | Browse and inspect selected recordings | Complete |
+| [M-006](M-006.md) | Recording notes, effort and intended purpose | Design review |
 
 ## Data loads
 
@@ -104,7 +105,7 @@ full exit criteria. The checkboxes below track acceptance. Apply
 |---|---|---|---|
 | M-004 | [Historical and incremental ingestion](#data-loads) | M-003 | DATA-01–04, DATA-09 |
 | [M-005](M-005.md) | Browse activities, inspect summaries, laps, streams and coverage through API and UI | M-004 | DATA-04 |
-| M-006 | Attach notes, RPE and intended purpose. Preserve edits through restore and replay | M-004 | DATA-05, DATA-09 |
+| [M-006](M-006.md) | Attach notes, RPE and intended purpose. Preserve edits through restore and replay | M-005 | DATA-05, DATA-09 |
 | M-007 | Weekly and monthly distance, duration, frequency, running days, elevation and coverage | M-005 | TRN-01 |
 
 - [ ] Reconcile hand-calculated totals. Show missing values, preserve notes and prevent duplicate workouts on replay and revision.
