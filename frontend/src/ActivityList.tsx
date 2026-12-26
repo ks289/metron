@@ -21,6 +21,26 @@ export function ActivityList() {
 	const first = query.get("first") ?? "";
 	const last = query.get("last") ?? "";
 	const backwards = Boolean(first && last && first > last);
+	const result = useRequest(
+		useCallback(
+			(signal) => (backwards ? Promise.resolve(null) : getPage(search, signal)),
+			[backwards, search],
+		),
+	);
+	const [purposes, setPurposes] = useState<string[]>([]);
+	useEffect(() => {
+		if (result.phase === "ready" && result.data?.purpose_options)
+			setPurposes(result.data.purpose_options);
+	}, [result]);
+	const chosenPurpose = query.get("purpose") ?? "";
+	const options = [
+		...new Set([
+			...purposes,
+			...(chosenPurpose && chosenPurpose !== "unspecified"
+				? [chosenPurpose]
+				: []),
+		]),
+	];
 	function change(name: string, value: string) {
 		query.delete("cursor");
 		query.delete("focus");
@@ -72,6 +92,21 @@ export function ActivityList() {
 						<option value="unknown">Unknown</option>
 					</select>
 				</label>
+				<label className="grid gap-1 text-sm">
+					Purpose
+					<select
+						className={styles.field}
+						name="purpose"
+						value={chosenPurpose}
+						onChange={(event) => change("purpose", event.target.value)}
+					>
+						<option value="">All purposes</option>
+						<option value="unspecified">Unspecified</option>
+						{options.map((option) => (
+							<option key={option}>{option}</option>
+						))}
+					</select>
+				</label>
 				<a className="p-2 text-sm text-accent underline" href="/">
 					Clear
 				</a>
@@ -84,6 +119,7 @@ export function ActivityList() {
 					search={search}
 					focus={query.get("focus")}
 					dated={Boolean(first || last)}
+					result={result}
 				/>
 			)}
 		</>
@@ -94,14 +130,13 @@ function Results({
 	search,
 	focus,
 	dated,
+	result,
 }: {
 	search: string;
 	focus: string | null;
 	dated: boolean;
+	result: ReturnType<typeof useRequest<Page | null>>;
 }) {
-	const result = useRequest(
-		useCallback((signal) => getPage(search, signal), [search]),
-	);
 	if (result.phase === "loading")
 		return <p role="status">Loading recordings…</p>;
 	if (result.phase === "failed")
@@ -114,6 +149,7 @@ function Results({
 				.
 			</p>
 		);
+	if (!result.data) return null;
 	return (
 		<>
 			{result.data.undated > 0 && dated && (

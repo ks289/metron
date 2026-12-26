@@ -42,8 +42,8 @@ def test_offline_reconstruction(source, capsys):
     storage_recovery.lazy(source)
     storage_recovery.recovery(source)
     output = capsys.readouterr().out
-    assert "scaled_tables 34" in output
-    assert "matched 25" in output and "all_tables_verified 36" in output
+    assert "scaled_tables 35" in output
+    assert "matched 25" in output and "all_tables_verified 37" in output
 
 
 @pytest.mark.parametrize(

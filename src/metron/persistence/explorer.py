@@ -8,6 +8,7 @@ from math import isfinite
 from statistics import median
 from uuid import UUID
 
+from metron.domain import recording_purpose
 from metron.domain.summary import Summary
 from metron.ingestion.garmin import connect
 from metron.persistence import activities
@@ -37,38 +38,84 @@ class Recording:
     date_source: str
     title: str
     connect_evidence: dict
+    source_title: str | None
+    purpose: recording_purpose.Purpose
 
 
 def read_recordings(db: Connection, owner: Database, identifier: UUID | None = None):
     cursor = db.execute(
         CURRENT
         + """SELECT s.activity_id,s.selection_no,c.local_offset_s,o.page_id,
-        o.position,o.evidence,a.*"""
+        o.position,o.evidence,n.purpose,coalesce(w.work_steps,0),coalesce(w.rest_steps,0),a.*"""
         + FROM_SELECTED
-        + " WHERE (? IS NULL OR s.activity_id=?) ORDER BY a.start_at_utc DESC,s.activity_id DESC",
+        + """LEFT JOIN (
+            SELECT activity_id,purpose FROM metron.metron.activity_annotation
+            QUALIFY row_number() OVER (PARTITION BY activity_id ORDER BY revision DESC)=1
+        ) n USING(activity_id)
+        LEFT JOIN (
+            WITH laps AS (
+                SELECT processing_id,seq,CASE
+                    WHEN workout_step_index IS NOT NULL AND intensity IN ('active','interval')
+                        THEN 'work'
+                    WHEN workout_step_index IS NOT NULL AND intensity IN ('rest','recovery')
+                        THEN 'rest' END AS role
+                FROM metron.metron.activity_lap
+            ), transitions AS (
+                SELECT processing_id,role,
+                    lag(role) OVER (PARTITION BY processing_id ORDER BY seq) previous
+                FROM laps
+            )
+            SELECT processing_id,count(*) FILTER(WHERE role='work') work_steps,
+                count(*) FILTER(WHERE role='rest') rest_steps
+            FROM transitions WHERE role IS DISTINCT FROM previous GROUP BY processing_id
+        ) w USING(processing_id)
+        WHERE (? IS NULL OR s.activity_id=?) ORDER BY a.start_at_utc DESC,s.activity_id DESC""",
         [identifier, identifier],
     )
-    fields = [col[0] for col in cursor.description[6:]]
+    fields = [col[0] for col in cursor.description[9:]]
     pages = {}
-    for aid, selection, offset, page, index, raw, *values in cursor.fetchall():
+    for (
+        aid,
+        selection,
+        offset,
+        page,
+        index,
+        raw,
+        override,
+        work,
+        rest,
+        *values,
+    ) in cursor.fetchall():
         data = dict(zip(fields, values, strict=True))
         processing = data.pop("processing_id")
         summary = Summary.model_validate(data)
         evidence = json.loads(raw) if raw else {}
-        day, source = None, "unknown"
+        day, date_source = None, "unknown"
         if page:
             if page not in pages:
                 pages[page] = connect.decode(owner.payload(activities.artifact(db, page)), list)
             day = date.fromisoformat(pages[page][index]["startTimeLocal"][:10])
-            source = "selected_listing"
+            date_source = "selected_listing"
             summary = connect.overlay(summary, raw)
         elif offset is not None:
             day = (summary.start_at_utc + timedelta(seconds=offset)).date()
-            source = "fit_offset"
-        title = evidence.get("name")
-        if not isinstance(title, str) or not title.strip():
-            title = "Treadmill run" if summary.subtype == "treadmill" else "Run"
-        yield Recording(aid, selection, processing, summary, day, source, title, evidence)
+            date_source = "fit_offset"
+        source = evidence.get("name")
+        source_title = source.strip() if isinstance(source, str) and source.strip() else None
+        purpose = recording_purpose.propose(source_title, work, rest, override)
+        title = recording_purpose.name(summary.distance_m, purpose, day, summary.start_at_utc)
+        yield Recording(
+            aid,
+            selection,
+            processing,
+            summary,
+            day,
+            date_source,
+            title,
+            evidence,
+            source_title,
+            purpose,
+        )
 
 
 def current(db, identifier):

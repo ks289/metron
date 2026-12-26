@@ -141,7 +141,7 @@ GPS tracks, notes and device identifiers.
 ### Offline activity import
 
 Stop the API. Set `METRON_DATA_DIR` to an absolute path for a private,
-initialised schema v8 store. Use a fresh development root for experiments.
+initialised current-schema store. Use a fresh development root for experiments.
 Review [backup and migration instructions](#offline-storage-maintenance)
 before touching an existing store. Import never initialises or upgrades it.
 
@@ -259,7 +259,7 @@ for evidence and limitations.
 
 ### Incremental Garmin sync
 
-Stop the API. Set `METRON_DATA_DIR` to the personal v8 store with verified
+Stop the API. Set `METRON_DATA_DIR` to the personal current-schema store with verified
 full history. Keep the key file private and set `METRON_GARMIN_API_KEY_FILE`
 only for live commands. Nothing runs automatically.
 
@@ -305,6 +305,30 @@ Heart rate shows dashed estimates across pauses or gaps bounded by
 plotted readings. Pace keeps those breaks open. The app
 reads your selected local recordings. The **Local API** page can help
 check that the backend responds.
+
+### Append notes and override effort
+
+In a recording, open **Edit notes and effort**. Your note appears below
+the archived Garmin description. Choose an intended purpose or use the
+automatic suggestion. The purpose is used in the display name, and the
+original Garmin title remains in the source details. An optional local
+1–10 effort override
+becomes the displayed effort. The original Garmin codes retain their
+source labels. Clear the local effort field to return to the Garmin
+display. Save to append a revision. **Revision history** lets you load
+an older set of values as a draft.
+
+Existing v8 stores need the v9 migration. Stop the backend before running
+these commands. If the personal store lives elsewhere, set its actual
+path instead.
+
+```sh
+export METRON_DATA_DIR="$HOME/metron-data"
+uv run --locked metron storage backup
+uv run --locked metron storage migrate
+uv run --locked metron storage verify
+uv run --locked metron dev
+```
 
 ### Reconcile imported recordings
 
@@ -382,8 +406,8 @@ uv run metron storage verify
 uv run metron dev
 ```
 
-Use the same Metron release and DuckDB version. The v8 reader also
-supports v6 and v7 snapshots. After restoring an older snapshot, explicitly migrate the new
+Use the same Metron release and DuckDB version. The v9 reader also
+supports v6, v7 and v8 snapshots. After restoring an older snapshot, explicitly migrate the new
 copy before application startup. For earlier schemas restore with the
 matching environment and review upgrades on a separate copy. On failure preserve partial directories, verify the prior
 snapshot and retry into a fresh path. Never remove an incomplete marker

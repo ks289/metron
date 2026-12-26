@@ -108,7 +108,11 @@ test("shows selected evidence, updates the signal and reports a stale selection"
 						{ seq: 3, elapsed_s: 5, value: 160, segment: 1 },
 					],
 					smoothed_points: url.includes("smooth=true")
-						? [{ seq: 0, elapsed_s: 1, value: 152, segment: 0 }]
+						? [
+								{ seq: 0, elapsed_s: 0, value: 150, segment: 0 },
+								{ seq: 1, elapsed_s: 1, value: 152, segment: 0 },
+								{ seq: 3, elapsed_s: 5, value: 160, segment: 1 },
+							]
 						: null,
 					smoothing_window_s: url.includes("smooth=true") ? 15 : null,
 					start_s: 0,
@@ -131,7 +135,9 @@ test("shows selected evidence, updates the signal and reports a stale selection"
 	const inspect = screen.getByRole("slider", { name: /inspect heart rate/i });
 	inspect.focus();
 	fireEvent.keyDown(inspect, { key: "ArrowRight" });
-	expect(inspect.getAttribute("aria-valuetext")).toBe("0:00 elapsed, 150 bpm");
+	expect(inspect.getAttribute("aria-valuetext")).toBe(
+		"0:00 elapsed, 150 bpm, 15-second median",
+	);
 	fireEvent.keyDown(inspect, { key: "End" });
 	expect(screen.getByText("160 bpm")).toBeDefined();
 	fireEvent.keyDown(inspect, { key: "Escape" });
@@ -156,22 +162,23 @@ test("shows selected evidence, updates the signal and reports a stale selection"
 		);
 	}
 	pointer("pointermove", 88, "mouse");
-	expect(inspect.getAttribute("aria-valuetext")).toBe("0:01 elapsed, 152 bpm");
+	expect(inspect.getAttribute("aria-valuetext")).toBe(
+		"0:01 elapsed, 152 bpm, 15-second median",
+	);
 	pointer("pointermove", 240, "mouse");
-	expect(inspect.getAttribute("aria-valuetext")).toBe("No sample selected");
+	expect(inspect.getAttribute("aria-valuetext")).toMatch(
+		/156 bpm, Estimated across gap/,
+	);
 	pointer("pointerup", 400, "touch");
-	expect(inspect.getAttribute("aria-valuetext")).toBe("0:05 elapsed, 160 bpm");
+	expect(inspect.getAttribute("aria-valuetext")).toBe(
+		"0:05 elapsed, 160 bpm, 15-second median",
+	);
 	expect(
 		within(screen.getByRole("region", { name: "Laps" })).getByText("155 bpm"),
 	).toBeDefined();
 	expect(screen.getByText(/Garmin effort code 70/)).toBeDefined();
-	const smooth = screen.getByRole("checkbox", { name: "Smooth curve" });
-	expect((smooth as HTMLInputElement).checked).toBe(false);
-	fireEvent.click(smooth);
 	await screen.findByText(/median of 15-second sample windows/i);
-	fireEvent.click(smooth);
-	await screen.findByRole("img", { name: /heart rate/i });
-	expect(screen.queryByText(/median of 15-second sample windows/i)).toBeNull();
+	expect(screen.queryByRole("checkbox", { name: "Smooth curve" })).toBeNull();
 	fireEvent.change(screen.getByRole("combobox", { name: "Signal" }), {
 		target: { value: "pace" },
 	});
@@ -331,9 +338,115 @@ test.each(["older", "malformed"] as const)(
 			return;
 		}
 		await screen.findByRole("img", { name: /heart rate/i });
-		fireEvent.click(screen.getByRole("checkbox", { name: "Smooth curve" }));
 		await screen.findByText(/restart the local backend to use smoothing/i);
 		expect(screen.getByRole("img", { name: /heart rate/i })).toBeDefined();
 		expect(screen.queryByRole("alert")).toBeNull();
 	},
 );
+
+test("reprojects the activity name after saving a purpose override", async () => {
+	history.replaceState(null, "", `/activities/${id}`);
+	let savedPurpose: string | null = null;
+	const request = vi
+		.spyOn(globalThis, "fetch")
+		.mockImplementation(async (path, init) => {
+			const url = String(path);
+			if (url.endsWith("/annotation")) {
+				if (init?.method === "PUT")
+					savedPurpose = JSON.parse(String(init.body)).purpose;
+				return Response.json({
+					revision: savedPurpose ? 1 : 0,
+					saved_at: null,
+					note: null,
+					rpe: null,
+					purpose: savedPurpose,
+				});
+			}
+			if (url.includes("/laps"))
+				return Response.json({ items: [], next_offset: null });
+			if (url.includes("/stream"))
+				return Response.json({
+					points: [],
+					smoothed_points: null,
+					smoothing_window_s: null,
+					start_s: 0,
+					end_s: 0,
+					available: 0,
+					examined: 0,
+					sampled: false,
+					more: false,
+					unit: "bpm",
+				});
+			return Response.json({
+				...detail,
+				recording: {
+					...row,
+					title: savedPurpose
+						? "5km - Recovery - 01/01/2026"
+						: "5km - Easy - 01/01/2026",
+				},
+				source_title: "Easy treadmill",
+				purpose_options: ["Easy", "Recovery"],
+				purpose: {
+					suggested: "Easy",
+					override: savedPurpose,
+					effective: savedPurpose ?? "Easy",
+					reason: "garmin_title",
+					method: "recording-purpose-v1",
+				},
+			});
+		});
+	render(<App />);
+	await screen.findByRole("heading", { name: "5km - Easy - 01/01/2026" });
+	fireEvent.click(
+		await screen.findByRole("button", { name: "Edit notes and effort" }),
+	);
+	fireEvent.change(screen.getByRole("combobox", { name: "Intended purpose" }), {
+		target: { value: "Recovery" },
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Save" }));
+	await screen.findByRole("heading", { name: "5km - Recovery - 01/01/2026" });
+	expect(
+		screen.getByText("Original Garmin title: Easy treadmill"),
+	).toBeDefined();
+	expect(
+		request.mock.calls.filter(([url]) => String(url).endsWith(id)),
+	).toHaveLength(2);
+});
+
+test("filters by effective purpose or unspecified", async () => {
+	const fetch = vi
+		.spyOn(globalThis, "fetch")
+		.mockImplementation(async (path) => {
+			const query = new URL(String(path), "http://localhost").searchParams;
+			const purpose = query.get("purpose");
+			return Response.json({
+				items: [
+					{
+						...row,
+						title:
+							purpose === "unspecified"
+								? "5km - Unspecified - 01/01/2026"
+								: "5km - Tempo - 01/01/2026",
+					},
+				],
+				purpose_options: ["Tempo", "Intervals"],
+				next_cursor: null,
+				undated: 0,
+			});
+		});
+	render(<App />);
+	await screen.findByRole("option", { name: "Tempo" });
+	fireEvent.change(screen.getByRole("combobox", { name: "Purpose" }), {
+		target: { value: "Tempo" },
+	});
+	await screen.findByRole("link", { name: "5km - Tempo - 01/01/2026" });
+	fireEvent.change(screen.getByRole("combobox", { name: "Purpose" }), {
+		target: { value: "unspecified" },
+	});
+	await screen.findByRole("link", { name: "5km - Unspecified - 01/01/2026" });
+	expect(location.search).toBe("?purpose=unspecified");
+	expect(
+		fetch.mock.calls.some(([url]) => String(url).endsWith("?purpose=Tempo")),
+	).toBe(true);
+});

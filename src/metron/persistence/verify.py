@@ -180,6 +180,13 @@ def audit(root: Path, db: schema.Connection) -> Counter[str]:
         LEFT JOIN metron.metron.activity_summary s USING(processing_id)
         WHERE r.activity_id IS DISTINCT FROM d.activity_id OR p.status<>'succeeded'
         OR s.processing_id IS NULL OR d.selection_no<>d.expected""").fetchall()[0][0]
+    annotation_schema = db.execute("""SELECT 1 FROM metron.metron.schema_migration
+        WHERE version=9 AND name='0009_activity_annotation.sql'""").fetchone()
+    if annotation_schema:
+        issues["invalid_annotation_history"] = db.execute("""SELECT count(*) FROM (
+            SELECT revision,row_number() OVER (PARTITION BY activity_id ORDER BY revision) seq
+            FROM metron.metron.activity_annotation
+        ) WHERE revision<>seq""").fetchall()[0][0]
     return +issues
 
 

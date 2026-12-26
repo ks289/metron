@@ -91,7 +91,7 @@ def _audit(root: Path) -> int:
     with open_existing(root / DATABASE, read_only=True) as db:
         current = schema.version(db, schema.scripts())
         # Restore supported older catalogues unchanged before explicit migration.
-        if current not in (6, 7):
+        if current not in (6, 7, 8):
             schema.validate(db)
         if audit(root, db):
             raise BackupError("audit_failed")
@@ -119,7 +119,7 @@ def _verified(root: Path) -> Inventory:
     manifest = root / MANIFEST
     file_identity(manifest)
     inventory = _inventory(root, extras={MANIFEST})
-    candidates = {v: _manifest(root.name, inventory, v) for v in {6, 7, len(schema.CATALOGUES)}}
+    candidates = {v: _manifest(root.name, inventory, v) for v in {6, 7, 8, len(schema.CATALOGUES)}}
     with manifest.open("rb") as stream:
         actual = stream.read(max(map(len, candidates.values())) + 1)
     if actual not in candidates.values() or candidates.get(_audit(root)) != actual:

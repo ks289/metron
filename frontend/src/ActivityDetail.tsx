@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { ActivityNotes } from "@/ActivityNotes";
 import * as styles from "@/App.styles";
 import {
 	type Detail,
@@ -30,12 +31,11 @@ function Failure({ error }: { error: unknown }) {
 function Plot({ recording }: { recording: Detail["recording"] }) {
 	const [signal, setSignal] = useState<Signal>("hr");
 	const [start, setStart] = useState(0);
-	const [smooth, setSmooth] = useState(false);
 	const { id, selection } = recording;
 	const response = useRequest(
 		useCallback(
-			(request) => getStream(id, selection, signal, start, smooth, request),
-			[id, selection, signal, start, smooth],
+			(request) => getStream(id, selection, signal, start, request),
+			[id, selection, signal, start],
 		),
 	);
 	const title = signal === "hr" ? "Heart rate" : "Pace";
@@ -59,15 +59,6 @@ function Plot({ recording }: { recording: Detail["recording"] }) {
 						<option value="pace">Pace</option>
 					</select>
 				</label>
-				<label className="flex items-center gap-2 text-sm">
-					<input
-						type="checkbox"
-						className="accent-accent"
-						checked={smooth}
-						onChange={(event) => setSmooth(event.target.checked)}
-					/>
-					Smooth curve
-				</label>
 			</div>
 			{response.phase === "loading" && <p role="status">Loading signal…</p>}
 			{response.phase === "failed" && <Failure error={response.error} />}
@@ -75,13 +66,14 @@ function Plot({ recording }: { recording: Detail["recording"] }) {
 				(() => {
 					const data = response.data;
 					const { points } = data;
-					const windowSeconds =
-						smooth && data.smoothed_points && data.smoothing_window_s
-							? data.smoothing_window_s
-							: null;
+					const windowSeconds = data.smoothed_points?.length
+						? (data.smoothing_window_s ?? null)
+						: null;
 					const display = windowSeconds
 						? (data.smoothed_points ?? points)
 						: points;
+					const needsRestart =
+						data.smoothed_points == null || data.smoothing_window_s == null;
 					const unit = data.unit === "bpm" ? "bpm" : "min/km";
 					const format = (y: number) =>
 						signal === "hr" ? String(Math.round(y)) : duration(y);
@@ -89,7 +81,7 @@ function Plot({ recording }: { recording: Detail["recording"] }) {
 					const hi = Math.max(...display.map((p) => p.value));
 					return (
 						<>
-							{smooth && windowSeconds === null && (
+							{needsRestart && (
 								<p role="status" className="mb-3 text-sm text-muted">
 									Restart the local backend to use smoothing. Showing the
 									original signal.
@@ -97,32 +89,30 @@ function Plot({ recording }: { recording: Detail["recording"] }) {
 							)}
 							{points.length ? (
 								<>
-									{display.length ? (
-										<>
-											<div className="flex justify-between text-xs text-muted">
-												<span>
-													{title} ({unit})
-												</span>
-												<span>
-													{format(lo)}–{format(hi)}
-												</span>
-											</div>
-											<SignalChart
-												data={{ ...data, points: display }}
-												windowSeconds={windowSeconds}
-												format={format}
-												title={title}
-												unit={unit}
-											/>
-											<div className="flex justify-between text-xs tabular-nums text-muted">
-												<span>{duration(data.start_s)}</span>
-												<span>Elapsed time</span>
-												<span>{duration(data.end_s)}</span>
-											</div>
-										</>
-									) : (
+									<div className="flex justify-between text-xs text-muted">
+										<span>
+											{title} ({unit})
+										</span>
+										<span>
+											{format(lo)}–{format(hi)}
+										</span>
+									</div>
+									<SignalChart
+										data={{ ...data, points: display }}
+										windowSeconds={windowSeconds}
+										format={format}
+										title={title}
+										unit={unit}
+									/>
+									<div className="flex justify-between text-xs tabular-nums text-muted">
+										<span>{duration(data.start_s)}</span>
+										<span>Elapsed time</span>
+										<span>{duration(data.end_s)}</span>
+									</div>
+									{!needsRestart && windowSeconds === null && (
 										<p role="status">
-											Too few samples per window to show a smoothed trace.
+											Too few samples per window to smooth. Showing the original
+											signal.
 										</p>
 									)}
 									<p className="mt-3 text-sm text-muted">
@@ -321,6 +311,14 @@ export function ActivityDetail({ id }: { id: string }) {
 
 function RecordingDetail({ data }: { data: Detail }) {
 	const { recording: r, summary: s } = data;
+	const [changed, setChanged] = useState(0);
+	const projection = useRequest(
+		useCallback(
+			(signal) => (changed ? getDetail(r.id, signal) : Promise.resolve(data)),
+			[r.id, changed, data],
+		),
+	);
+	const display = projection.phase === "ready" ? projection.data : data;
 	const provenance =
 		r.date_source === "selected_listing"
 			? "Garmin local date"
@@ -342,7 +340,9 @@ function RecordingDetail({ data }: { data: Detail }) {
 	return (
 		<>
 			<header className="mb-6">
-				<h1 className="text-3xl font-semibold tracking-tight">{r.title}</h1>
+				<h1 className="text-3xl font-semibold tracking-tight">
+					{display.recording.title}
+				</h1>
 				<p className="mt-2 text-sm text-muted">
 					{r.local_date ?? `${r.start_at_utc.slice(0, 10)} UTC`} · {provenance}{" "}
 					· Selection {r.selection}
@@ -370,6 +370,17 @@ function RecordingDetail({ data }: { data: Detail }) {
 					</div>
 				))}
 			</dl>
+			<ActivityNotes
+				id={r.id}
+				purpose={display.purpose}
+				purposeOptions={display.purpose_options}
+				onPurposeChange={() => setChanged((value) => value + 1)}
+				garmin={{
+					description: data.connect_description ?? null,
+					connectEffort: data.connect_rpe_raw,
+					fitEffort: s.workout_rpe_raw ?? null,
+				}}
+			/>
 			<Plot recording={r} />
 			<Laps recording={r} />
 			<details className="mt-7 rounded-lg border border-line p-4 text-sm">
@@ -384,14 +395,14 @@ function RecordingDetail({ data }: { data: Detail }) {
 					FIT decoder {data.decoder_version} · {data.mapping_version}
 					{data.connect_selected && " · Selected Garmin Connect evidence"}
 				</p>
+				{data.source_title && data.source_title !== display.recording.title && (
+					<p>Original Garmin title: {data.source_title}</p>
+				)}
 				{data.connect_distance_m !== null && (
 					<p>
 						Connect distance {distance(data.connect_distance_m)} · FIT distance{" "}
 						{distance(s.distance_m)}
 					</p>
-				)}
-				{data.connect_rpe_raw !== null && (
-					<p>Garmin effort code {data.connect_rpe_raw} (source scale)</p>
 				)}
 				<ul className="mt-2 list-inside list-disc text-muted">
 					{s.field_notes.map((note) => (

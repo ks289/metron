@@ -49,11 +49,23 @@ const summary = shape({
 	avg_speed_m_s: optional(finite),
 	avg_cadence_steps_min: optional(finite),
 	elevation_gain_m: optional(finite),
+	workout_rpe_raw: additive(finite),
 	field_notes: array(
 		shape({ field: string, code: string, source_field: string }),
 	),
 });
+const purpose = shape({
+	suggested: optional(string),
+	override: optional(string),
+	effective: optional(string),
+	reason: string,
+	method: string,
+});
 const detail = shape({
+	source_title: additive(string),
+	purpose: additive(purpose),
+	purpose_options: additive(array(string)),
+
 	recording: row,
 	summary,
 	laps: integer,
@@ -65,6 +77,7 @@ const detail = shape({
 	connect_selected: bool,
 	connect_distance_m: optional(finite),
 	connect_rpe_raw: optional(finite),
+	connect_description: additive(string),
 });
 const laps = shape({
 	items: array(
@@ -103,7 +116,25 @@ const page = shape({
 	items: array(row),
 	next_cursor: optional(string),
 	undated: integer,
+	purpose_options: additive(array(string)),
 });
+
+const localRpe: Schema<number> = (v): v is number =>
+	integer(v) && v >= 1 && v <= 10;
+const annotation = shape({
+	revision: integer,
+	saved_at: optional(string),
+	note: optional(string),
+	purpose: optional(string),
+	rpe: optional(localRpe),
+});
+const annotationHistory = shape({
+	items: array(annotation),
+	next_before: optional(integer),
+});
+const annotationConflict = shape({ detail: string, current: annotation });
+export type Annotation = typeof annotation extends Schema<infer T> ? T : never;
+export type AnnotationFields = Pick<Annotation, "note" | "purpose" | "rpe">;
 
 export type Recording = typeof row extends Schema<infer T> ? T : never;
 export type Detail = Awaited<ReturnType<typeof getDetail>>;
@@ -119,14 +150,33 @@ export class ExplorerError extends Error {
 	}
 }
 
-async function read<T>(path: string, schema: Schema<T>, signal: AbortSignal) {
+export class AnnotationConflict extends Error {
+	constructor(readonly current: Annotation) {
+		super("annotation_conflict");
+	}
+}
+
+async function read<T>(
+	path: string,
+	schema: Schema<T>,
+	signal: AbortSignal,
+	init?: RequestInit,
+) {
 	const response = await fetch(`/api/v1/activities${path}`, {
+		...init,
 		signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
 		cache: "no-store",
 		redirect: "error",
 	});
 	const body: unknown = await response.json();
 	if (!response.ok) {
+		if (
+			response.status === 409 &&
+			annotationConflict(body) &&
+			body.detail === "annotation_conflict"
+		) {
+			throw new AnnotationConflict(body.current);
+		}
 		throw new ExplorerError(
 			response.status,
 			shape({ detail: string })(body) ? body.detail : "",
@@ -155,11 +205,35 @@ export const getStream = (
 	selection: number,
 	metric: Signal,
 	start: number,
-	smooth: boolean,
 	signal: AbortSignal,
 ) =>
 	read(
-		`/${encodeURIComponent(id)}/stream?selection=${selection}&signal=${metric}&start_s=${start}&smooth=${smooth}`,
+		`/${encodeURIComponent(id)}/stream?selection=${selection}&signal=${metric}&start_s=${start}&smooth=true`,
 		stream,
+		signal,
+	);
+
+const annotationPath = (id: string) => `/${encodeURIComponent(id)}/annotation`;
+export const getAnnotation = (id: string, signal: AbortSignal) =>
+	read(annotationPath(id), annotation, signal);
+export const saveAnnotation = (
+	id: string,
+	expected: number,
+	fields: AnnotationFields,
+	signal: AbortSignal,
+) =>
+	read(annotationPath(id), annotation, signal, {
+		method: "PUT",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ ...fields, expected_revision: expected }),
+	});
+export const getAnnotationHistory = (
+	id: string,
+	before: number | null,
+	signal: AbortSignal,
+) =>
+	read(
+		`${annotationPath(id)}/history${before === null ? "" : `?before=${before}`}`,
+		annotationHistory,
 		signal,
 	);

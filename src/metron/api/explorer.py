@@ -9,6 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 
+from metron.domain import recording_purpose
 from metron.domain.summary import Summary
 from metron.ingestion.garmin.mapping import MappingError
 from metron.ingestion.garmin.personal import PilotError
@@ -38,6 +39,7 @@ class Page(BaseModel):
     items: list[Row]
     next_cursor: str | None
     undated: int
+    purpose_options: list[str]
 
 
 class Detail(BaseModel):
@@ -52,6 +54,10 @@ class Detail(BaseModel):
     connect_selected: bool
     connect_distance_m: float | None
     connect_rpe_raw: float | None
+    connect_description: str | None
+    source_title: str | None
+    purpose: recording_purpose.Purpose
+    purpose_options: tuple[str, ...]
 
 
 class Lap(BaseModel):
@@ -114,12 +120,15 @@ def browse(
     first: date | None = None,
     last: date | None = None,
     environment: Environment = "all",
+    purpose: Annotated[str | None, Query(min_length=1, max_length=120)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     cursor: Annotated[str | None, Query(max_length=300)] = None,
 ) -> Page:
     if first and last and first > last:
         raise HTTPException(422, "invalid_dates")
     filters = [str(first), str(last), environment]
+    if purpose is not None:
+        filters.append(purpose)
     boundary = None
     if cursor:
         try:
@@ -132,7 +141,13 @@ def browse(
     with reading(request, response) as (owner, db):
         rows = []
         undated = 0
+        purpose_options = dict.fromkeys(recording_purpose.CHOICES)
         for record in explorer.read_recordings(db, owner):
+            effective = record.purpose.effective
+            if effective:
+                purpose_options.setdefault(effective)
+            if purpose is not None and (effective or "unspecified") != purpose:
+                continue
             indoor = record.summary.indoor
             if (
                 environment != "all"
@@ -154,7 +169,12 @@ def browse(
             next_cursor = json.dumps(
                 [tail.start_at_utc.isoformat(), str(tail.id), filters], separators=(",", ":")
             )
-        return Page(items=rows, next_cursor=next_cursor, undated=undated)
+        return Page(
+            items=rows,
+            next_cursor=next_cursor,
+            undated=undated,
+            purpose_options=list(purpose_options),
+        )
 
 
 def selected(db, identifier, selection=None):
@@ -208,7 +228,13 @@ def detail(identifier: UUID, request: Request, response: Response) -> Detail:
             mapping_version=method,
             connect_selected=bool(evidence),
             connect_distance_m=evidence.get("distance"),
+            source_title=record.source_title,
+            purpose=record.purpose,
+            purpose_options=recording_purpose.CHOICES,
             connect_rpe_raw=evidence.get("directWorkoutRpe"),
+            connect_description=(
+                description if isinstance(description := evidence.get("description"), str) else None
+            ),
         )
 
 
