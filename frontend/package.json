@@ -8,7 +8,7 @@
   "packageManager": "npm@12.2.3",
   "scripts": {
     "dev": "vite",
-    "lint": "biome check src scripts vite.config.ts",
+    "lint": "biome check src scripts vite.config.ts biome.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
@@ -16,20 +16,21 @@
     "mutate": "node scripts/mutate.mjs"
   },
   "dependencies": {
-    "@emotion/css": "^11.13.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
+    "@tailwindcss/vite": "4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
+    "tailwindcss": "4.3.5",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }

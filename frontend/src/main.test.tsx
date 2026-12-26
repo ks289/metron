@@ -17,10 +17,12 @@ test("mounts the application into the host page", async () => {
 	document.body.append(root);
 	const fetch = vi
 		.spyOn(globalThis, "fetch")
-		.mockResolvedValue(Response.json({ service: "metron", status: "ok" }));
+		.mockResolvedValue(
+			Response.json({ items: [], next_cursor: null, undated: 0 }),
+		);
 	await import("@/main");
 	await vi.waitFor(() =>
-		expect(root.textContent).toContain("Local API responded."),
+		expect(root.textContent).toContain("No recordings match these filters."),
 	);
 	expect(fetch).toHaveBeenCalledTimes(1);
 });

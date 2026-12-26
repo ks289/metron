@@ -1,50 +1,51 @@
-import { useEffect, useState } from "react";
-import * as styles from "@/App.styles";
-import { checkHealth, type HealthResult } from "@/api/health";
-import { Title } from "@/Title";
-
-type Status = "checking" | HealthResult;
-
-const feedback: Record<Status, { message: string; action: string }> = {
-	checking: { message: "Checking local API…", action: "Checking…" },
-	available: { message: "Local API responded.", action: "Check again" },
-	unavailable: {
-		message: "Couldn’t reach the local API. Check the backend and try again.",
-		action: "Retry",
-	},
-	unexpected: {
-		message: "Unexpected response from the local API.",
-		action: "Retry",
-	},
-};
+import { ActivityDetail } from "@/ActivityDetail";
+import { ActivityList } from "@/ActivityList";
+import { page } from "@/App.styles";
+import { StatusPage } from "@/Status";
 
 export function App() {
-	const [status, setStatus] = useState<Status>("checking");
-	const checking = status === "checking";
-
-	useEffect(() => {
-		if (!checking) return;
-		const request = new AbortController();
-		checkHealth(request.signal).then((result) => {
-			if (!request.signal.aborted) setStatus(result);
-		});
-		return () => request.abort();
-	}, [checking]);
-
+	const path = window.location.pathname;
+	const activity = /^\/activities\/([a-f\d-]+)$/i.exec(path);
 	return (
-		<main className={styles.page}>
-			<Title />
-			<p role="status">{feedback[status].message}</p>
-			<button
-				className={styles.action}
-				type="button"
-				aria-disabled={checking}
-				onClick={() => {
-					if (!checking) setStatus("checking");
-				}}
-			>
-				{feedback[status].action}
-			</button>
-		</main>
+		<>
+			<a className="sr-only focus:not-sr-only" href="#content">
+				Skip to content
+			</a>
+			<header className="border-b border-line bg-white">
+				<nav
+					aria-label="Metron"
+					className="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3 sm:px-9"
+				>
+					<a href="/" className="text-lg font-semibold tracking-tight">
+						Metron
+					</a>
+					<a
+						href="/"
+						aria-current={path === "/" || activity ? "page" : undefined}
+						className="rounded-md px-3 py-1.5 text-sm aria-[current=page]:bg-panel"
+					>
+						Activities
+					</a>
+					<a
+						href="/status"
+						aria-current={path === "/status" ? "page" : undefined}
+						className="ml-auto rounded-md px-3 py-1.5 text-sm text-muted aria-[current=page]:bg-panel"
+					>
+						Local API
+					</a>
+				</nav>
+			</header>
+			<main id="content" className={page}>
+				{activity ? (
+					<ActivityDetail id={activity[1]} />
+				) : path === "/status" ? (
+					<StatusPage />
+				) : path === "/" ? (
+					<ActivityList />
+				) : (
+					<h1>Page unavailable</h1>
+				)}
+			</main>
+		</>
 	);
 }

@@ -287,6 +287,19 @@ a pause or outstanding work on that run. Exit 1 indicates an error.
 Review candidates privately with `uv run metron import review` before any
 [approval](docs/work-items/M-004.4.md#implementation-record).
 
+### Browse your activities
+
+Select the existing data root and start the regular local app.
+
+```sh
+METRON_DATA_DIR="$HOME/metron-data" uv run --locked metron dev
+```
+
+Open [Activities](http://127.0.0.1:5173/). Use the filters to find a
+recording and open it for summary, laps, heart rate, pace and coverage.
+The app reads your selected local recordings. The separate **Local API**
+page can help check that the backend responds.
+
 ### Reconcile imported recordings
 
 Stop the backend and select the intended store with `METRON_DATA_DIR`.

@@ -1,8 +1,8 @@
 # Metron project tracker
 
-**Phase 1 · M-004.4 accepted · [M-004.5 implementation review](M-004.5.md#implementation-record)**
+**Phase 1 · M-004 complete · [M-005 implementation review](M-005.md#implementation-record)**
 
-Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accepted with 548 recordings. M-004.4 accepted with 549 selections.
+Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accepted with 548 recordings. M-004.4 and M-004.5 accepted with 549 selections. The independent inventory comparison remains unchecked.
 
 [Board](#board) · [Records](#deliverable-register) · [Data loads](#data-loads) · [Roadmap](#roadmap) · [Review gates](#review-gates)
 
@@ -10,18 +10,18 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 
 | Stage | Work |
 |---|---|
-| Backlog | M-005 activity explorer follows ingestion acceptance. All unscheduled work is in the roadmap below. |
+| Backlog | M-006 notes and M-007 summaries are in the roadmap below. |
 | Design review | — |
 | Ready | — |
 | In progress | — |
-| Implementation review | [M-004.5 Reconciliation](M-004.5.md#implementation-record) |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4 |
+| Implementation review | [M-005 Activity explorer](M-005.md#implementation-record) |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004 |
 
 ### Open decisions and blockers
 
 - **Q-06 follow-up** — [Sample verification](M-002.3.md#pre-m-003-verification--source-agreement) supports session cadence. Keep raw effort per recording. Resolve encoding and duration before calculating RPE load (Q-06). This does not block the FIT summary.
 - **M-004.3b** — Repeat the recovery drill when production corrections and plans exist.
-- **M-004** — Q-01 and Q-05 remain open for independent inventory evidence, multisport, late uploads, edits and deletions.
+- **Garmin coverage follow-up** — Q-01 and Q-05 remain open for independent inventory evidence, multisport, late uploads, edits and deletions.
 
 See [open questions](../open-questions.md) for unresolved choices and
 [decisions](../decisions.md) for confirmed ones.
@@ -53,7 +53,9 @@ Use the board for current work and the register for individual outcomes.
 | [M-004.3b](M-004.3b.md) | Full accessible running history and coordinated batches | Complete · Gates A and B accepted |
 | [M-004.3c](M-004.3c.md) | Storage efficiency investigation | Complete |
 | [M-004.4](M-004.4.md) | Incremental Garmin sync | Complete |
-| [M-004.5](M-004.5.md) | Ingestion reconciliation and coverage | Implementation review |
+| [M-004.5](M-004.5.md) | Ingestion reconciliation and coverage | Complete |
+| [M-004](#data-loads) | Historical and incremental ingestion | Complete |
+| [M-005](M-005.md) | Browse and inspect selected recordings | Implementation review |
 
 ## Data loads
 
@@ -101,7 +103,7 @@ full exit criteria. The checkboxes below track acceptance. Apply
 | ID | Outcome | Depends on | Requirements |
 |---|---|---|---|
 | M-004 | [Historical and incremental ingestion](#data-loads) | M-003 | DATA-01–04, DATA-09 |
-| M-005 | Browse activities, inspect summaries, laps, streams and coverage through API and UI | M-004 | DATA-04 |
+| [M-005](M-005.md) | Browse activities, inspect summaries, laps, streams and coverage through API and UI | M-004 | DATA-04 |
 | M-006 | Attach notes, RPE and intended purpose. Preserve edits through restore and replay | M-004 | DATA-05, DATA-09 |
 | M-007 | Weekly and monthly distance, duration, frequency, running days, elevation and coverage | M-005 | TRN-01 |
 

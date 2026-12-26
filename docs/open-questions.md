@@ -105,3 +105,8 @@ snapshot. No comparable independent listing was supplied. Remaining
 uncertainties include older changes beyond
 the overlap, independent inventory coverage and evidence for removals.
 Real edits, changed sports and multisport examples remain unverified.
+
+[Q-20 activity explorer](work-items/M-005.md#implementation-record) uses
+dedicated list and detail routes, Tailwind and a bounded signal chart.
+Local latency and a narrow browser layout were checked. Broader browser
+and assistive-technology verification remain open.

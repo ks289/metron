@@ -1,7 +1,9 @@
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
 	clearScreen: false,
+	plugins: [tailwindcss()],
 	resolve: { tsconfigPaths: true },
 	test: {
 		coverage: {

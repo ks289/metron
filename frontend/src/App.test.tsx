@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { App } from "@/App";
 import { checkHealth } from "@/api/health";
+import { StatusPage as App } from "@/Status";
 
 vi.mock("@/api/health", () => ({ checkHealth: vi.fn() }));
 

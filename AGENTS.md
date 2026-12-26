@@ -30,7 +30,7 @@ Build an explainable, local-first running analytics application that supports at
 ## Frontend and testing conventions
 
 - Use `@/` for imports from frontend/src. Keep TypeScript paths as the source of truth for Vite and Vitest. Relative imports are fine for adjacent files that travel together, such as an isolated mutation fixture.
-- Co-locate typed Emotion styles in `Component.styles.ts`. Keep component rules scoped, use global rules only for page defaults, and preserve keyboard focus and non-colour feedback.
+- Use Tailwind theme tokens and co-locate reusable class recipes in `Component.styles.ts`. Keep component rules scoped, use global rules only for page defaults, and preserve keyboard focus and non-colour feedback.
 - Separate unit, component and integration responsibilities. Use targeted mutation tests on consequential rules to assess assertion quality. Keep them separate from routine coverage checks and report the scope of mutation results.
 
 ## Engineering boundaries
