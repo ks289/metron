@@ -87,11 +87,14 @@ def _inventory(root: Path, *, extras: set[str]) -> Inventory:
     return result
 
 
+LEGACY_SCHEMAS = (6, 7, 8, 9, 10)
+
+
 def _audit(root: Path) -> int:
     with open_existing(root / DATABASE, read_only=True) as db:
         current = schema.version(db, schema.scripts())
         # Restore supported older catalogues unchanged before explicit migration.
-        if current not in (6, 7, 8, 9):
+        if current not in LEGACY_SCHEMAS:
             schema.validate(db)
         if audit(root, db):
             raise BackupError("audit_failed")
@@ -120,7 +123,7 @@ def _verified(root: Path) -> Inventory:
     file_identity(manifest)
     inventory = _inventory(root, extras={MANIFEST})
     candidates = {
-        v: _manifest(root.name, inventory, v) for v in {6, 7, 8, 9, len(schema.CATALOGUES)}
+        v: _manifest(root.name, inventory, v) for v in {*LEGACY_SCHEMAS, len(schema.CATALOGUES)}
     }
     with manifest.open("rb") as stream:
         actual = stream.read(max(map(len, candidates.values())) + 1)

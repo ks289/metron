@@ -21,7 +21,7 @@ source_identity garmin_account api_batch api_attempt api_member api_item connect
 connect_selection backfill_job backfill_window backfill_attempt import_status_event
 history_plan history_job history_reservation
 sync_run sync_job sync_coverage sync_member activity_annotation
-performance_result performance_revision""".split()
+performance_result performance_revision zone_revision""".split()
 REBUILD = "activity_lap activity_sample timer_event detail_coverage processing_issue".split()
 
 

@@ -60,9 +60,16 @@ test("shows known subtotal, incomplete discovery and the exact recording link", 
 	expect(
 		within(table).getByText(/1 provisional · 1 unchecked · 1 unresolved/),
 	).toBeDefined();
-	expect(within(table).getByRole("link").getAttribute("href")).toBe(
-		"/?first=2026-12-07&last=2026-12-09",
-	);
+	expect(
+		within(table)
+			.getByRole("link", { name: "07/12/2026 – 13/12/2026" })
+			.getAttribute("href"),
+	).toBe("/?first=2026-12-07&last=2026-12-09");
+	expect(
+		within(table)
+			.getByRole("link", { name: /Intensity for 07\/12\/2026/ })
+			.getAttribute("href"),
+	).toBe("/training/intensity?method=week&as_of=2026-12-09");
 	expect(screen.getByText(/1 undated recordings/)).toBeDefined();
 	fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
 	await screen.findByRole("link", { name: "December 2026" });

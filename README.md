@@ -342,9 +342,19 @@ at the listed distances and an optional target. The equivalent times
 use a fixed Riegel exponent of 1.06. The target applies to the current
 comparison. Positive pace deficits indicate a slower actual result.
 
-### Upgrade the local store to schema v10
+### Review training intensity
 
-The Performance page requires schema v10. Stop the backend before
+Open **Zone settings** from Training to set dated pace and heart-rate
+boundaries and an optional marathon-pace band. Review each definition
+before approving it. Open **Training intensity** on a recording or
+choose **Intensity** beside a week or month. Bars show the share of
+classified time. The accompanying tables show seconds, percentages,
+and usable coverage for each signal. **Reanalyse with current zones**
+applies the approved definitions effective today to the selected data.
+
+### Upgrade the local store to schema v11
+
+Zone history and intensity require schema v11. Stop the backend before
 running these commands. Set the path to your personal store if you
 keep it elsewhere.
 
@@ -432,8 +442,8 @@ uv run metron storage verify
 uv run metron dev
 ```
 
-Use the same Metron release and DuckDB version. The v10 reader also
-supports v6 through v9 snapshots. After restoring an older snapshot,
+Use the same Metron release and DuckDB version. The v11 reader also
+supports v6 through v10 snapshots. After restoring an older snapshot,
 explicitly migrate the new copy before application startup. For earlier schemas restore with the
 matching environment and review upgrades on a separate copy. On failure preserve partial directories, verify the prior
 snapshot and retry into a fresh path. Never remove an incomplete marker

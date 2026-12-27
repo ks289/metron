@@ -11,3 +11,6 @@ export function duration(s: number | null) {
 }
 export const measurement = (value: number | null, unit: string) =>
 	value === null ? missing : `${Math.round(value)} ${unit}`;
+
+export const localDate = (clock: Date) =>
+	`${clock.getFullYear()}-${String(clock.getMonth() + 1).padStart(2, "0")}-${String(clock.getDate()).padStart(2, "0")}`;

@@ -124,6 +124,14 @@ const metric = shape({
 	known: integer,
 	eligible: integer,
 });
+const periodCoverage = shape({
+	checked: integer,
+	provisional: integer,
+	unchecked: integer,
+	unresolved: integer,
+	oldest_check: optional(string),
+	newest_check: optional(string),
+});
 const period = shape({
 	first: string,
 	last: string,
@@ -135,14 +143,7 @@ const period = shape({
 	timer_s: metric,
 	elapsed_s: metric,
 	elevation_m: metric,
-	coverage: shape({
-		checked: integer,
-		provisional: integer,
-		unchecked: integer,
-		unresolved: integer,
-		oldest_check: optional(string),
-		newest_check: optional(string),
-	}),
+	coverage: periodCoverage,
 });
 const trainingSummary = shape({
 	method: string,
@@ -402,3 +403,123 @@ export const compareResults = (
 		jsonRequest("POST", { anchor_id, actual_ids, target }),
 		"/performance",
 	);
+
+function oneOf<const T extends readonly string[]>(
+	...values: T
+): Schema<T[number]> {
+	return (value): value is T[number] =>
+		typeof value === "string" && values.includes(value);
+}
+
+const band: Schema<[number, number]> = (v): v is [number, number] =>
+	Array.isArray(v) && v.length === 2 && v.every(finite);
+const domains: Schema<[number, number, number]> = (
+	v,
+): v is [number, number, number] =>
+	Array.isArray(v) && v.length === 3 && v.every(finite);
+const zone = shape({
+	track: oneOf("pace", "hr", "marathon"),
+	revision: integer,
+	effective_day: string,
+	approved_at: string,
+	supersedes: optional(integer),
+	source: oneOf("manual", "field", "lactate", "race"),
+	evidence: optional(string),
+	reason: string,
+	lt1: optional(finite),
+	lt2: optional(finite),
+	near_lt1: optional(band),
+	near_lt2: optional(band),
+	marathon: optional(band),
+});
+const exposure = shape({
+	seconds: optional(finite),
+	eligible_seconds: finite,
+	share: optional(finite),
+});
+const axis = shape({
+	usable_seconds: finite,
+	zero_speed_seconds: finite,
+	missing_signal_seconds: finite,
+	classified_seconds: finite,
+	domains_seconds: optional(domains),
+	domain_shares: optional(domains),
+	near_lt1: exposure,
+	near_lt2: exposure,
+});
+const intensityReport = shape({
+	method: string,
+	max_gap_s: integer,
+	scope: optional(string),
+	through: optional(string),
+	timezone: string,
+	zone_as_of: optional(string),
+	sources: array(
+		shape({
+			activity_id: string,
+			selection: integer,
+			processing_id: string,
+			local_date: optional(string),
+			pace_revision: optional(integer),
+			hr_revision: optional(integer),
+			marathon_revision: optional(integer),
+		}),
+	),
+	versions: array(zone),
+	elapsed_seconds: optional(finite),
+	elapsed_recordings: integer,
+	active_seconds: optional(finite),
+	timed_recordings: integer,
+	unobserved_active_seconds: optional(finite),
+	pace: axis,
+	hr: axis,
+	marathon: exposure,
+	reasons: (v: unknown): v is Record<string, number> =>
+		v !== null &&
+		typeof v === "object" &&
+		!Array.isArray(v) &&
+		Object.values(v).every(integer),
+	discovery: optional(periodCoverage),
+	undated_recordings: integer,
+});
+export type ZoneVersion = typeof zone extends Schema<infer T> ? T : never;
+export type ZoneProposal = Omit<ZoneVersion, "revision" | "approved_at"> & {
+	expected_revision: number;
+};
+export type IntensityReport =
+	typeof intensityReport extends Schema<infer T> ? T : never;
+
+export const getZones = (signal: AbortSignal) =>
+	read("/zones", array(zone), signal, undefined, "/training");
+export const approveZone = (draft: ZoneProposal, signal: AbortSignal) =>
+	read("/zones/approve", zone, signal, jsonRequest("POST", draft), "/training");
+
+export function getIntensity(
+	scope: { activity: string; selection: number } | { method: PeriodMethod },
+	asOf: string,
+	timezone: string,
+	current: boolean,
+	signal: AbortSignal,
+) {
+	const query = new URLSearchParams({
+		as_of: asOf,
+		timezone,
+		current: String(current),
+	});
+	if ("activity" in scope) {
+		query.set("selection", String(scope.selection));
+		return read(
+			`/${encodeURIComponent(scope.activity)}/intensity?${query}`,
+			intensityReport,
+			signal,
+		);
+	}
+	query.set("method", scope.method);
+	return read(
+		`/intensity?${query}`,
+		intensityReport,
+		signal,
+		undefined,
+		"/training",
+	);
+}

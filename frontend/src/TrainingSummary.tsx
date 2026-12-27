@@ -5,12 +5,9 @@ import {
 	type PeriodMethod,
 	type PeriodSummary,
 } from "@/api/explorer";
-import { distance, duration, measurement } from "@/format";
+import { distance, duration, localDate, measurement } from "@/format";
 import * as styles from "@/TrainingSummary.styles";
 import { useRequest } from "@/useRequest";
-
-const localDate = (clock: Date) =>
-	`${clock.getFullYear()}-${String(clock.getMonth() + 1).padStart(2, "0")}-${String(clock.getDate()).padStart(2, "0")}`;
 
 const displayDate = (day: string) => day.split("-").reverse().join("/");
 
@@ -34,6 +31,9 @@ export function TrainingSummary() {
 				<p className="mt-2 text-sm text-muted">
 					Distance, time and frequency across your selected recordings.
 				</p>
+				<a href="/training/zones" className={`mt-3 ${layout.action}`}>
+					Zone settings
+				</a>
 			</header>
 			<div className="mb-5 flex flex-wrap items-end gap-4">
 				<fieldset className="flex gap-2">
@@ -194,6 +194,16 @@ function PeriodRow({
 					className="whitespace-nowrap text-accent hover:underline"
 				>
 					{label}
+				</a>
+				<a
+					className="mt-1 block text-sm font-normal text-accent hover:underline"
+					href={`/training/intensity?${new URLSearchParams({
+						method: month ? "month" : "week",
+						as_of: period.through,
+					})}`}
+					aria-label={`Intensity for ${label}`}
+				>
+					Intensity
 				</a>
 				{period.in_progress && (
 					<span className={`mt-1 block w-fit ${styles.currentTag}`}>

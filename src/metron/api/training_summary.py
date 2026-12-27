@@ -37,14 +37,7 @@ def summary(
     method: training.Method = "week",
     count: Annotated[int, Query(ge=1, le=36)] = 12,
 ) -> Summary:
-    try:
-        clock = ZoneInfo(timezone)
-        today = datetime.now(clock).date()
-        if as_of > today:
-            raise ValueError
-        periods = training.periods(as_of, method, count)
-    except ZoneInfoNotFoundError, ValueError, OverflowError:
-        raise HTTPException(422, "invalid_reporting_date_or_timezone") from None
+    today, periods = reporting_window(as_of, timezone, method, count)
 
     try:
         with reading(request, response) as (owner, db):
@@ -53,7 +46,19 @@ def summary(
         raise HTTPException(503, "training_summary_unavailable") from None
 
 
-def read_summary(owner, db, periods, as_of, timezone, method, today):
+def reporting_window(as_of: date, timezone: str, method: training.Method, count: int):
+    try:
+        clock = ZoneInfo(timezone)
+        today = datetime.now(clock).date()
+        if as_of > today:
+            raise ValueError
+        periods = training.periods(as_of, method, count)
+    except ZoneInfoNotFoundError, ValueError, OverflowError:
+        raise HTTPException(422, "invalid_reporting_date_or_timezone") from None
+    return today, periods
+
+
+def read_summary(owner, db, periods, as_of, timezone, method, today, *, recordings=None):
     report = reconcile.Report()
     first = periods[-1].first
     inventory = reconcile.inventory(owner, db, reconcile.Scope(first, as_of), report)
@@ -67,7 +72,7 @@ def read_summary(owner, db, periods, as_of, timezone, method, today):
     dated = []
     selected = {}
     undated = 0
-    for row in explorer.read_recordings(db, owner):
+    for row in recordings if recordings is not None else explorer.read_recordings(db, owner):
         day = row.local_date
         if row.id in links:
             selected[links[row.id]] = day

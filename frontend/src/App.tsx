@@ -1,9 +1,11 @@
 import { ActivityDetail } from "@/ActivityDetail";
 import { ActivityList } from "@/ActivityList";
 import { page } from "@/App.styles";
+import { PeriodIntensity } from "@/Intensity";
 import { Performance } from "@/Performance";
 import { StatusPage } from "@/Status";
 import { TrainingSummary } from "@/TrainingSummary";
+import { ZoneSettings } from "@/ZoneSettings";
 
 export function App() {
 	const path = window.location.pathname;
@@ -30,7 +32,7 @@ export function App() {
 					</a>
 					<a
 						href="/training"
-						aria-current={path === "/training" ? "page" : undefined}
+						aria-current={path.startsWith("/training") ? "page" : undefined}
 						className="rounded-md px-3 py-1.5 text-sm aria-[current=page]:bg-panel"
 					>
 						Training
@@ -56,6 +58,10 @@ export function App() {
 					<ActivityDetail id={activity[1]} />
 				) : path === "/training" ? (
 					<TrainingSummary />
+				) : path === "/training/intensity" ? (
+					<PeriodIntensity />
+				) : path === "/training/zones" ? (
+					<ZoneSettings />
 				) : path === "/performance" ? (
 					<Performance />
 				) : path === "/status" ? (

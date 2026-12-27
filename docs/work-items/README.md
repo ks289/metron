@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 2 design · M-008 complete · [M-009 in design review](M-009.md)**
+**Phase 2 · M-008 complete · [M-009 in implementation review](M-009.md#implementation-record)**
 
 Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accepted with 548 recordings. M-004.4 and M-004.5 accepted with 549 selections. The independent inventory comparison remains unchecked.
 
@@ -11,10 +11,10 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Stage | Work |
 |---|---|
 | Backlog | Later work is in the roadmap below. |
-| Design review | [M-009 Pace and heart-rate zones](M-009.md) |
+| Design review | — |
 | Ready | — |
 | In progress | — |
-| Implementation review | — |
+| Implementation review | [M-009 Pace and heart-rate zones](M-009.md#implementation-record) |
 | Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–8 |
 
 ### Open decisions and blockers
@@ -59,7 +59,7 @@ Use the board for current work and the register for individual outcomes.
 | [M-006](M-006.md) | Recording notes, effort and intended purpose | Complete |
 | [M-007](M-007.md) | Weekly and monthly summaries | Complete |
 | [M-008](M-008.md#implementation-record) | Race results and reference equivalency | Complete |
-| [M-009](M-009.md) | Effective-dated pace and heart-rate zones and intensity exposure | Design review |
+| [M-009](M-009.md#implementation-record) | Effective-dated pace and heart-rate zones and intensity exposure | Implementation review |
 
 ## Data loads
 
@@ -126,7 +126,7 @@ full exit criteria. The checkboxes below track acceptance. Apply
 | M-015 | Identify and compare long runs by composition, drift, late execution and preceding load | M-011, M-013 | TRN-11–12 |
 | M-016 | Optional composite load, only if validated and explainable alongside components | M-011, M-012, Q-07 | TRN-05 |
 
-**Training charts.** M-012 is the planned point for graphical elements on the Training screen. Start with a weekly/monthly distance bar chart using the M-007 results, showing a distinct partial-period bar and gaps for unavailable values. Extend the visual language to trends as the load methods arrive. Keep the table and period drill-down.
+**Training charts.** M-012 is the planned point for historical trend charts on the Training screen. Start with a weekly/monthly distance bar chart using the M-007 results, showing a distinct partial-period bar and gaps for unavailable values. Extend the visual language to trends as the load methods arrive. Carry forward the M-009 pace and heart-rate distribution bars and their coverage treatment when designing intensity trends. Keep the table and period drill-down.
 
 **M-013 follow-up.** Revisit [unspecified run purposes](M-006.md#follow-up--unspecified-purposes-and-the-four-pillars) when designing how a run's intended purpose relates to the four training pillars. Compare suggestions with athlete-confirmed intent and preserve existing overrides.
 

@@ -199,6 +199,15 @@ def audit(root: Path, db: schema.Connection) -> Counter[str]:
                 FROM metron.metron.performance_revision
             ) WHERE revision<>seq
         )""").fetchall()[0][0]
+    zone_schema = db.execute("""SELECT 1 FROM metron.metron.schema_migration
+        WHERE version=11 AND name='0011_zone_revision.sql'""").fetchone()
+    if zone_schema:
+        issues["invalid_zone_history"] = db.execute("""SELECT count(*) FROM (
+            SELECT revision,supersedes,
+                   row_number() OVER (PARTITION BY track ORDER BY revision) AS seq,
+                   lag(revision) OVER (PARTITION BY track,effective_day ORDER BY revision) AS prior
+            FROM metron.metron.zone_revision
+        ) WHERE revision<>seq OR supersedes IS DISTINCT FROM prior""").fetchall()[0][0]
     return +issues
 
 

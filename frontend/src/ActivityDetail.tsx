@@ -10,6 +10,7 @@ import {
 	type Signal,
 } from "@/api/explorer";
 import { distance, duration, measurement, missing } from "@/format";
+import { RecordingIntensity } from "@/Intensity";
 import { SignalChart } from "@/SignalChart";
 import { useRequest } from "@/useRequest";
 
@@ -387,6 +388,7 @@ function RecordingDetail({ data }: { data: Detail }) {
 					fitEffort: s.workout_rpe_raw ?? null,
 				}}
 			/>
+			<RecordingIntensity activity={r.id} selection={r.selection} />
 			<Plot recording={r} />
 			<Laps recording={r} />
 			<details className="mt-7 rounded-lg border border-line p-4 text-sm">
