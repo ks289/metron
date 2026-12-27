@@ -69,7 +69,7 @@ test("shows known subtotal, incomplete discovery and the exact recording link", 
 		within(table)
 			.getByRole("link", { name: /Intensity for 07\/12\/2026/ })
 			.getAttribute("href"),
-	).toBe("/training/intensity?method=week&as_of=2026-12-09");
+	).toBe("/training?period=week&end=2026-12-13&zones=current#training-zones");
 	expect(screen.getByText(/1 undated recordings/)).toBeDefined();
 	fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
 	await screen.findByRole("link", { name: "December 2026" });
@@ -85,4 +85,42 @@ test("reports a backend failure", async () => {
 	);
 	render(<App />);
 	expect(await screen.findByRole("alert")).toBeDefined();
+});
+
+test("navigates only by calendar period endings", async () => {
+	history.replaceState(null, "", "/training?period=week&end=2024-02-22");
+	vi.spyOn(globalThis, "fetch").mockImplementation(
+		async () => new Response(null, { status: 503 }),
+	);
+	render(<App />);
+
+	const week = screen.getByLabelText<HTMLSelectElement>("Week ending");
+	expect(week.value).toBe("2024-02-25");
+	expect(
+		[...week.options].every(({ value }) => new Date(value).getUTCDay() === 0),
+	).toBe(true);
+
+	fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
+	const month = screen.getByLabelText<HTMLSelectElement>("Month ending");
+	expect(month.value).toBe("2024-02-29");
+	expect(window.location.search).toContain("period=month&end=2024-02-29");
+	fireEvent.click(screen.getByRole("button", { name: "Weekly" }));
+	expect(screen.getByLabelText<HTMLSelectElement>("Week ending").value).toBe(
+		"2024-02-25",
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
+
+	fireEvent.click(screen.getByRole("button", { name: "Latest" }));
+	const activeMonth = screen.getByLabelText<HTMLSelectElement>("Month ending");
+	const latest = activeMonth.value;
+	fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+	const previous = new Date(latest);
+	previous.setUTCDate(0);
+	expect(activeMonth.value).toBe(previous.toISOString().slice(0, 10));
+	fireEvent.click(screen.getByRole("button", { name: "Next" }));
+	expect(activeMonth.value).toBe(latest);
+	expect(
+		screen.getByRole<HTMLButtonElement>("button", { name: "Next" }).disabled,
+	).toBe(true);
+	await screen.findByRole("alert");
 });

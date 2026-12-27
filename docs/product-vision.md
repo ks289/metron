@@ -35,7 +35,7 @@ Initially one experienced, self-coached runner with a Garmin history, periodic r
 - No universal fitness score that hides the weak links.
 - No unquestioned dependence on provider-derived numbers or a single coaching philosophy.
 - No false precision: show actual measurements, estimates, limitations and missing evidence.
-- The athlete controls objectives, preferences, corrections, zone changes and plan approval.
+- The athlete controls objectives, preferences, corrections, zone changes and plan approval. Surface useful observations and reviewable suggestions from existing data first. Ask the athlete for judgement, missing context or approval when it changes the outcome.
 - Preserve source data to permit reprocessing as methodology evolves.
 - Provide actionable explanations, not just graphs or recommendations without rationale.
 

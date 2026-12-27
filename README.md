@@ -344,17 +344,35 @@ comparison. Positive pace deficits indicate a slower actual result.
 
 ### Review training intensity
 
+Training defaults to **Current zones** and applies one reference to the
+full archive. Each axis uses today's approved settings when available,
+or provisional ranges from eligible history with a 120-day half-life.
+Choose **Zones at period end** to see the evidence available at that
+time. Start with the latest week or month, choose an ending date, or
+use **Previous**, **Next** and **Latest**. Weeks end on Sunday and
+months end on their last calendar day. An in-progress period includes
+recordings only through today.
+
+Open source workouts to compare the underlying dates, pace and heart
+rate. Sensitivity columns show how the time split changes across the
+provisional boundaries. Metron saves calculated results locally for
+reuse across periods and restarts. Changed inputs trigger a fresh
+calculation.
+
 Open **Zone settings** from Training to set dated pace and heart-rate
 boundaries and an optional marathon-pace band. Review each definition
-before approving it. Open **Training intensity** on a recording or
+before approving it. **Suggest starting zones** reviews recent sustained
+efforts and possible Garmin matches for saved races. It shows which
+threshold evidence is missing, and you can confirm a race recording
+without editing its official distance or time. Open **Training intensity** on a recording or
 choose **Intensity** beside a week or month. Bars show the share of
 classified time. The accompanying tables show seconds, percentages,
 and usable coverage for each signal. **Reanalyse with current zones**
 applies the approved definitions effective today to the selected data.
 
-### Upgrade the local store to schema v11
+### Upgrade the local store to schema v12
 
-Zone history and intensity require schema v11. Stop the backend before
+Persisted zone previews require schema v12. Stop the backend before
 running these commands. Set the path to your personal store if you
 keep it elsewhere.
 
@@ -442,8 +460,8 @@ uv run metron storage verify
 uv run metron dev
 ```
 
-Use the same Metron release and DuckDB version. The v11 reader also
-supports v6 through v10 snapshots. After restoring an older snapshot,
+Use the same Metron release and DuckDB version. The v12 reader also
+supports v6 through v11 snapshots. After restoring an older snapshot,
 explicitly migrate the new copy before application startup. For earlier schemas restore with the
 matching environment and review upgrades on a separate copy. On failure preserve partial directories, verify the prior
 snapshot and retry into a fresh path. Never remove an incomplete marker

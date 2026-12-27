@@ -49,7 +49,7 @@ Build an explainable, local-first running analytics application that supports at
 - Keep training stimulus, performance outcomes and physiological measurements conceptually separate. Evidence categories: measured, observed, estimated, inferred.
 - Each metric should expose its calculation version, inputs, as-of date/window, relevant zone/model version, confidence factors and limitations.
 - Never imply direct VO₂max, economy, threshold or injury-risk measurement from wearable proxies alone.
-- Missing or incomparable evidence should yield qualified output or an unavailable result, not a fabricated value.
+- Keep useful observed results visible when evidence is incomplete. Label provisional estimates, independent coverage and uncertainty at the point of use. Link source efforts so the athlete can check the numbers and provide corrections. Use explicit unavailable states when a calculation lacks the required inputs. Keep approval explicit.
 - Use actual performances, estimated current fitness, mathematical equivalencies and athlete goals as distinct concepts.
 - Recommendations must cite or reference evidence and structured analytical output. Avoid arbitrary composite scores presented as physiological truths. A composite load feature must remain optional and transparent.
 - Preserve evidence provenance; correlated metrics are not independent confirmations.

@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 2 · M-008 complete · [M-009 in implementation review](M-009.md#implementation-record)**
+**Phase 2 · M-009a complete · [M-010 logical sessions in design review](M-010.md)**
 
 Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accepted with 548 recordings. M-004.4 and M-004.5 accepted with 549 selections. The independent inventory comparison remains unchecked.
 
@@ -11,11 +11,11 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Stage | Work |
 |---|---|
 | Backlog | Later work is in the roadmap below. |
-| Design review | — |
+| Design review | [M-010 Logical sessions and main-effort comparison](M-010.md) |
 | Ready | — |
 | In progress | — |
-| Implementation review | [M-009 Pace and heart-rate zones](M-009.md#implementation-record) |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–8 |
+| Implementation review | — |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a |
 
 ### Open decisions and blockers
 
@@ -59,7 +59,9 @@ Use the board for current work and the register for individual outcomes.
 | [M-006](M-006.md) | Recording notes, effort and intended purpose | Complete |
 | [M-007](M-007.md) | Weekly and monthly summaries | Complete |
 | [M-008](M-008.md#implementation-record) | Race results and reference equivalency | Complete |
-| [M-009](M-009.md#implementation-record) | Effective-dated pace and heart-rate zones and intensity exposure | Implementation review |
+| [M-009](M-009.md#implementation-record) | Effective-dated pace and heart-rate zones and intensity exposure | Complete |
+| [M-009a](M-009a.md#implementation-record) | Review starting-zone evidence, provisional zones and current-zone history | Complete |
+| [M-010](M-010.md) | Group recordings, correct segments and compare main effort with whole session | Design review |
 
 ## Data loads
 
@@ -118,7 +120,8 @@ full exit criteria. The checkboxes below track acceptance. Apply
 | ID | Outcome | Depends on | Requirements |
 |---|---|---|---|
 | [M-009](M-009.md) | Version pace and HR zones independently. Show distributions, threshold and marathon-pace exposure | M-004, M-006 | TRN-02, TRN-06 |
-| M-010 | Group recordings, correct segments and compare main effort with whole session | M-005, M-006 | TRN-07, TRN-09 |
+| [M-009a](M-009a.md) | Surface starting-zone evidence and reviewable suggestions where a validated method applies | M-008, M-009 | TRN-06, PHYS-01 |
+| [M-010](M-010.md) | Group recordings, correct segments and compare main effort with whole session | M-005, M-006 | TRN-07, TRN-09 |
 | M-011 | Separate external load, validated HR-based TRIMP and per-recording RPE load | M-009, M-010 | TRN-03 |
 | M-012 | Add Training summary charts. Show 7/28/90-day trends, monotony, strain and descriptive acute:chronic comparisons | M-007, M-011 | TRN-04, EVAL-03 |
 | M-013 | Suggest grouping, interval structure and session classifications with athlete corrections | M-009, M-010 | TRN-07–09 |

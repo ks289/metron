@@ -76,8 +76,26 @@ def read(db: Connection, identifier: UUID | None = None, *, before=None, limit=5
         {latest} ORDER BY {ordering} LIMIT ?""",
         [identifier, before, before, limit] if identifier else [limit],
     ).fetchall()
+    return result_rows(rows)
+
+
+def result_rows(rows):
     names = COLUMNS.split(", ")
     return [Result(**dict(zip(names, row, strict=True))) for row in rows]
+
+
+def race_history(db: Connection, as_of: date, distances: tuple[int, ...]) -> list[Result]:
+    rows = db.execute(
+        f"""WITH heads AS (
+            SELECT {COLUMNS} FROM {TABLE}
+            QUALIFY row_number() OVER (PARTITION BY result_id ORDER BY revision DESC)=1
+        )
+        SELECT {COLUMNS} FROM heads
+        WHERE kind='race' AND timing<>'unknown' AND event_day<=? AND distance_mm=ANY(?)
+        ORDER BY event_day DESC,distance_mm DESC,result_id""",
+        [as_of, list(distances)],
+    ).fetchall()
+    return result_rows(rows)
 
 
 def save(db: Connection, identifier: UUID, expected: int, fields: Fields) -> Result | None:

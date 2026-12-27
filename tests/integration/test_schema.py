@@ -84,13 +84,13 @@ def test_foreign_objects_prevent_adoption(sql: str) -> None:
     ("change", "reason"),
     [
         ("DELETE FROM metron.metron.schema_migration", "schema_invalid"),
-        ("UPDATE metron.metron.schema_migration SET version=12 WHERE version=1", "schema_invalid"),
+        ("UPDATE metron.metron.schema_migration SET version=13 WHERE version=1", "schema_invalid"),
         ("UPDATE metron.metron.schema_migration SET sql_sha256=repeat('0',64)", "schema_invalid"),
         ("ALTER TABLE metron.metron.schema_migration DROP COLUMN applied_at", "schema_invalid"),
         ("ALTER TABLE metron.metron.schema_migration RENAME sql_sha256 TO other", "schema_invalid"),
         (
             """INSERT INTO metron.metron.schema_migration
-        VALUES (12,'metron','future',repeat('0',64),now())""",
+        VALUES (13,'metron','future',repeat('0',64),now())""",
             "schema_newer",
         ),
     ],
@@ -133,8 +133,8 @@ def test_upgrade_rollback_and_reopen(monkeypatch: pytest.MonkeyPatch) -> None:
         patch.setattr(schema, "scripts", lambda: [plan[0], broken])
         with pytest.raises(duckdb.Error):
             migrate()
-    for expected in (1, 11):
-        if expected == 11:
+    for expected in (1, 12):
+        if expected == 12:
             migrate()
         with duckdb.connect(str(path)) as db:
             assert schema.version(db, plan) == expected

@@ -17,6 +17,7 @@ class Sample:
     at: datetime | None
     speed: float | None
     hr: float | None
+    altitude: float | None = None
 
 
 @dataclass(frozen=True)

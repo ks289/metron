@@ -2,26 +2,91 @@ import { useCallback, useState } from "react";
 import * as layout from "@/App.styles";
 import {
 	getTrainingSummary,
+	getZoneReanalysis,
 	type PeriodMethod,
 	type PeriodSummary,
 } from "@/api/explorer";
 import { distance, duration, localDate, measurement } from "@/format";
+import { CurrentZoneReport, ProvisionalZones } from "@/ProvisionalZones";
 import * as styles from "@/TrainingSummary.styles";
+import { endLabel, periodEnd, previousEnd, validDay } from "@/trainingCalendar";
 import { useRequest } from "@/useRequest";
 
 const displayDate = (day: string) => day.split("-").reverse().join("/");
 
+type Basis = "current" | "period";
+
 export function TrainingSummary() {
-	const [method, setMethod] = useState<PeriodMethod>("week");
 	const [today] = useState(() => localDate(new Date()));
-	const [asOf, setAsOf] = useState(today);
+	const [initial] = useState(() => new URLSearchParams(window.location.search));
+	const [method, setMethod] = useState<PeriodMethod>(
+		initial.get("period") === "month" ? "month" : "week",
+	);
+	const [basis, setBasis] = useState<Basis>(
+		initial.get("zones") === "period" ? "period" : "current",
+	);
+	const [anchor, setAnchor] = useState(() => {
+		const day = initial.get("end");
+		return validDay(day) && day < today ? day : today;
+	});
 	const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+	const end = periodEnd(anchor, method);
+	const latest = periodEnd(today, method);
+	const asOf = end === latest ? today : end;
+	const [loadCalendar, setLoadCalendar] = useState(
+		() => (signal: AbortSignal) => getZoneReanalysis(today, timezone, signal),
+	);
+	const calendar = useRequest(loadCalendar);
 	const result = useRequest(
 		useCallback(
 			(signal) => getTrainingSummary(method, asOf, timezone, signal),
 			[method, asOf, timezone],
 		),
 	);
+	const periods =
+		calendar.phase === "ready"
+			? method === "week"
+				? calendar.data.weeks
+				: calendar.data.months
+			: [];
+	const pendingOptions = Array.from({ length: 12 }, (_, index) => {
+		let day = latest;
+		for (let n = 0; n < index; n++) day = previousEnd(day, method);
+		return day;
+	});
+	const options = Array.from(
+		new Set([
+			end,
+			...(periods.length
+				? periods.map((period) => period.last)
+				: pendingOptions),
+		]),
+	)
+		.sort()
+		.reverse();
+	const selection = options.indexOf(end);
+	const currentSplit = periods.find((period) => period.last === end);
+
+	function navigate(
+		nextMethod: PeriodMethod,
+		nextAnchor: string,
+		nextBasis = basis,
+	) {
+		setMethod(nextMethod);
+		setAnchor(nextAnchor > today ? today : nextAnchor);
+		setBasis(nextBasis);
+		const query = new URLSearchParams({
+			period: nextMethod,
+			end: periodEnd(nextAnchor, nextMethod),
+			zones: nextBasis,
+		});
+		window.history.replaceState(
+			null,
+			"",
+			`/training?${query}${window.location.hash}`,
+		);
+	}
+
 	return (
 		<>
 			<header className="mb-6">
@@ -44,26 +109,121 @@ export function TrainingSummary() {
 							type="button"
 							aria-pressed={method === option}
 							className={`${layout.action} aria-pressed:border-accent aria-pressed:text-accent`}
-							onClick={() => setMethod(option)}
+							onClick={() => navigate(option, anchor)}
 						>
 							{option === "week" ? "Weekly" : "Monthly"}
 						</button>
 					))}
 				</fieldset>
 				<label className="grid gap-1 text-sm">
-					Through
-					<input
-						type="date"
+					{method === "week" ? "Week ending" : "Month ending"}
+					<select
 						className={layout.field}
-						value={asOf}
-						max={today}
-						onChange={(event) => {
-							const day = event.target.value;
-							if (day && day <= today) setAsOf(day);
-						}}
-					/>
+						value={end}
+						onChange={(event) => navigate(method, event.target.value)}
+					>
+						{options.map((day) => (
+							<option key={day} value={day}>
+								{endLabel(day)}
+								{day > today ? " · In progress" : ""}
+							</option>
+						))}
+					</select>
+				</label>
+				<div className="flex flex-wrap gap-2">
+					<button
+						type="button"
+						className={layout.action}
+						disabled={selection === options.length - 1}
+						onClick={() => navigate(method, options[selection + 1])}
+					>
+						Previous
+					</button>
+					<button
+						type="button"
+						className={layout.action}
+						disabled={selection === 0}
+						onClick={() => navigate(method, options[selection - 1])}
+					>
+						Next
+					</button>
+					<button
+						type="button"
+						className={layout.action}
+						disabled={end === latest}
+						onClick={() => navigate(method, latest)}
+					>
+						Latest
+					</button>
+				</div>
+				<label className="grid gap-1 text-sm">
+					Zone reference
+					<select
+						className={layout.field}
+						value={basis}
+						onChange={(event) =>
+							navigate(
+								method,
+								anchor,
+								event.target.value === "period" ? "period" : "current",
+							)
+						}
+					>
+						<option value="current">Current zones</option>
+						<option value="period">Zones at period end</option>
+					</select>
 				</label>
 			</div>
+			{basis === "period" ? (
+				<ProvisionalZones method={method} asOf={asOf} timezone={timezone} />
+			) : (
+				<section
+					id="training-zones"
+					className="mb-8 space-y-3"
+					aria-labelledby="current-zone-heading"
+				>
+					<h2
+						id="current-zone-heading"
+						className="text-xl font-semibold tracking-tight"
+					>
+						Training zones
+					</h2>
+					{calendar.phase === "loading" && (
+						<p role="status" className={styles.captions}>
+							Reanalysing your training history…
+						</p>
+					)}
+					{calendar.phase === "failed" && (
+						<p className={styles.captions}>
+							Current-zone reanalysis unavailable.{" "}
+							<button
+								type="button"
+								className="underline"
+								onClick={() =>
+									setLoadCalendar(
+										() => (signal: AbortSignal) =>
+											getZoneReanalysis(today, timezone, signal),
+									)
+								}
+							>
+								Retry reanalysis
+							</button>
+						</p>
+					)}
+					{calendar.phase === "ready" &&
+						(currentSplit ? (
+							<CurrentZoneReport
+								calendar={calendar.data}
+								period={currentSplit}
+							/>
+						) : (
+							<p className={styles.captions}>
+								No dated recordings in this part of the archive.
+							</p>
+						))}
+				</section>
+			)}
+
 			{result.phase === "loading" && (
 				<p role="status">Calculating training summaries…</p>
 			)}
@@ -125,6 +285,7 @@ export function TrainingSummary() {
 										period={period}
 										month={method === "month"}
 										current={result.data.as_of === today}
+										basis={basis}
 									/>
 								))}
 							</tbody>
@@ -169,10 +330,12 @@ function PeriodRow({
 	period,
 	month,
 	current,
+	basis,
 }: {
 	period: PeriodSummary;
 	month: boolean;
 	current: boolean;
+	basis: Basis;
 }) {
 	const query = new URLSearchParams({
 		first: period.first,
@@ -197,10 +360,11 @@ function PeriodRow({
 				</a>
 				<a
 					className="mt-1 block text-sm font-normal text-accent hover:underline"
-					href={`/training/intensity?${new URLSearchParams({
-						method: month ? "month" : "week",
-						as_of: period.through,
-					})}`}
+					href={`/training?${new URLSearchParams({
+						period: month ? "month" : "week",
+						end: period.last,
+						zones: basis,
+					})}#training-zones`}
 					aria-label={`Intensity for ${label}`}
 				>
 					Intensity

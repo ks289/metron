@@ -5,6 +5,7 @@ import { PeriodIntensity } from "@/Intensity";
 import { Performance } from "@/Performance";
 import { StatusPage } from "@/Status";
 import { TrainingSummary } from "@/TrainingSummary";
+import { ZoneEvidencePage } from "@/ZoneEvidence";
 import { ZoneSettings } from "@/ZoneSettings";
 
 export function App() {
@@ -60,6 +61,8 @@ export function App() {
 					<TrainingSummary />
 				) : path === "/training/intensity" ? (
 					<PeriodIntensity />
+				) : path === "/training/zones/suggestions" ? (
+					<ZoneEvidencePage />
 				) : path === "/training/zones" ? (
 					<ZoneSettings />
 				) : path === "/performance" ? (

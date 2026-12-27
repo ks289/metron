@@ -259,10 +259,11 @@ async function read<T>(
 	signal: AbortSignal,
 	init?: RequestInit,
 	root = "/activities",
+	timeoutMs = 15000,
 ) {
 	const response = await fetch(`/api/v1${root}${path}`, {
 		...init,
-		signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+		signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
 		cache: "no-store",
 		redirect: "error",
 	});
@@ -523,3 +524,225 @@ export function getIntensity(
 		"/training",
 	);
 }
+
+const evidenceRecording = shape({
+	id: string,
+	selection: integer,
+	processing_id: string,
+	day: optional(string),
+	title: string,
+	indoor: optional(bool),
+	distance_m: optional(finite),
+	elapsed_s: optional(finite),
+	timer_s: optional(finite),
+	avg_hr_bpm: optional(finite),
+});
+const evidenceRace = shape({
+	id: string,
+	revision: integer,
+	name: string,
+	day: string,
+	distance_m: finite,
+	finish_s: finite,
+	pace_s_km: finite,
+	timing: string,
+	linked: optional(evidenceRecording),
+	candidates: array(evidenceRecording),
+});
+const zoneEvidence = shape({
+	method: string,
+	first: string,
+	as_of: string,
+	examined: integer,
+	qualifying: integer,
+	excluded: (v: unknown): v is Record<string, number> =>
+		v !== null &&
+		typeof v === "object" &&
+		!Array.isArray(v) &&
+		Object.values(v).every(integer),
+	races: array(evidenceRace),
+	observations: array(
+		shape({
+			recording: evidenceRecording,
+			purpose: optional(string),
+			window: shape({
+				start_at: string,
+				seconds: finite,
+				pace_s_km: finite,
+				hr_bpm: optional(finite),
+				hr_covered_s: finite,
+				altitude_span_m: optional(finite),
+				half_speed_difference: finite,
+			}),
+		}),
+	),
+	boundaries: array(
+		shape({
+			threshold: oneOf("LT1", "LT2"),
+			axis: oneOf("pace", "hr"),
+			reason: oneOf(
+				"no_verified_staged_assessment",
+				"no_verified_sustained_effort_protocol",
+			),
+			range: (value: unknown): value is null => value === null,
+		}),
+	),
+});
+export type ZoneEvidence =
+	typeof zoneEvidence extends Schema<infer T> ? T : never;
+
+export const getZoneEvidence = (
+	as_of: string,
+	timezone: string,
+	signal: AbortSignal,
+) =>
+	read(
+		`/zones/suggestions?${new URLSearchParams({ as_of, timezone })}`,
+		zoneEvidence,
+		signal,
+		undefined,
+		"/training",
+	);
+
+export const confirmRaceRecording = (
+	race: ZoneEvidence["races"][number],
+	candidate: ZoneEvidence["races"][number]["candidates"][number],
+	signal: AbortSignal,
+) =>
+	read(
+		`/zones/suggestions/${encodeURIComponent(race.id)}/confirm-recording`,
+		result,
+		signal,
+		jsonRequest("POST", {
+			activity_id: candidate.id,
+			selection: candidate.selection,
+			expected_revision: race.revision,
+		}),
+		"/training",
+	);
+
+const datedStats = shape({
+	observations: integer,
+	latest: string,
+	effective_count: finite,
+	older_share: finite,
+	mean: finite,
+	quartiles: domains,
+});
+const previewEvidence = shape({
+	activity_id: string,
+	selection: integer,
+	day: string,
+	start_at: string,
+	seconds: finite,
+	pace_s_km: finite,
+	hr_bpm: optional(finite),
+	hr_covered_s: finite,
+	indoor: optional(bool),
+});
+const referencePreview = shape({
+	method: string,
+	range: optional(band),
+	centre: optional(finite),
+	stats: optional(datedStats),
+	examples: array(previewEvidence),
+	note: string,
+});
+const sensitivity: Schema<
+	[[number, number], [number, number], [number, number]]
+> = (value): value is [[number, number], [number, number], [number, number]] =>
+	Array.isArray(value) && value.length === 3 && value.every(band);
+const previewAxis = shape({
+	status: oneOf("provisional", "partial", "approved"),
+	approved: optional(zone),
+	lt1: optional(referencePreview),
+	lt2: optional(referencePreview),
+	observed_seconds: finite,
+	distribution: optional(shape({ seconds: domains, sensitivity })),
+});
+const provisionalPreview = shape({
+	method: string,
+	half_life_days: integer,
+	calculated_at: additive(string),
+	cached: additive(bool),
+	history_first: optional(string),
+	as_of: string,
+	period_first: string,
+	examined: integer,
+	steady_recordings: integer,
+	undated: integer,
+	excluded: (v: unknown): v is Record<string, number> =>
+		v !== null &&
+		typeof v === "object" &&
+		!Array.isArray(v) &&
+		Object.values(v).every(integer),
+	active_seconds: finite,
+	pace: previewAxis,
+	hr: previewAxis,
+	races: array(
+		shape({
+			id: string,
+			revision: integer,
+			name: string,
+			day: string,
+			distance_m: finite,
+			finish_s: finite,
+			pace_s_km: finite,
+		}),
+	),
+});
+export type ProvisionalPreview =
+	typeof provisionalPreview extends Schema<infer T> ? T : never;
+
+export const getProvisionalPreview = (
+	method: PeriodMethod,
+	as_of: string,
+	timezone: string,
+	signal: AbortSignal,
+) =>
+	read(
+		`/zones/preview?${new URLSearchParams({ method, as_of, timezone })}`,
+		provisionalPreview,
+		signal,
+		undefined,
+		"/training",
+		60000,
+	);
+
+const calendarAxis = shape({
+	observed_seconds: finite,
+	distribution: optional(shape({ seconds: domains, sensitivity })),
+});
+const reanalysisPeriod = shape({
+	first: string,
+	last: string,
+	through: string,
+	active_seconds: finite,
+	pace: calendarAxis,
+	hr: calendarAxis,
+});
+const zoneReanalysis = shape({
+	method: string,
+	reference: provisionalPreview,
+	cached: bool,
+	weeks: array(reanalysisPeriod),
+	months: array(reanalysisPeriod),
+});
+export type ZoneReanalysis =
+	typeof zoneReanalysis extends Schema<infer T> ? T : never;
+export type ReanalysisPeriod =
+	typeof reanalysisPeriod extends Schema<infer T> ? T : never;
+
+export const getZoneReanalysis = (
+	as_of: string,
+	timezone: string,
+	signal: AbortSignal,
+) =>
+	read(
+		`/zones/reanalysis?${new URLSearchParams({ as_of, timezone })}`,
+		zoneReanalysis,
+		signal,
+		undefined,
+		"/training",
+		60000,
+	);

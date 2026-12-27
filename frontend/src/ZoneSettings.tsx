@@ -362,6 +362,9 @@ export function ZoneSettings() {
 					Set effective dates independently for pace, heart rate and marathon
 					pace.
 				</p>
+				<a href="/training/zones/suggestions" className={`mt-3 ${action}`}>
+					Suggest starting zones
+				</a>
 			</header>
 			{result.phase === "loading" && (
 				<p role="status">Loading zone settings…</p>
@@ -370,7 +373,7 @@ export function ZoneSettings() {
 				<p role="alert">
 					{result.error instanceof ExplorerError &&
 					result.error.code === "migration_required"
-						? "Upgrade the local store to schema v11 and restart Metron."
+						? "Apply the local store migration and restart Metron."
 						: "Zone settings unavailable. Check the local backend."}
 				</p>
 			)}

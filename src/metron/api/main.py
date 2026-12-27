@@ -13,6 +13,8 @@ from metron.api import (
     performance,
     readiness,
     training_summary,
+    zone_evidence,
+    zone_preview,
 )
 from metron.persistence.database import Database
 
@@ -38,6 +40,8 @@ def create_app() -> FastAPI:
         training_summary.router,
         performance.router,
         intensity.router,
+        zone_evidence.router,
+        zone_preview.router,
     ):
         app.include_router(router, prefix="/api/v1")
     return app
