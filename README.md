@@ -296,24 +296,33 @@ METRON_DATA_DIR="$HOME/metron-data" uv run --locked metron dev
 ```
 
 Open [Activities](http://127.0.0.1:5173/). Filters apply as you change
-them. Scroll for more recordings or use **Load more**. Open a recording
+them. Use **Purpose → Unspecified** to find recordings with neither a
+suggestion nor a local override. Scroll for more recordings or use
+**Load more**. Open a recording
 for its summary, laps, heart rate, pace and coverage. Hover or tap the
 chart to inspect a point, or tab to it and use the arrow keys.
-**Smooth curve** shows 15-second window medians to reduce isolated
+Charts use 15-second window medians by default to reduce isolated
 spikes. The original plotted samples remain available in the table.
 Heart rate shows dashed estimates across pauses or gaps bounded by
 plotted readings. Pace keeps those breaks open. The app
 reads your selected local recordings. The **Local API** page can help
 check that the backend responds.
 
+### Review training totals
+
+Open [Training](http://127.0.0.1:5173/training) and switch between
+Monday–Sunday weeks and calendar months. Choose **Through** to review
+an earlier cutoff. Select a period to open its recordings. Known
+subtotals show the number of recordings with a value, while Garmin
+discovery counts checked, provisional and unchecked days separately.
+
 ### Append notes and override effort
 
 In a recording, open **Edit notes and effort**. Your note appears below
 the archived Garmin description. Choose an intended purpose or use the
-automatic suggestion. The purpose is used in the display name, and the
+automatic suggestion. Names follow `11km - Tempo - 01/12/2026`. The
 original Garmin title remains in the source details. An optional local
-1–10 effort override
-becomes the displayed effort. The original Garmin codes retain their
+1–10 effort override becomes the displayed effort. The original Garmin codes retain their
 source labels. Clear the local effort field to return to the Garmin
 display. Save to append a revision. **Revision history** lets you load
 an older set of values as a draft.

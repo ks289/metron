@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from metron.api import annotations, explorer, health, readiness
+from metron.api import annotations, explorer, health, readiness, training_summary
 from metron.persistence.database import Database
 
 
@@ -22,6 +22,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 def create_app() -> FastAPI:
     app = FastAPI(title="Metron", lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
-    for router in (health.router, readiness.router, explorer.router, annotations.router):
+    for router in (
+        health.router,
+        readiness.router,
+        explorer.router,
+        annotations.router,
+        training_summary.router,
+    ):
         app.include_router(router, prefix="/api/v1")
     return app

@@ -2,6 +2,7 @@ import { ActivityDetail } from "@/ActivityDetail";
 import { ActivityList } from "@/ActivityList";
 import { page } from "@/App.styles";
 import { StatusPage } from "@/Status";
+import { TrainingSummary } from "@/TrainingSummary";
 
 export function App() {
 	const path = window.location.pathname;
@@ -14,7 +15,7 @@ export function App() {
 			<header className="border-b border-line bg-white">
 				<nav
 					aria-label="Metron"
-					className="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3 sm:px-9"
+					className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-5 py-3 sm:gap-6 sm:px-9"
 				>
 					<a href="/" className="text-lg font-semibold tracking-tight">
 						Metron
@@ -25,6 +26,13 @@ export function App() {
 						className="rounded-md px-3 py-1.5 text-sm aria-[current=page]:bg-panel"
 					>
 						Activities
+					</a>
+					<a
+						href="/training"
+						aria-current={path === "/training" ? "page" : undefined}
+						className="rounded-md px-3 py-1.5 text-sm aria-[current=page]:bg-panel"
+					>
+						Training
 					</a>
 					<a
 						href="/status"
@@ -38,6 +46,8 @@ export function App() {
 			<main id="content" className={page}>
 				{activity ? (
 					<ActivityDetail id={activity[1]} />
+				) : path === "/training" ? (
+					<TrainingSummary />
 				) : path === "/status" ? (
 					<StatusPage />
 				) : path === "/" ? (

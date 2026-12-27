@@ -119,6 +119,45 @@ const page = shape({
 	purpose_options: additive(array(string)),
 });
 
+const metric = shape({
+	value: optional(finite),
+	known: integer,
+	eligible: integer,
+});
+const period = shape({
+	first: string,
+	last: string,
+	through: string,
+	in_progress: bool,
+	recordings: integer,
+	running_days: integer,
+	distance_m: metric,
+	timer_s: metric,
+	elapsed_s: metric,
+	elevation_m: metric,
+	coverage: shape({
+		checked: integer,
+		provisional: integer,
+		unchecked: integer,
+		unresolved: integer,
+		oldest_check: optional(string),
+		newest_check: optional(string),
+	}),
+});
+const trainingSummary = shape({
+	method: string,
+	version: string,
+	as_of: string,
+	timezone: string,
+	read_at: string,
+	undated_recordings: integer,
+	undated_issues: integer,
+	unpublished_operations: integer,
+	periods: array(period),
+});
+export type PeriodSummary = typeof period extends Schema<infer T> ? T : never;
+export type PeriodMethod = "week" | "month";
+
 const localRpe: Schema<number> = (v): v is number =>
 	integer(v) && v >= 1 && v <= 10;
 const annotation = shape({
@@ -161,8 +200,9 @@ async function read<T>(
 	schema: Schema<T>,
 	signal: AbortSignal,
 	init?: RequestInit,
+	root = "/activities",
 ) {
-	const response = await fetch(`/api/v1/activities${path}`, {
+	const response = await fetch(`/api/v1${root}${path}`, {
 		...init,
 		signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
 		cache: "no-store",
@@ -236,4 +276,18 @@ export const getAnnotationHistory = (
 		`${annotationPath(id)}/history${before === null ? "" : `?before=${before}`}`,
 		annotationHistory,
 		signal,
+	);
+
+export const getTrainingSummary = (
+	method: PeriodMethod,
+	as_of: string,
+	timezone: string,
+	signal: AbortSignal,
+) =>
+	read(
+		`?${new URLSearchParams({ method, as_of, timezone })}`,
+		trainingSummary,
+		signal,
+		undefined,
+		"/training/summary",
 	);

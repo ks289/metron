@@ -228,6 +228,13 @@ def window(owner, db, part, op, today, owner_id):
     return days, items, checked
 
 
+@dataclass(frozen=True)
+class Inventory:
+    known: dict[str, date]
+    days: dict[date, tuple[bool, bool, datetime]]
+    unresolved: set[str]
+
+
 def inventory(owner, db, scope, report):
     accounts = db.execute("SELECT owner_id FROM metron.metron.garmin_account").fetchall()
     if len(accounts) > 1:
@@ -279,14 +286,16 @@ def inventory(owner, db, scope, report):
             raise PilotError("history_count_drift")
     if not baseline:
         report.issues["unknown_baseline"] += 1
+    unresolved = set()
     for x, (state, item) in current.items():
-        if state not in READY | {"revision_review", "pending_review"} and scope.includes(
-            known.get(x)
-        ):
-            report.flag(state, item)
+        if state not in READY | {"revision_review", "pending_review"}:
+            unresolved.add(x)
+            if scope.includes(known.get(x)):
+                report.flag(state, item)
     # An outstanding decision survives later observations of the selected value.
     for item, x in db.execute("""SELECT item_id,external_id FROM metron.metron.api_item
         WHERE state='revision_review'""").fetchall():
+        unresolved.add(x)
         if scope.includes(known.get(x)):
             report.flag("revision_review", item)
     for item, state in db.execute("""SELECT item_id,state FROM metron.metron.import_item
@@ -305,7 +314,7 @@ def inventory(owner, db, scope, report):
         holes = 0
     if holes:
         report.issues["unchecked_days"] = holes
-    return known
+    return Inventory(known, dates, unresolved)
 
 
 def deep_check(owner, db, rows, report):
@@ -362,7 +371,7 @@ def reconcile(owner: Database, scope=Scope(), *, deep=False):
         report.cutoff = db.execute(
             "SELECT coalesce(max(event_no),0) FROM metron.metron.import_status_event"
         ).fetchall()[0][0]
-        known = inventory(owner, db, scope, report)
+        known = inventory(owner, db, scope, report).known
         all_rows = selected(db, owner, report, scope)
         links = {r.external: r for r in all_rows if r.external}
         for x in known.keys() & links.keys():
