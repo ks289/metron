@@ -1,0 +1,385 @@
+// @vitest-environment jsdom
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { App } from "@/App";
+import { parseFinish } from "@/performanceFormat";
+
+const id = "17ab130b-9010-4fd0-a3f4-2a6faac18087";
+const activity = "6d2ff603-fa84-48be-a912-4b6ba96321e9";
+const race = {
+	result_id: id,
+	revision: 1,
+	saved_at: "2026-04-04T10:00:00Z",
+	event_day: "2026-04-04",
+	event_name: "Spring 5k",
+	kind: "race",
+	distance_mm: 5_000_000,
+	finish_ms: 1_170_125,
+	timing: "chip",
+	other_official_ms: 1_185_000,
+	activity_id: activity,
+	reference: null,
+	conditions: null,
+	notes: null,
+};
+
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+	history.replaceState(null, "", "/");
+});
+
+function change(label: string, value: string) {
+	fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+test("records the submitted official time independently from the linked recording", async () => {
+	history.replaceState(
+		null,
+		"",
+		`/performance?activity=${activity}&date=2026-04-04`,
+	);
+	const fetch = vi
+		.spyOn(globalThis, "fetch")
+		.mockImplementation(async (_url, init) => {
+			if (init?.method === "PUT") return Response.json(race);
+			return Response.json({ items: [], truncated: false });
+		});
+	render(<App />);
+	await screen.findByText("No results recorded yet");
+	expect(
+		screen.getByRole("link", { name: "Linked recording" }).getAttribute("href"),
+	).toBe(`/activities/${activity}`);
+	change("Event name", "Spring 5k");
+	change("Distance", "5000");
+	change("Finish time", "19:30.125");
+	change("Timing basis", "chip");
+	change("Gun time (optional)", "19:45");
+	fireEvent.click(screen.getByRole("button", { name: "Save result" }));
+	const result = await screen.findByRole("article");
+	expect(within(result).getByText(/Chip time · Athlete-entered/)).toBeDefined();
+	expect(within(result).getByText("Gun time · 0:19:45")).toBeDefined();
+	const saved = fetch.mock.calls.find(([_url, init]) => init?.method === "PUT");
+	expect(JSON.parse(String(saved?.[1]?.body))).toMatchObject({
+		expected_revision: 0,
+		event_day: "2026-04-04",
+		activity_id: activity,
+		distance_mm: 5_000_000,
+		finish_ms: 1_170_125,
+		other_official_ms: 1_185_000,
+	});
+});
+
+test("keeps a stale edit draft and lets the athlete load the newer revision", async () => {
+	history.replaceState(null, "", "/performance");
+	vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+		if (init?.method === "PUT")
+			return Response.json(
+				{
+					detail: "result_conflict",
+					current: { ...race, revision: 2, event_name: "Corrected race" },
+				},
+				{ status: 409 },
+			);
+		return Response.json({ items: [race], truncated: false });
+	});
+	render(<App />);
+	fireEvent.click(
+		await screen.findByRole("button", { name: "Edit Spring 5k" }),
+	);
+	change("Event name", "My draft");
+	fireEvent.click(screen.getByRole("button", { name: "Save result" }));
+	expect((await screen.findByRole("alert")).textContent).toMatch(
+		/draft has been kept/,
+	);
+	expect((screen.getByLabelText("Event name") as HTMLInputElement).value).toBe(
+		"My draft",
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Load latest revision" }));
+	expect((screen.getByLabelText("Event name") as HTMLInputElement).value).toBe(
+		"Corrected race",
+	);
+});
+
+test("shows independent actual, reference and target values and explains missing gaps", async () => {
+	history.replaceState(null, "", "/performance");
+	const fetch = vi
+		.spyOn(globalThis, "fetch")
+		.mockImplementation(async (_url, init) => {
+			if (init?.method === "POST")
+				return Response.json({
+					version: "riegel-fixed-v1",
+					exponent: 1.06,
+					anchor: race,
+					actuals: [race],
+					target: { distance_mm: 42195000, finish_ms: 10800000 },
+					rows: [3000, 5000].map((distance) => ({
+						distance_m: distance,
+						actual_s: distance === 5000 ? 1170.125 : null,
+						reference_s: distance === 5000 ? 1170.125 : 680.84,
+						target_s: distance === 5000 ? 1126.0438666 : 655.2328,
+						actual_pace: distance === 5000 ? 234.025 : null,
+						target_pace: 225.20877332,
+						deficit: distance === 5000 ? 8.81622668 : null,
+						actual_gap: null,
+						target_gap: null,
+						gap_difference: null,
+					})),
+				});
+			return Response.json({
+				items: [
+					race,
+					{
+						...race,
+						result_id: activity,
+						event_name: "Unknown race",
+						timing: "unknown",
+					},
+				],
+				truncated: false,
+			});
+		});
+	render(<App />);
+	await screen.findByRole("button", { name: "Edit Spring 5k" });
+	expect(
+		within(screen.getByLabelText("Reference anchor")).queryByText(
+			/Unknown race/,
+		),
+	).toBeNull();
+	change("Reference anchor", id);
+	change("Actual 5 km", id);
+	change("Target distance", "42195");
+	change("Target finish time", "3:00:00");
+	fireEvent.click(screen.getByRole("button", { name: "Calculate comparison" }));
+	const table = await screen.findByRole("table", {
+		name: "Finish times and paces",
+	});
+	expect(
+		within(table).getByRole("columnheader", { name: "Reference equivalent" }),
+	).toBeDefined();
+	const row = within(table).getByRole("row", { name: /^5 km/ });
+	expect(within(row).getByText("0:18:46")).toBeDefined();
+	expect(within(row).getByText("+8.82")).toBeDefined();
+	const gaps = screen.getByRole("table", {
+		name: "Adjacent pace gaps (sec/km)",
+	});
+	expect(within(gaps).getByText("Need both results")).toBeDefined();
+	expect(within(gaps).getAllByText("—")).toHaveLength(2);
+	const comparison = fetch.mock.calls.find(
+		([_url, init]) => init?.method === "POST",
+	);
+	expect(JSON.parse(String(comparison?.[1]?.body))).toEqual({
+		anchor_id: id,
+		actual_ids: [id],
+		target: { distance_mm: 42195000, finish_ms: 10800000 },
+	});
+});
+
+test.each([
+	["19:30.125", 1170125],
+	["180:00", 10800000],
+	["168:00:00", 604800000],
+	["168:00:00.001", null],
+	["1:60:00", null],
+	["00:60", null],
+	["00:00", null],
+	["1:0:00.0001", null],
+	["time", null],
+	["0:00:00:01", null],
+])("parses finish time %s", (input, expected) =>
+	expect(parseFinish(input)).toBe(expected),
+);
+
+test("retries the result list and shows distinct snapshots in paged history", async () => {
+	history.replaceState(null, "", "/performance");
+	const newer = { ...race, revision: 2, event_name: "Corrected 5k" };
+	let attempts = 0;
+	vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+		const path = String(url);
+		if (path.endsWith("/history?before=2"))
+			return Response.json({ items: [race], next_before: null });
+		if (path.endsWith("/history"))
+			return Response.json({ items: [newer], next_before: 2 });
+		attempts += 1;
+		return attempts === 1
+			? Response.json({ detail: "unavailable" }, { status: 503 })
+			: Response.json({ items: [newer], truncated: false });
+	});
+	render(<App />);
+	fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+	fireEvent.click(
+		await screen.findByRole("button", { name: "History for Corrected 5k" }),
+	);
+	fireEvent.click(
+		await screen.findByRole("button", { name: "Older revisions" }),
+	);
+	expect(await screen.findByText(/Revision 1 · Spring 5k/)).toBeDefined();
+	fireEvent.click(screen.getByRole("button", { name: "Latest revisions" }));
+	expect(await screen.findByText(/Revision 2 · Corrected 5k/)).toBeDefined();
+});
+
+test.each([
+	[404, "Not Found", /Restart Metron from the current checkout/],
+	[503, "migration_required", /Upgrade the local store to schema v10/],
+	[
+		503,
+		"performance_storage_unavailable",
+		/Check that the local API and database/,
+	],
+])(
+	"explains load failure %s (%s) without showing the empty state",
+	async (status, detail, guidance) => {
+		history.replaceState(null, "", "/performance");
+		vi.spyOn(globalThis, "fetch")
+			.mockImplementationOnce(async () => Response.json({ detail }, { status }))
+			.mockImplementationOnce(async () =>
+				Response.json({ items: [], truncated: false }),
+			);
+		render(<App />);
+		const feedback = await screen.findByRole("alert");
+		expect(feedback.textContent).toMatch(guidance);
+		expect(screen.queryByText("No results recorded yet")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+		await screen.findByText("No results recorded yet");
+		expect(screen.queryByRole("alert")).toBeNull();
+	},
+);
+
+test("keeps a rounded half marathon eligible as an anchor and shows how to match the actual ladder", async () => {
+	history.replaceState(null, "", "/performance");
+	const rounded = {
+		...race,
+		event_name: "Half marathon",
+		distance_mm: 21100000,
+	};
+	vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+		if (init?.method === "PUT") {
+			const { distance_mm } = JSON.parse(String(init.body));
+			return Response.json({ ...rounded, distance_mm, revision: 2 });
+		}
+		return Response.json({ items: [rounded], truncated: false });
+	});
+	render(<App />);
+	await screen.findByText(/Custom distance · eligible as a reference anchor/);
+	const anchor = screen.getByRole("combobox", { name: "Reference anchor" });
+	const actual = screen.getByRole("combobox", { name: "Actual 21.0975 km" });
+	expect(
+		within(anchor).getByRole("option", { name: /Half marathon/ }),
+	).toBeDefined();
+	expect(
+		within(actual).queryByRole("option", { name: /Half marathon/ }),
+	).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "Edit Half marathon" }));
+	const distance = screen.getByRole("combobox", {
+		name: "Distance",
+	}) as HTMLSelectElement;
+	expect(distance.value).toBe("custom");
+	const custom = screen.getByRole("textbox", {
+		name: "Custom distance (m)",
+	}) as HTMLInputElement;
+	expect(custom.value).toBe("21100");
+	const half = within(distance).getByRole("option", {
+		name: "Half marathon",
+	}) as HTMLOptionElement;
+	change("Distance", half.value);
+	expect(
+		screen.queryByRole("textbox", { name: "Custom distance (m)" }),
+	).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "Save result" }));
+	expect(
+		await within(actual).findByRole("option", { name: /Half marathon/ }),
+	).toBeDefined();
+	expect(
+		screen.queryByText(/Custom distance · eligible as a reference anchor/),
+	).toBeNull();
+});
+
+test("shows equivalents and the two-result gap without empty target columns", async () => {
+	history.replaceState(null, "", "/performance");
+	const half = {
+		...race,
+		event_name: "Spring Half",
+		distance_mm: 21_097_500,
+		finish_ms: 5_070_000,
+	};
+	const marathon = {
+		...race,
+		result_id: activity,
+		event_name: "Spring Marathon",
+		distance_mm: 42_195_000,
+		finish_ms: 10_807_000,
+	};
+	vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+		if (init?.method === "POST")
+			return Response.json({
+				version: "riegel-fixed-v1",
+				exponent: 1.06,
+				anchor: marathon,
+				actuals: [half, marathon],
+				target: null,
+				rows: [
+					{ distance_m: 3000, reference_s: 655.657 },
+					{ distance_m: 5000, reference_s: 1126.774 },
+					{ distance_m: 10000, reference_s: 2349.246 },
+					{
+						distance_m: 21097.5,
+						actual_s: 5070,
+						reference_s: 5183.384,
+						actual_pace: 240.3128,
+					},
+					{
+						distance_m: 42195,
+						actual_s: 10807,
+						reference_s: 10807,
+						actual_pace: 256.1204,
+						actual_gap: 15.8076,
+					},
+				].map((row) => ({
+					actual_s: null,
+					actual_pace: null,
+					actual_gap: null,
+					...row,
+					target_s: null,
+					target_pace: null,
+					deficit: null,
+					target_gap: null,
+					gap_difference: null,
+				})),
+			});
+		return Response.json({ items: [half, marathon], truncated: false });
+	});
+	render(<App />);
+	await screen.findByRole("button", { name: "Edit Spring Half" });
+	change("Reference anchor", marathon.result_id);
+	change("Actual 21.0975 km", half.result_id);
+	change("Actual 42.195 km", marathon.result_id);
+	fireEvent.click(screen.getByRole("button", { name: "Calculate comparison" }));
+
+	const times = await screen.findByRole("table", {
+		name: "Finish times and paces",
+	});
+	expect(
+		within(times).queryByRole("columnheader", { name: /Target/ }),
+	).toBeNull();
+	const five = within(times).getByRole("row", { name: /^5 km/ });
+	expect(within(five).getByText("0:18:47")).toBeDefined();
+	expect(within(five).getByText("No result selected")).toBeDefined();
+
+	const gaps = screen.getByRole("table", {
+		name: "Adjacent pace gaps (sec/km)",
+	});
+	expect(
+		within(gaps).queryByRole("columnheader", { name: /Target/ }),
+	).toBeNull();
+	expect(within(gaps).getAllByText("Need both results")).toHaveLength(3);
+	expect(within(gaps).getByText("+15.81")).toBeDefined();
+	expect(
+		screen.getByText(/Enter a target distance and finish time/),
+	).toBeDefined();
+});

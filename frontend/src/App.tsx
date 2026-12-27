@@ -1,6 +1,7 @@
 import { ActivityDetail } from "@/ActivityDetail";
 import { ActivityList } from "@/ActivityList";
 import { page } from "@/App.styles";
+import { Performance } from "@/Performance";
 import { StatusPage } from "@/Status";
 import { TrainingSummary } from "@/TrainingSummary";
 
@@ -35,6 +36,13 @@ export function App() {
 						Training
 					</a>
 					<a
+						href="/performance"
+						aria-current={path === "/performance" ? "page" : undefined}
+						className="rounded-md px-3 py-1.5 text-sm aria-[current=page]:bg-panel"
+					>
+						Performance
+					</a>
+					<a
 						href="/status"
 						aria-current={path === "/status" ? "page" : undefined}
 						className="ml-auto rounded-md px-3 py-1.5 text-sm text-muted aria-[current=page]:bg-panel"
@@ -48,6 +56,8 @@ export function App() {
 					<ActivityDetail id={activity[1]} />
 				) : path === "/training" ? (
 					<TrainingSummary />
+				) : path === "/performance" ? (
+					<Performance />
 				) : path === "/status" ? (
 					<StatusPage />
 				) : path === "/" ? (

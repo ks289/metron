@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from metron.api import annotations, explorer, health, readiness, training_summary
+from metron.api import annotations, explorer, health, performance, readiness, training_summary
 from metron.persistence.database import Database
 
 
@@ -28,6 +28,7 @@ def create_app() -> FastAPI:
         explorer.router,
         annotations.router,
         training_summary.router,
+        performance.router,
     ):
         app.include_router(router, prefix="/api/v1")
     return app

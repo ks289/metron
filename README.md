@@ -327,9 +327,26 @@ source labels. Clear the local effort field to return to the Garmin
 display. Save to append a revision. **Revision history** lets you load
 an older set of values as a draft.
 
-Existing v8 stores need the v9 migration. Stop the backend before running
-these commands. If the personal store lives elsewhere, set its actual
-path instead.
+### Record and compare race results
+
+In **Performance**, choose **Record result** for a standalone race or
+time trial. In an activity, choose **Record race or time trial** to
+start with a recording link and its local date when available. Choose
+a standard race distance or enter a custom distance in metres, then
+enter the finish time. Save chip and gun times
+separately when both are available. Use **Edit** to correct the result
+and **History** to see its previous revisions.
+
+In **Reference comparison**, choose an anchor, any comparable actuals
+at the listed distances and an optional target. The equivalent times
+use a fixed Riegel exponent of 1.06. The target applies to the current
+comparison. Positive pace deficits indicate a slower actual result.
+
+### Upgrade the local store to schema v10
+
+The Performance page requires schema v10. Stop the backend before
+running these commands. Set the path to your personal store if you
+keep it elsewhere.
 
 ```sh
 export METRON_DATA_DIR="$HOME/metron-data"
@@ -415,9 +432,9 @@ uv run metron storage verify
 uv run metron dev
 ```
 
-Use the same Metron release and DuckDB version. The v9 reader also
-supports v6, v7 and v8 snapshots. After restoring an older snapshot, explicitly migrate the new
-copy before application startup. For earlier schemas restore with the
+Use the same Metron release and DuckDB version. The v10 reader also
+supports v6 through v9 snapshots. After restoring an older snapshot,
+explicitly migrate the new copy before application startup. For earlier schemas restore with the
 matching environment and review upgrades on a separate copy. On failure preserve partial directories, verify the prior
 snapshot and retry into a fresh path. Never remove an incomplete marker
 manually. A final sync error can leave complete bytes with uncertain

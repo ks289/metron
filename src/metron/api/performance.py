@@ -1,0 +1,140 @@
+"""Local result capture, history and read-only reference comparison."""
+
+from contextlib import contextmanager
+from typing import Annotated
+from uuid import UUID
+
+import duckdb
+from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from metron.performance import reference
+from metron.persistence import performance
+from metron.persistence.errors import Reason, StorageError
+
+router = APIRouter(prefix="/performance")
+
+
+class Edit(performance.Fields):
+    expected_revision: Annotated[int, Field(strict=True, ge=0)]
+
+
+class History(BaseModel):
+    items: list[performance.Result]
+    next_before: int | None
+
+
+class ResultList(BaseModel):
+    items: list[performance.Result]
+    truncated: bool
+
+
+class Target(BaseModel):
+    distance_mm: performance.Distance
+    finish_ms: performance.Finish
+
+
+class Inputs(BaseModel):
+    anchor_id: UUID | None = None
+    actual_ids: Annotated[list[UUID], Field(max_length=5)]
+    target: Target | None = None
+
+
+class View(BaseModel):
+    version: str
+    exponent: float
+    anchor: performance.Result | None
+    actuals: list[performance.Result]
+    target: Target | None
+    rows: list[reference.Comparison]
+
+
+@contextmanager
+def access(request, response, *, write=False):
+    response.headers["Cache-Control"] = "no-store"
+    owner = request.app.state.database
+    try:
+        with owner.write() if write else owner.read() as db:
+            yield db
+    except StorageError as error:
+        if error.reason == Reason.MIGRATE:
+            raise HTTPException(503, Reason.MIGRATE.value) from None
+        raise HTTPException(503, "performance_storage_unavailable") from None
+    except duckdb.Error:
+        raise HTTPException(503, "performance_storage_unavailable") from None
+
+
+def selected(db, identifier):
+    result = performance.read(db, identifier, limit=1)
+    if not result:
+        raise HTTPException(404, "unknown_result")
+    return result[0]
+
+
+@router.get("/results")
+def results(request: Request, response: Response) -> ResultList:
+    with access(request, response) as db:
+        rows = performance.read(db, limit=201)
+        return ResultList(items=rows[:200], truncated=len(rows) > 200)
+
+
+@router.put("/results/{identifier}", response_model=performance.Result)
+def save(identifier: UUID, edit: Edit, request: Request, response: Response):
+    try:
+        with access(request, response, write=True) as db:
+            fields = performance.Fields(**edit.model_dump(exclude={"expected_revision"}))
+            result = performance.save(db, identifier, edit.expected_revision, fields)
+            if not result:
+                raise HTTPException(404, "unknown_result")
+            return result
+    except performance.InvalidLink:
+        raise HTTPException(422, "unknown_activity") from None
+    except performance.Conflict as exc:
+        return JSONResponse(
+            {"detail": "result_conflict", "current": exc.current.model_dump(mode="json")},
+            409,
+            headers={"Cache-Control": "no-store"},
+        )
+
+
+@router.get("/results/{identifier}/history")
+def history(
+    identifier: UUID,
+    request: Request,
+    response: Response,
+    before: Annotated[int | None, Query(ge=1)] = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+) -> History:
+    with access(request, response) as db:
+        selected(db, identifier)
+        rows = performance.read(db, identifier, before=before, limit=limit + 1)
+        return History(
+            items=rows[:limit], next_before=rows[limit - 1].revision if len(rows) > limit else None
+        )
+
+
+@router.post("/comparison")
+def comparison(inputs: Inputs, request: Request, response: Response) -> View:
+    with access(request, response) as db:
+        anchor = selected(db, inputs.anchor_id) if inputs.anchor_id else None
+        actuals = [selected(db, item) for item in inputs.actual_ids]
+        if (anchor and anchor.timing == "unknown") or any(a.timing == "unknown" for a in actuals):
+            raise HTTPException(422, "unknown_timing")
+        by_distance = {row.distance_mm / 1000: row.mark() for row in actuals}
+        if len(by_distance) != len(actuals) or set(by_distance) - set(reference.LADDER):
+            raise HTTPException(422, "invalid_actual_ladder")
+        target = inputs.target
+        if target and target.distance_mm / 1000 not in reference.LADDER:
+            raise HTTPException(422, "invalid_target_distance")
+        mark = (
+            reference.Mark(target.distance_mm / 1000, target.finish_ms / 1000) if target else None
+        )
+        return View(
+            version=reference.VERSION,
+            exponent=reference.EXPONENT,
+            anchor=anchor,
+            actuals=actuals,
+            target=target,
+            rows=reference.compare(anchor.mark() if anchor else None, mark, by_distance),
+        )

@@ -347,6 +347,12 @@ function RecordingDetail({ data }: { data: Detail }) {
 					{r.local_date ?? `${r.start_at_utc.slice(0, 10)} UTC`} · {provenance}{" "}
 					· Selection {r.selection}
 				</p>
+				<a
+					className="mt-3 inline-block text-sm underline"
+					href={`/performance?${new URLSearchParams({ activity: r.id, date: r.local_date ?? "" })}`}
+				>
+					Record race or time trial
+				</a>
 				{data.pending && (
 					<p role="status" className="mt-2 text-sm font-medium text-accent">
 						A source revision is awaiting approval.

@@ -171,6 +171,57 @@ const annotationHistory = shape({
 	items: array(annotation),
 	next_before: optional(integer),
 });
+const result = shape({
+	result_id: string,
+	revision: integer,
+	saved_at: string,
+	event_day: string,
+	event_name: string,
+	kind: string,
+	distance_mm: integer,
+	finish_ms: integer,
+	timing: string,
+	other_official_ms: optional(integer),
+	activity_id: optional(string),
+	reference: optional(string),
+	conditions: optional(string),
+	notes: optional(string),
+});
+const resultConflict = shape({ detail: string, current: result });
+const comparisonRow = shape({
+	distance_m: finite,
+	actual_s: optional(finite),
+	reference_s: optional(finite),
+	target_s: optional(finite),
+	actual_pace: optional(finite),
+	target_pace: optional(finite),
+	deficit: optional(finite),
+	actual_gap: optional(finite),
+	target_gap: optional(finite),
+	gap_difference: optional(finite),
+});
+const resultList = shape({ items: array(result), truncated: bool });
+const resultHistory = shape({
+	items: array(result),
+	next_before: optional(integer),
+});
+const target = shape({ distance_mm: integer, finish_ms: integer });
+const comparison = shape({
+	version: string,
+	exponent: finite,
+	anchor: optional(result),
+	actuals: array(result),
+	target: optional(target),
+	rows: array(comparisonRow),
+});
+export type PerformanceResult =
+	typeof result extends Schema<infer T> ? T : never;
+export type ResultFields = Omit<
+	PerformanceResult,
+	"result_id" | "revision" | "saved_at"
+>;
+export type ReferenceTarget = typeof target extends Schema<infer T> ? T : never;
+
 const annotationConflict = shape({ detail: string, current: annotation });
 export type Annotation = typeof annotation extends Schema<infer T> ? T : never;
 export type AnnotationFields = Pick<Annotation, "note" | "purpose" | "rpe">;
@@ -195,6 +246,12 @@ export class AnnotationConflict extends Error {
 	}
 }
 
+export class ResultConflict extends Error {
+	constructor(readonly current: PerformanceResult) {
+		super("result_conflict");
+	}
+}
+
 async function read<T>(
 	path: string,
 	schema: Schema<T>,
@@ -210,6 +267,12 @@ async function read<T>(
 	});
 	const body: unknown = await response.json();
 	if (!response.ok) {
+		if (
+			response.status === 409 &&
+			resultConflict(body) &&
+			body.detail === "result_conflict"
+		)
+			throw new ResultConflict(body.current);
 		if (
 			response.status === 409 &&
 			annotationConflict(body) &&
@@ -290,4 +353,52 @@ export const getTrainingSummary = (
 		signal,
 		undefined,
 		"/training/summary",
+	);
+
+export const getResults = (signal: AbortSignal) =>
+	read("/results", resultList, signal, undefined, "/performance");
+export const getResultHistory = (
+	id: string,
+	before: number | null,
+	signal: AbortSignal,
+) =>
+	read(
+		`/results/${encodeURIComponent(id)}/history${before === null ? "" : `?before=${before}`}`,
+		resultHistory,
+		signal,
+		undefined,
+		"/performance",
+	);
+function jsonRequest(method: string, body: unknown): RequestInit {
+	return {
+		method,
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(body),
+	};
+}
+export const saveResult = (
+	id: string,
+	expected: number,
+	fields: ResultFields,
+	signal: AbortSignal,
+) =>
+	read(
+		`/results/${encodeURIComponent(id)}`,
+		result,
+		signal,
+		jsonRequest("PUT", { ...fields, expected_revision: expected }),
+		"/performance",
+	);
+export const compareResults = (
+	anchor_id: string | null,
+	actual_ids: string[],
+	target: ReferenceTarget | null,
+	signal: AbortSignal,
+) =>
+	read(
+		"/comparison",
+		comparison,
+		signal,
+		jsonRequest("POST", { anchor_id, actual_ids, target }),
+		"/performance",
 	);

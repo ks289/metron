@@ -187,6 +187,18 @@ def audit(root: Path, db: schema.Connection) -> Counter[str]:
             SELECT revision,row_number() OVER (PARTITION BY activity_id ORDER BY revision) seq
             FROM metron.metron.activity_annotation
         ) WHERE revision<>seq""").fetchall()[0][0]
+    result_schema = db.execute("""SELECT 1 FROM metron.metron.schema_migration
+        WHERE version=10 AND name='0010_performance_result.sql'""").fetchone()
+    if result_schema:
+        issues["invalid_performance_history"] = db.execute("""SELECT count(*) FROM (
+            SELECT result_id FROM metron.metron.performance_result
+            ANTI JOIN metron.metron.performance_revision USING(result_id)
+            UNION ALL SELECT result_id FROM (
+                SELECT result_id,revision,
+                       row_number() OVER (PARTITION BY result_id ORDER BY revision) seq
+                FROM metron.metron.performance_revision
+            ) WHERE revision<>seq
+        )""").fetchall()[0][0]
     return +issues
 
 
