@@ -64,8 +64,20 @@ to override it. No database or archive is created by configuration.
 From the repository root on macOS or Linux, after the installs above, run
 
 ```sh
-uv run metron dev
+uv run --locked metron start
 ```
+
+Use an existing store. Startup checks for pending migrations and creates
+and verifies an offline backup before applying any. If
+`METRON_GARMIN_API_KEY_FILE` points to your private key file, startup then
+runs the incremental sync. It resumes an unfinished routine sync first.
+A Garmin error or outstanding sync work is reported and Metron opens
+with its local data. A storage error stops startup. Stop an existing
+Metron process before running this command.
+
+Use `uv run --locked metron start --offline` to skip Garmin, or
+`uv run --locked metron dev` to launch the two processes directly for
+development. Initialize a new store separately with `metron storage init`.
 
 Open [Metron](http://127.0.0.1:5173/). The terminal prefixes output with
 `[api]` and `[web]`. Ctrl+C stops both services. Set `NO_COLOR=1` for plain text.
@@ -261,7 +273,8 @@ for evidence and limitations.
 
 Stop the API. Set `METRON_DATA_DIR` to the personal current-schema store with verified
 full history. Keep the key file private and set `METRON_GARMIN_API_KEY_FILE`
-only for live commands. Nothing runs automatically.
+for live commands. Use the commands below when you want to run sync
+separately from the combined startup workflow.
 
 ```sh
 uv run metron sync plan
@@ -341,6 +354,23 @@ In **Reference comparison**, choose an anchor, any comparable actuals
 at the listed distances and an optional target. The equivalent times
 use a fixed Riegel exponent of 1.06. The target applies to the current
 comparison. Positive pace deficits indicate a slower actual result.
+
+### Review grouped sessions
+
+**Activities** shows each grouped workout as one expandable row. The
+nested recordings keep their own detail links and display their roles.
+Open the session title for the whole-session and main-effort comparison.
+Filters show matching recordings under their group while the parent row
+keeps the whole-session totals.
+The session RPE comes from the whole treadmill recording for a
+treadmill group. A local override takes precedence over the Garmin FIT
+rating. Each recording keeps its own rating and original source codes.
+
+**Edit session** lets you change membership or label parts of a
+recording from laps or elapsed time. Use **Ungroup session** to
+dismiss a group. For other workouts, open an activity and choose
+**Build session**. Saved edits and ungroup decisions are local and
+versioned.
 
 ### Review training intensity
 

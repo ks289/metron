@@ -16,7 +16,7 @@ ROOT = "/api/v1"
 ZONES = ROOT + "/training/zones"
 
 
-def synthetic_fit(start, distance, speed):
+def synthetic_fit(start, distance, speed, *, elapsed=6, subtype="generic", rpe=None):
     encoder = Encoder()
     encoder.write_mesg(
         dict(
@@ -24,26 +24,36 @@ def synthetic_fit(start, distance, speed):
             sport="running",
             start_time=start,
             total_distance=distance,
-            total_elapsed_time=6,
-            total_timer_time=4,
+            sub_sport=subtype,
+            total_elapsed_time=elapsed,
+            total_timer_time=elapsed - 2,
+            workout_rpe=rpe,
         )
     )
-    for delay in (0, 1, 2, 4, 5, 6):
+    for delay in sorted({0, 1, 2, 4, 5, 6, elapsed}):
         encoder.write_mesg(
-            dict(mesg_num=20, timestamp=start + delay, enhanced_speed=speed, heart_rate=150 + delay)
+            dict(
+                mesg_num=20,
+                timestamp=start + delay,
+                enhanced_speed=speed,
+                heart_rate=150 + min(delay, 6),
+                distance=min(delay * speed, distance),
+            )
         )
-    for delay, status in ((0, "start"), (2, "stop"), (4, "start"), (6, "stop")):
+    for delay, status in ((0, "start"), (2, "stop"), (4, "start"), (elapsed, "stop")):
         encoder.write_mesg(
             dict(mesg_num=21, timestamp=start + delay, event="timer", event_type=status)
         )
-    encoder.write_mesg(dict(mesg_num=34, timestamp=start + 6, local_timestamp=start + 6))
+    encoder.write_mesg(
+        dict(mesg_num=34, timestamp=start + elapsed, local_timestamp=start + elapsed)
+    )
     return BytesIO(encoder.close())
 
 
-def import_record(owner, start, distance, speed, *, target=None):
+def import_record(owner, start, distance, speed, *, target=None, **data):
     batch = imports.begin(owner, 1)
     item, _, run, *_ = imports.items(owner, batch)[0]
-    owner.ingest(Export(run, "fit"), synthetic_fit(start, distance, speed))
+    owner.ingest(Export(run, "fit"), synthetic_fit(start, distance, speed, **data))
     state = imports.process(owner, item)
     if state == "identity_review":
         state = imports.process(owner, item, new=target is None, target=target)

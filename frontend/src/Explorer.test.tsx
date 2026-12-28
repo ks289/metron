@@ -71,7 +71,7 @@ test("preserves filters and recording focus in the detail link", async () => {
 	const link = await screen.findByRole("link", { name: row.title });
 	expect(link.getAttribute("href")).toContain("focus");
 	expect(link.getAttribute("href")).toContain(id);
-	expect(fetch.mock.calls[0][0]).toBe(
+	expect(fetch.mock.calls.map(([url]) => url)).toContain(
 		"/api/v1/activities?environment=indoor&last=2026-01-01",
 	);
 	expect(screen.getByRole("button", { name: "Load more" })).toBeDefined();
@@ -449,4 +449,85 @@ test("filters by effective purpose or unspecified", async () => {
 	expect(
 		fetch.mock.calls.some(([url]) => String(url).endsWith("?purpose=Tempo")),
 	).toBe(true);
+});
+
+test("nests one session across pages, filters its parts and restores member focus", async () => {
+	const warmup = { ...row, id: "a11", title: "Run to gym", indoor: null };
+	const cooldown = { ...row, id: "a13", title: "Run home", indoor: null };
+	const group = {
+		id: row.id,
+		revision: 0,
+		recordings: [warmup, row, cooldown],
+		gaps_s: [250, 290],
+		roles: {
+			[warmup.id]: "warmup",
+			[row.id]: "main",
+			[cooldown.id]: "cooldown",
+		},
+		whole_distance_m: 15000,
+		whole_timer_s: 4500,
+	};
+	vi.spyOn(globalThis, "fetch").mockImplementation(async (path) => {
+		const url = String(path);
+		if (url.endsWith("/sessions")) return Response.json([group]);
+		const search = new URL(url, location.origin).searchParams;
+		if (search.get("environment") === "indoor")
+			return Response.json({ items: [row], next_cursor: null, undated: 0 });
+		if (search.get("cursor"))
+			return Response.json({
+				items: [row, warmup],
+				next_cursor: null,
+				undated: 0,
+			});
+		return Response.json({
+			items: [cooldown],
+			next_cursor: "next",
+			undated: 0,
+		});
+	});
+	render(<App />);
+	const session = await screen.findByRole("link", {
+		name: "Treadmill session",
+	});
+	expect(session.getAttribute("href")).toContain(`/activities/${row.id}?`);
+	expect(session.getAttribute("href")).toContain("view=session");
+	expect(screen.queryByRole("link", { name: "Sessions" })).toBeNull();
+	expect(screen.getByText("15.00 km")).toBeDefined();
+	expect(screen.queryByRole("link", { name: "Run home" })).toBeNull();
+	fireEvent.click(
+		screen.getByRole("button", {
+			name: /Show recordings for Treadmill session/,
+		}),
+	);
+	expect(screen.getByRole("link", { name: "Run to gym" })).toBeDefined();
+	expect(screen.getByText("Cool-down")).toBeDefined();
+
+	fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+	await screen.findByRole("button", { name: "All results loaded" });
+	expect(
+		screen.getAllByRole("link", { name: "Treadmill session" }),
+	).toHaveLength(1);
+	expect(screen.getAllByRole("link", { name: "Run to gym" })).toHaveLength(1);
+	const warmupLink = screen.getByRole("link", { name: "Run to gym" });
+	const back = new URL(
+		warmupLink.getAttribute("href") ?? "",
+		location.origin,
+	).searchParams.get("back");
+	expect(back).toBe("cursor=next&focus=a11");
+
+	fireEvent.change(screen.getByRole("combobox", { name: "Environment" }), {
+		target: { value: "indoor" },
+	});
+	await screen.findByText("1 of 3 recordings");
+	expect(screen.getByRole("link", { name: row.title })).toBeDefined();
+	expect(screen.queryByRole("link", { name: "Run to gym" })).toBeNull();
+	expect(screen.getByText("Whole session")).toBeDefined();
+
+	cleanup();
+	history.replaceState(null, "", `/?${back}`);
+	render(<App />);
+	await screen.findByRole("link", { name: "Treadmill session" });
+	expect(document.activeElement).toBe(
+		screen.getByRole("link", { name: "Run to gym" }),
+	);
 });

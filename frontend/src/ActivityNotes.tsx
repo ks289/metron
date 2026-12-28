@@ -35,6 +35,7 @@ type PurposePicker = {
 	purpose?: Detail["purpose"];
 	purposeOptions?: string[] | null;
 	onPurposeChange?: () => void;
+	onSaved?: () => void;
 };
 
 export function ActivityNotes({
@@ -109,6 +110,7 @@ function Editor({
 	purpose,
 	purposeOptions,
 	onPurposeChange,
+	onSaved,
 }: {
 	id: string;
 	initial: Annotation;
@@ -172,6 +174,8 @@ function Editor({
 			if (controller.signal.aborted) return;
 			setCurrent(saved);
 			if (saved.purpose !== current.purpose) onPurposeChange?.();
+			if (saved.rpe !== current.rpe || saved.purpose !== current.purpose)
+				onSaved?.();
 			reset("Notes saved.");
 		} catch (error) {
 			if (controller.signal.aborted) return;

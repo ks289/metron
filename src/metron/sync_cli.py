@@ -1,10 +1,10 @@
-"""Manual personal sync. Only run, resume and retry may contact Garmin."""
+"""Operator commands and the startup policy for personal sync."""
 
 import os
 from contextlib import closing
 from datetime import date
 
-from metron.ingestion.garmin.personal import PilotError
+from metron.ingestion.garmin.personal import PilotError, key
 from metron.persistence import history, sync
 from metron.persistence.database import Database
 
@@ -48,11 +48,41 @@ def command(args):
             if args.action == "replay":
                 sync.replay(owner, op)
                 return 0
-        print(f"sync={op}", flush=True)
-        try:
-            sync.execute(owner, op)
-        except PilotError as exc:
-            if str(exc) not in ("paused", "deadline"):
-                raise
+        return run_and_report(owner, op)
+
+
+def run_and_report(owner, op):
+    print(f"sync={op}", flush=True)
+    try:
+        sync.execute(owner, op)
+    except PilotError as exc:
+        if str(exc) not in ("paused", "deadline"):
+            raise
+    with owner.read() as db:
+        return sync.status(db, op)
+
+
+def run_latest() -> int:
+    key()  # Validate the private credential before creating or updating a run.
+    with closing(Database.start()) as owner:
+        owner.check()
         with owner.read() as db:
-            return sync.status(db, op)
+            runs = [row for row in history.operations(db) if row[1] == "sync"]
+            active = [row[0] for row in runs if row[3] in ("created", "running", "paused")]
+            if len(active) > 1 or (runs and runs[0][3] == "blocked"):
+                raise PilotError("review_sync_status")
+            if active:
+                mode, last = db.execute(
+                    "SELECT mode,last_day FROM metron.metron.sync_run WHERE sync_id=?",
+                    [active[0]],
+                ).fetchall()[0]
+                if mode != "routine":
+                    raise PilotError("resume_sync_manually")
+        if active:
+            result = run_and_report(owner, active[0])
+            if result or last >= date.today():
+                return result
+        with owner.read() as db:
+            plan = sync.plan(db)
+        sync.describe(plan)
+        return run_and_report(owner, sync.create(owner, plan))

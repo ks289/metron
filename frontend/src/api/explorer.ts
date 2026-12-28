@@ -311,9 +311,10 @@ export const getStream = (
 	metric: Signal,
 	start: number,
 	signal: AbortSignal,
+	historical = false,
 ) =>
 	read(
-		`/${encodeURIComponent(id)}/stream?selection=${selection}&signal=${metric}&start_s=${start}&smooth=true`,
+		`/${encodeURIComponent(id)}/stream?selection=${selection}&signal=${metric}&start_s=${start}&smooth=true${historical ? "&historical=true" : ""}`,
 		stream,
 		signal,
 	);
@@ -746,3 +747,182 @@ export const getZoneReanalysis = (
 		"/training",
 		60000,
 	);
+
+const roles = [
+	"warmup",
+	"main",
+	"work",
+	"recovery",
+	"cooldown",
+	"other",
+] as const;
+export type SessionRole = (typeof roles)[number];
+const sessionRole: Schema<SessionRole> = (value): value is SessionRole =>
+	roles.some((role) => value === role);
+const segment = shape({
+	start_s: finite,
+	end_s: finite,
+	role: sessionRole,
+	selection: integer,
+	processing_id: string,
+	lap: optional(integer),
+});
+const member = shape({
+	activity_id: string,
+	role: sessionRole,
+	segments: array(segment),
+});
+const effort = shape({
+	effective: optional(finite),
+	source: optional(string),
+	local: optional(finite),
+	fit_raw: optional(finite),
+	connect_raw: optional(finite),
+});
+const sessionSource = shape({
+	recording: row,
+	processing_id: string,
+	elapsed_s: optional(finite),
+	effort: optional(effort),
+});
+const sessionRoles: Schema<Record<string, SessionRole>> = (
+	value,
+): value is Record<string, SessionRole> =>
+	typeof value === "object" &&
+	value !== null &&
+	!Array.isArray(value) &&
+	Object.values(value).every(sessionRole);
+const sessionIndex = shape({
+	id: string,
+	revision: integer,
+	recordings: array(row),
+	gaps_s: optional(array(finite)),
+	roles: additive(sessionRoles),
+	whole_distance_m: additive(finite),
+	whole_timer_s: additive(finite),
+});
+const sessionMetrics = shape({
+	pieces: integer,
+	timer_s: optional(finite),
+	timer_complete: bool,
+	distance_m: optional(finite),
+	distance_complete: bool,
+	pace_s_km: optional(finite),
+	pace_complete: bool,
+	paired_s: finite,
+	hr_bpm: optional(finite),
+	hr_s: finite,
+});
+const sessionDetail = shape({
+	session: sessionIndex,
+	members: array(member),
+	sources: array(sessionSource),
+	segments: array(shape({ activity_id: string, segment, stale: bool })),
+	chronological: bool,
+	whole: sessionMetrics,
+	main: sessionMetrics,
+	recovery: sessionMetrics,
+	rpe_activity_id: optional(string),
+	rpe: optional(effort),
+});
+const sessionContext = shape({
+	anchor_id: string,
+	revision: integer,
+	session: optional(sessionDetail),
+	nearby: array(sessionSource),
+});
+const lapSlice = shape({
+	seq: integer,
+	start_s: finite,
+	end_s: finite,
+	timer_s: optional(finite),
+	distance_m: optional(finite),
+	label: optional(string),
+	step: optional(integer),
+	boundary_source: string,
+});
+const sessionEditor = shape({
+	laps: array(lapSlice),
+	start_s: optional(finite),
+	end_s: optional(finite),
+});
+const sessionHistory = shape({
+	items: array(
+		shape({
+			revision: integer,
+			members: array(member),
+			saved_at: optional(string),
+		}),
+	),
+	next_before: optional(integer),
+});
+
+export type SessionIndex =
+	typeof sessionIndex extends Schema<infer T> ? T : never;
+export type SessionContext =
+	typeof sessionContext extends Schema<infer T> ? T : never;
+export type SessionDetail =
+	typeof sessionDetail extends Schema<infer T> ? T : never;
+export type SessionMember = typeof member extends Schema<infer T> ? T : never;
+export type SessionSegment = typeof segment extends Schema<infer T> ? T : never;
+export type SessionSource =
+	typeof sessionSource extends Schema<infer T> ? T : never;
+export type SessionEffort = typeof effort extends Schema<infer T> ? T : never;
+
+const sessionPath = (id: string) => `/${encodeURIComponent(id)}`;
+export const getSessions = (signal: AbortSignal) =>
+	read("", array(sessionIndex), signal, undefined, "/sessions");
+export const getSessionContext = (
+	id: string,
+	activity: boolean,
+	signal: AbortSignal,
+) =>
+	activity
+		? read(`${sessionPath(id)}/session`, sessionContext, signal)
+		: read(sessionPath(id), sessionContext, signal, undefined, "/sessions");
+export const saveSession = (
+	id: string,
+	revision: number,
+	members: SessionMember[],
+	signal: AbortSignal,
+) =>
+	read(
+		sessionPath(id),
+		sessionContext,
+		signal,
+		{
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ expected_revision: revision, members }),
+		},
+		"/sessions",
+	);
+export const getSessionHistory = (
+	id: string,
+	before: number | null,
+	signal: AbortSignal,
+) =>
+	read(
+		`${sessionPath(id)}/history${before === null ? "" : `?before=${before}`}`,
+		sessionHistory,
+		signal,
+		undefined,
+		"/sessions",
+	);
+export const getSessionEditor = (
+	id: string,
+	selection: number,
+	signal: AbortSignal,
+	cuts?: { start_s: number; end_s: number },
+) => {
+	const query = new URLSearchParams({ selection: String(selection) });
+	if (cuts) {
+		query.set("start_s", String(cuts.start_s));
+		query.set("end_s", String(cuts.end_s));
+	}
+	return read(
+		`${sessionPath(id)}/session-editor?${query}`,
+		sessionEditor,
+		signal,
+	);
+};

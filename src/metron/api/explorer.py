@@ -273,9 +273,22 @@ def stream(
     start_s: Annotated[float, Query(ge=0, le=604800)] = 0,
     span_s: Annotated[float, Query(gt=0, le=86400)] = 21600,
     budget: Annotated[int, Query(ge=4, le=1200)] = 600,
+    historical: bool = False,
 ) -> Stream:
     with reading(request, response) as (_, db):
-        _, pid, start = selected(db, identifier, selection)
+        if historical:
+            history = db.execute(
+                """SELECT s.processing_id,a.start_at_utc
+                FROM metron.metron.activity_selection s
+                JOIN metron.metron.activity_summary a USING(processing_id)
+                WHERE s.activity_id=? AND s.selection_no=?""",
+                [identifier, selection],
+            ).fetchone()
+            if history is None:
+                raise HTTPException(404, "unknown_selection")
+            pid, start = history
+        else:
+            _, pid, start = selected(db, identifier, selection)
         column = {"hr": "hr_bpm", "pace": "speed_m_s"}[signal]
         first = start + timedelta(seconds=start_s)
         end = first + timedelta(seconds=span_s)

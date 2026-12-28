@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from contextlib import closing
@@ -178,7 +179,9 @@ def test_refuse_damage(fault: str, tmp_path: Path) -> None:
         case "duplicate":
             manifest.write_bytes(b'{"format":1,' + manifest.read_bytes()[1:])
         case "version":
-            manifest.write_bytes(manifest.read_bytes().replace(b'"schema":12', b'"schema":13'))
+            metadata = json.loads(manifest.read_bytes())
+            metadata["schema"] += 1
+            manifest.write_text(json.dumps(metadata, sort_keys=True, separators=(",", ":")))
         case "traversal":
             manifest.write_bytes(manifest.read_bytes().replace(b"metron.duckdb", b"../x"))
         case "truncated":

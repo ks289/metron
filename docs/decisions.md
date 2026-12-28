@@ -34,7 +34,7 @@ Baseline compiled 2026-12-19.
 | D-019 | Agreed | Separate load metrics plus optional composite, TRIMP and session RPE × duration, 7/28/90-day rolling summaries (90 days was the other selected option). Acute:chronic descriptive only. |
 | D-020 | Agreed | Three physiological domains using LT1/LT2; separate pace/HR classification; lactate, field, race evidence; system proposes zone changes for athlete approval. |
 | D-021 | Agreed | Auto classification + manual correction, all session components, intended vs detected stimulus, compare structure and response. |
-| D-022 | Default | Logical sessions group multiple source recordings, particularly WU/main/CD treadmill use; never merge originals; suggest and permit manual grouping/ungrouping. |
+| D-022 | Agreed | [Logical sessions](work-items/M-010.md#implementation-record) automatically display clear treadmill triples and support versioned athlete edits and ungrouping. Source recordings remain independent. A treadmill group uses the whole treadmill recording’s RPE, with local override precedence. Other recording ratings retain their original scope and load is a separate decision. |
 | D-023 | Agreed | Block comparisons across all eight selected categories; recovery/cutback detection + manual correction; planned vs completed with manual and eventual import; evaluate intended adaptation. Progression flags: volume, intensity, spacing, consistency. |
 | D-024 | Agreed | Long-run identification hybrid; all seven classifications non-exclusive; all five fatigue-resistance metrics; progression of distance/duration and quality, all/similar comparisons, general/goal-relative effectiveness. |
 | D-025 | Agreed | Hybrid threshold estimation; fixed HR bands + continuous efficiency curves; separate Garmin/independent VO₂ estimates; adjust/filter or qualify context; rolling trends + milestones; qualified estimates or missing evidence. |
@@ -50,6 +50,11 @@ Baseline compiled 2026-12-19.
 | D-030 | Default | No misleading overall fitness score, injury prediction, or automated diagnosis. Maintain evidence and uncertainty; analysis is not autonomous coaching. |
 | D-031 | Provisional | Structured knowledge base and model-agnostic AI interfaces in one backend/DuckDB, provider selection and source corpus deferred. |
 | D-032 | Provisional | Named releases, package tree, entity columns/API endpoints, baseline constants, scoring, exact classification thresholds and algorithms to validate and refine during coding. |
+
+The athlete approved [one-command startup](work-items/M-001.5.md).
+It composes a backed-up offline migration when needed, an incremental
+sync with a configured key, and the existing server supervisor.
+The server processes themselves continue to validate storage at launch.
 
 ## Updating this register
 

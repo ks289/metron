@@ -11,6 +11,7 @@ import {
 } from "@/api/explorer";
 import { distance, duration, measurement, missing } from "@/format";
 import { RecordingIntensity } from "@/Intensity";
+import { SessionPanel } from "@/Sessions";
 import { SignalChart } from "@/SignalChart";
 import { useRequest } from "@/useRequest";
 
@@ -294,7 +295,9 @@ export function ActivityDetail({ id }: { id: string }) {
 	const response = useRequest(
 		useCallback((request) => getDetail(id, request), [id]),
 	);
-	const back = new URLSearchParams(location.search).get("back") ?? "";
+	const query = new URLSearchParams(location.search);
+	const back = query.get("back") ?? "";
+	const sessionFirst = query.get("view") === "session";
 	return (
 		<>
 			<a
@@ -305,14 +308,23 @@ export function ActivityDetail({ id }: { id: string }) {
 			</a>
 			{response.phase === "loading" && <p role="status">Loading recording…</p>}
 			{response.phase === "failed" && <Failure error={response.error} />}
-			{response.phase === "ready" && <RecordingDetail data={response.data} />}
+			{response.phase === "ready" && (
+				<RecordingDetail data={response.data} sessionFirst={sessionFirst} />
+			)}
 		</>
 	);
 }
 
-function RecordingDetail({ data }: { data: Detail }) {
+function RecordingDetail({
+	data,
+	sessionFirst,
+}: {
+	data: Detail;
+	sessionFirst: boolean;
+}) {
 	const { recording: r, summary: s } = data;
 	const [changed, setChanged] = useState(0);
+	const [annotationChanged, setAnnotationChanged] = useState(0);
 	const projection = useRequest(
 		useCallback(
 			(signal) => (changed ? getDetail(r.id, signal) : Promise.resolve(data)),
@@ -338,6 +350,9 @@ function RecordingDetail({ data }: { data: Detail }) {
 		s.avg_speed_m_s !== null && s.avg_speed_m_s > 0
 			? `${duration(1000 / s.avg_speed_m_s)} min/km`
 			: missing;
+	const session = (
+		<SessionPanel id={r.id} activity annotationRevision={annotationChanged} />
+	);
 	return (
 		<>
 			<header className="mb-6">
@@ -360,6 +375,7 @@ function RecordingDetail({ data }: { data: Detail }) {
 					</p>
 				)}
 			</header>
+			{sessionFirst && session}
 			<dl className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
 				{[
 					["Distance", distance(s.distance_m)],
@@ -382,12 +398,14 @@ function RecordingDetail({ data }: { data: Detail }) {
 				purpose={display.purpose}
 				purposeOptions={display.purpose_options}
 				onPurposeChange={() => setChanged((value) => value + 1)}
+				onSaved={() => setAnnotationChanged((value) => value + 1)}
 				garmin={{
 					description: data.connect_description ?? null,
 					connectEffort: data.connect_rpe_raw,
 					fitEffort: s.workout_rpe_raw ?? null,
 				}}
 			/>
+			{!sessionFirst && session}
 			<RecordingIntensity activity={r.id} selection={r.selection} />
 			<Plot recording={r} />
 			<Laps recording={r} />

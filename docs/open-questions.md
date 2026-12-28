@@ -50,13 +50,13 @@ fields. Q-05 still requires revision and historical coverage experiments.
 [M-002.3](work-items/M-002.3.md) records approved Q-03 mappings and contract
 tests. [M-003.4](work-items/M-003.4.md#private-easy-run-check) verified one
 archived FIT summary against two decoders. This covers running session
-fields only. Stream semantics and Connect edits still need separate checks. Q-06 needs a Garmin self-report scale check against displayed ratings
-before normalising FIT or API effort values or calculating session load.
+fields only. Stream semantics and Connect edits still need separate checks.
 
 Q-06 clarification — the athlete reports independent 1–10 ratings for each
-recording, including each leg of a grouped workout. See [grouping examples](work-items/M-002.3.md#confirmed-effort-scope--recording-versus-logical-session).
-Raw encoding, duration basis and validation of any component-load aggregation
-remain open. The proposed 0–10 protocol is not the confirmed Garmin scale.
+recording, including each leg of a grouped workout. [M-010](work-items/M-010.md#implementation-record)
+verified the FIT encoding and selected the whole treadmill recording's
+effective rating as the grouped session's displayed RPE. Connect-only scale
+conversion, duration basis and validation of load aggregation remain open.
 
 Q-04 has [local lifecycle evidence](work-items/M-003.1.md#implementation-record)
 for ownership, concurrent reads, serial writes and shutdown. DuckDB can create

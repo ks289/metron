@@ -64,6 +64,9 @@ async def serve(name: str, command: tuple[str, ...]) -> int:
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
         stdin=asyncio.subprocess.DEVNULL,
+        env={
+            key: value for key, value in os.environ.items() if key != "METRON_GARMIN_API_KEY_FILE"
+        },
         umask=0o077,
     )
     assert process.stdout is not None
@@ -110,6 +113,8 @@ def main() -> int:
     modes = parser.add_subparsers(dest="mode", required=True)
     for name in ("dev", *COMMANDS):
         modes.add_parser(name)
+    start = modes.add_parser("start", help="Prepare storage, sync Garmin and start both servers")
+    start.add_argument("--offline", action="store_true", help="Start without contacting Garmin")
     from metron import backfill_cli, import_cli, reconcile_cli, sync_cli
 
     reconcile_cli.configure(modes.add_parser("reconcile"))
@@ -129,6 +134,11 @@ def main() -> int:
     restore.add_argument("--to", type=Path, required=True)
     args = parser.parse_args()
     try:
+        if args.mode == "start":
+            from metron import start_cli
+
+            status = start_cli.prepare(offline=args.offline, log=lambda msg: log("start", msg))
+            return status if status else asyncio.run(run("dev"))
         if args.mode == "reconcile":
             return reconcile_cli.command(args)
         if args.mode in ("backfill", "sync"):

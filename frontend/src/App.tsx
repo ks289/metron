@@ -3,6 +3,7 @@ import { ActivityList } from "@/ActivityList";
 import { page } from "@/App.styles";
 import { PeriodIntensity } from "@/Intensity";
 import { Performance } from "@/Performance";
+import { LegacySessionLink } from "@/Sessions";
 import { StatusPage } from "@/Status";
 import { TrainingSummary } from "@/TrainingSummary";
 import { ZoneEvidencePage } from "@/ZoneEvidence";
@@ -11,6 +12,7 @@ import { ZoneSettings } from "@/ZoneSettings";
 export function App() {
 	const path = window.location.pathname;
 	const activity = /^\/activities\/([a-f\d-]+)$/i.exec(path);
+	const session = /^\/sessions\/([a-f\d-]+)$/i.exec(path);
 	return (
 		<>
 			<a className="sr-only focus:not-sr-only" href="#content">
@@ -57,6 +59,8 @@ export function App() {
 			<main id="content" className={page}>
 				{activity ? (
 					<ActivityDetail id={activity[1]} />
+				) : session || path === "/sessions" ? (
+					<LegacySessionLink id={session?.[1]} />
 				) : path === "/training" ? (
 					<TrainingSummary />
 				) : path === "/training/intensity" ? (

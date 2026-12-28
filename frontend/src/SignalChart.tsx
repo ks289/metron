@@ -72,12 +72,14 @@ export function SignalChart({
 	title,
 	unit,
 	format,
+	ranges = [],
 }: {
 	data: Stream;
 	windowSeconds: number | null;
 	title: string;
 	unit: string;
 	format: (value: number) => string;
+	ranges?: { start_s: number; end_s: number }[];
 }) {
 	const [active, setActive] = useState(-1);
 	const [pointerTime, setPointerTime] = useState<number>();
@@ -199,6 +201,20 @@ export function SignalChart({
 					if (event.pointerType !== "touch") select(-1);
 				}}
 			>
+				{ranges.map(({ start_s, end_s }) => {
+					const first = Math.max(start_s, data.start_s);
+					const last = Math.min(end_s, data.end_s);
+					return first < last ? (
+						<rect
+							key={`${start_s}-${end_s}`}
+							x={x(first)}
+							y={10}
+							width={x(last) - x(first)}
+							height={145}
+							className="fill-accent/15"
+						/>
+					) : null;
+				})}
 				<title>{title} by elapsed time</title>
 				<path
 					d="M10,20H790 M10,87.5H790 M10,155H790"

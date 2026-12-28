@@ -234,3 +234,54 @@ def test_catch_up_and_preserve_corrections(ready):
     with pytest.raises(PilotError, match="closed_sync"):
         sync.execute(owner, op)
     sync.replay(owner, op)
+
+
+@pytest.mark.parametrize("previous", ["none", "today", "older", "blocked", "manual"])
+def test_startup_sync_refreshes_without_replacing_unfinished_runs(
+    ready, monkeypatch, previous, tmp_path
+):
+    from datetime import date
+
+    from metron import sync_cli
+
+    owner, feed = ready
+    credential = tmp_path / "fixture-key"
+    credential.touch(mode=0o600)
+    credential.write_text("synthetic-key")
+    monkeypatch.setenv("METRON_GARMIN_API_KEY_FILE", str(credential))
+    today = (NOW + DAY).date()
+    old_plan = sync.plan
+
+    class Clock(date):
+        @classmethod
+        def today(cls):
+            return today
+
+    operation = None
+    if previous in ("blocked", "today", "older"):
+        operation = start(owner, NOW if previous == "older" else NOW + DAY)
+        if previous == "blocked":
+            with owner.write() as db:
+                history.event(db, operation, "sync", "blocked", reason="request_rejected")
+    elif previous == "manual":
+        operation = start(owner, NOW, first=END, last=END)
+    monkeypatch.setattr(sync_cli, "date", Clock)
+    monkeypatch.setattr(sync, "plan", lambda db: old_plan(db, now=NOW + DAY))
+    feed["ids"][31] = today
+    owner.close()
+
+    if previous in ("blocked", "manual"):
+        expected = "review_sync_status" if previous == "blocked" else "resume_sync_manually"
+        with pytest.raises(PilotError, match=expected):
+            sync_cli.run_latest()
+        assert not feed["requests"]
+        return
+
+    assert sync_cli.run_latest() == 0
+    with closing(Database.start()) as owner, owner.read() as db:
+        rows = [row for row in history.operations(db) if row[1] == "sync"]
+        assert len(rows) == (2 if previous == "older" else 1)
+        assert {row[3] for row in rows} == {"complete"}
+        if operation:
+            assert operation in {row[0] for row in rows}
+        assert sync.counts(db, rows[0][0])["new_recording"] == 1

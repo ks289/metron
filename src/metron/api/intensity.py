@@ -141,7 +141,7 @@ def axis_view(value: intensity.Axis, eligible_seconds: float) -> Axis:
 def streams(db: Connection, ids: list[UUID]):
     # Bind all selected processing IDs and scan in batches, once per stream.
     samples = db.execute(
-        """SELECT processing_id,recorded_at,speed_m_s,hr_bpm,altitude_m
+        """SELECT processing_id,recorded_at,speed_m_s,hr_bpm,altitude_m,distance_m
            FROM metron.metron.activity_sample WHERE processing_id=ANY(?)
            ORDER BY processing_id,seq""",
         [ids],

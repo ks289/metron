@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 2 · M-009a complete · [M-010 logical sessions in design review](M-010.md)**
+**Phase 2 · M-009a complete · [M-010 logical sessions in implementation review](M-010.md#implementation-record)**
 
 Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accepted with 548 recordings. M-004.4 and M-004.5 accepted with 549 selections. The independent inventory comparison remains unchecked.
 
@@ -11,10 +11,10 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Stage | Work |
 |---|---|
 | Backlog | Later work is in the roadmap below. |
-| Design review | [M-010 Logical sessions and main-effort comparison](M-010.md) |
+| Design review | — |
 | Ready | — |
 | In progress | — |
-| Implementation review | — |
+| Implementation review | [M-001.5 One-command local startup](M-001.5.md#implementation-record), [M-010 Logical sessions and nested Activities](M-010.md#approved-activities-navigation-follow-up--28-december-2026) |
 | Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a |
 
 ### Open decisions and blockers
@@ -37,6 +37,7 @@ Use the board for current work and the register for individual outcomes.
 | [M-001.2](M-001.2.md) | Development workflow, privacy and CI | Complete |
 | [M-001.3](M-001.3.md) | Local API and browser connection | Complete |
 | [M-001.4](M-001.4.md) | Development launcher, testing and UI conventions | Complete |
+| [M-001.5](M-001.5.md) | One-command migration, incremental sync and app startup | Implementation review |
 | [M-002 preparation](M-002-preparation.md) | Garmin export collection skill and [sample review](M-002-sample-review.md) | Complete |
 | [M-002.1](M-002.1.md) | Personal API documentation and integration design | Complete |
 | [M-002.2](M-002.2.md) | Three-activity authenticated comparison | Complete |
@@ -61,7 +62,7 @@ Use the board for current work and the register for individual outcomes.
 | [M-008](M-008.md#implementation-record) | Race results and reference equivalency | Complete |
 | [M-009](M-009.md#implementation-record) | Effective-dated pace and heart-rate zones and intensity exposure | Complete |
 | [M-009a](M-009a.md#implementation-record) | Review starting-zone evidence, provisional zones and current-zone history | Complete |
-| [M-010](M-010.md) | Group recordings, correct segments and compare main effort with whole session | Design review |
+| [M-010](M-010.md) | Group recordings, correct segments and compare main effort with whole session | Implementation review |
 
 ## Data loads
 
@@ -78,6 +79,8 @@ the application database. M-004.1 loaded three exports in a temporary private st
 | [M-004.3c Storage study](M-004.3c.md) | Offline trials only. Revised 4.0 GB reserve accepted | M-004.3b Gate A |
 | [M-004.4 Incremental sync](M-004.4.md) | Two eight-day passes. One new recording and nine duplicate observations. No unresolved items | M-004.3b |
 | [M-004.5 Reconciliation](M-004.5.md) | Standard and deep checks passed for all 549 selections and the five-recording overlap. Separate Connect inventory unchecked | M-004.4 |
+
+The [authenticated startup verification](M-001.5.md#authenticated-startup-verification--28-december-2026) added three recordings on 28 December 2026. The live explorer returned 552 distinct activities.
 
 ## Roadmap
 

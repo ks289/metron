@@ -5,14 +5,20 @@ import pytest
 
 from metron import cli
 from metron.config import data_dir
+from metron.persistence.store import initialise
 
 
-@pytest.mark.parametrize("mode", ["api", "web", "dev"])
+@pytest.mark.parametrize("mode", ["api", "web", "dev", "start"])
 def test_supervise_servers(
     mode: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Exercise real child processes without a Node install, network or fixed ports."""
-    monkeypatch.setattr(sys, "argv", ["metron", mode])
+    if mode == "start":
+        initialise()
+        monkeypatch.setattr(sys, "argv", ["metron", "start", "--offline"])
+        mode = "dev"
+    else:
+        monkeypatch.setattr(sys, "argv", ["metron", mode])
     ready = tmp_path / "web-ready"
     stub = """
 import sys, time
