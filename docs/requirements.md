@@ -22,7 +22,7 @@
 |---|---|
 | TRN-01 | Report distance, duration, frequency, days/week, elevation and weekly/monthly trends. |
 | TRN-02 | Analyse pace/HR distributions separately, athlete-specific zone time, threshold and marathon-pace exposure, and intensity distribution (polarised, pyramidal, threshold-heavy) with method stated. |
-| TRN-03 | Report separate external load (distance/duration/elevation/intensity), internal HR-based TRIMP and optional session-RPE × duration. |
+| TRN-03 | Report separate external load (distance/duration/elevation/intensity), internal HR-based TRIMP and optional session-RPE × duration. Show achieved weekly and monthly load distributions with coverage, and compare with targets when a target model is available. |
 | TRN-04 | Report rolling 7, 28 and 90-day summaries; descriptive acute:chronic comparison, monotony and strain. |
 | TRN-05 | Support an optional transparent composite load score as well as individual load metrics. Do not claim direct fitness or injury-risk measurement. |
 | TRN-06 | Maintain LT1/LT2-based three-domain foundation, separate pace and HR boundaries, evidence from lactate, field assessment and race results. Suggest changes; athlete confirms. Preserve effective historical versions. |

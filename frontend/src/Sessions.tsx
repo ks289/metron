@@ -13,6 +13,7 @@ import {
 import { distance, duration, measurement, missing } from "@/format";
 import { box, controlRow, heading, hint, link, panel } from "@/Session.styles";
 import { roleLabel, SessionMemberEditor } from "@/SessionEditor";
+import { ActivityTrainingLoad } from "@/TrainingLoad";
 import { useRequest } from "@/useRequest";
 
 function rating(effort: SessionEffort | null) {
@@ -305,6 +306,11 @@ function SessionView({ initial }: { initial: SessionContext }) {
 						</p>
 					)}
 					<Comparison value={session} />
+					<ActivityTrainingLoad
+						id={session.session.id}
+						scope="session"
+						revision={revision}
+					/>
 				</>
 			) : (
 				<p className={hint}>

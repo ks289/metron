@@ -13,6 +13,7 @@ import { distance, duration, measurement, missing } from "@/format";
 import { RecordingIntensity } from "@/Intensity";
 import { SessionPanel } from "@/Sessions";
 import { SignalChart } from "@/SignalChart";
+import { ActivityTrainingLoad } from "@/TrainingLoad";
 import { useRequest } from "@/useRequest";
 
 function Failure({ error }: { error: unknown }) {
@@ -406,6 +407,11 @@ function RecordingDetail({
 				}}
 			/>
 			{!sessionFirst && session}
+			<ActivityTrainingLoad
+				id={r.id}
+				scope="recording"
+				revision={annotationChanged}
+			/>
 			<RecordingIntensity activity={r.id} selection={r.selection} />
 			<Plot recording={r} />
 			<Laps recording={r} />

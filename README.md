@@ -400,6 +400,23 @@ classified time. The accompanying tables show seconds, percentages,
 and usable coverage for each signal. **Reanalyse with current zones**
 applies the approved definitions effective today to the selected data.
 
+### Review achieved training load
+
+**Training** shows the achieved RPE load or TRIMP doughnut for the
+selected week or month. Choose **Group by** to see each day’s or
+training purpose’s contribution. A grouped treadmill workout uses the
+treadmill recording’s purpose. Review coverage alongside the totals. Distance, timer time and
+ascent keep their own units. The existing zone view shows pace
+exposure. Activity and session detail show their load contributions.
+
+For a grouped treadmill workout, Metron applies the treadmill rating
+to all member timer time once. The original recording ratings stay
+visible. Open **TRIMP settings** to review sustained peaks and save
+known resting and maximum HR with a dated coefficient profile.
+Existing activity and RPE totals are available while that profile is
+unconfigured. Startup can back up and migrate the store to v14 with
+`uv run --locked metron start --offline`.
+
 ### Upgrade the local store to schema v12
 
 Persisted zone previews require schema v12. Stop the backend before

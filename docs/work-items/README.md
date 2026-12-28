@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 2 · M-009a complete · [M-010 logical sessions in implementation review](M-010.md#implementation-record)**
+**Phase 2 · M-011 complete · [M-012 training trends in design review](M-012.md)**
 
 Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accepted with 548 recordings. M-004.4 and M-004.5 accepted with 549 selections. The independent inventory comparison remains unchecked.
 
@@ -11,15 +11,15 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Stage | Work |
 |---|---|
 | Backlog | Later work is in the roadmap below. |
-| Design review | — |
+| Design review | [M-012 Training trends and rolling load](M-012.md) |
 | Ready | — |
 | In progress | — |
-| Implementation review | [M-001.5 One-command local startup](M-001.5.md#implementation-record), [M-010 Logical sessions and nested Activities](M-010.md#approved-activities-navigation-follow-up--28-december-2026) |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a |
+| Implementation review | [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011 |
 
 ### Open decisions and blockers
 
-- **Q-06 follow-up** — [Sample verification](M-002.3.md#pre-m-003-verification--source-agreement) supports session cadence. Keep raw effort per recording. Resolve encoding and duration before calculating RPE load (Q-06). This does not block the FIT summary.
+- **Q-06 follow-up** — [Sample verification](M-002.3.md#pre-m-003-verification--source-agreement) supports session cadence. FIT effort encoding is verified. [M-011](M-011.md) implemented duration and grouped load accounting. Live TRIMP requires a dated personal HR profile. [M-012](M-012.md) covers monotony, strain and rolling coverage.
 - **M-004.3b** — Repeat the recovery drill when production corrections and plans exist.
 - **Garmin coverage follow-up** — Q-01 and Q-05 remain open for independent inventory evidence, multisport, late uploads, edits and deletions.
 
@@ -62,7 +62,9 @@ Use the board for current work and the register for individual outcomes.
 | [M-008](M-008.md#implementation-record) | Race results and reference equivalency | Complete |
 | [M-009](M-009.md#implementation-record) | Effective-dated pace and heart-rate zones and intensity exposure | Complete |
 | [M-009a](M-009a.md#implementation-record) | Review starting-zone evidence, provisional zones and current-zone history | Complete |
-| [M-010](M-010.md) | Group recordings, correct segments and compare main effort with whole session | Implementation review |
+| [M-010](M-010.md) | Group recordings, correct segments and compare main effort with whole session | Complete |
+| [M-011](M-011.md) | External load, HR-based TRIMP and RPE load with separate coverage | Complete |
+| [M-012](M-012.md) | Training charts, rolling load and descriptive comparisons | Design review |
 
 ## Data loads
 
@@ -125,14 +127,14 @@ full exit criteria. The checkboxes below track acceptance. Apply
 | [M-009](M-009.md) | Version pace and HR zones independently. Show distributions, threshold and marathon-pace exposure | M-004, M-006 | TRN-02, TRN-06 |
 | [M-009a](M-009a.md) | Surface starting-zone evidence and reviewable suggestions where a validated method applies | M-008, M-009 | TRN-06, PHYS-01 |
 | [M-010](M-010.md) | Group recordings, correct segments and compare main effort with whole session | M-005, M-006 | TRN-07, TRN-09 |
-| M-011 | Separate external load, validated HR-based TRIMP and per-recording RPE load | M-009, M-010 | TRN-03 |
-| M-012 | Add Training summary charts. Show 7/28/90-day trends, monotony, strain and descriptive acute:chronic comparisons | M-007, M-011 | TRN-04, EVAL-03 |
+| [M-011](M-011.md) | Separate external load, validated HR-based TRIMP and RPE load with grouped treadmill accounting | M-009, M-010 | TRN-03 |
+| [M-012](M-012.md) | Add Training summary charts. Show 7/28/90-day trends, monotony, strain and descriptive acute:chronic comparisons | M-007, M-011 | TRN-04, EVAL-03 |
 | M-013 | Suggest grouping, interval structure and session classifications with athlete corrections | M-009, M-010 | TRN-07–09 |
 | M-014 | Compare similar sessions, progression, hard-day spacing, interruptions and cutbacks | M-012, M-013 | TRN-08, TRN-10 |
 | M-015 | Identify and compare long runs by composition, drift, late execution and preceding load | M-011, M-013 | TRN-11–12 |
 | M-016 | Optional composite load, only if validated and explainable alongside components | M-011, M-012, Q-07 | TRN-05 |
 
-**Training charts.** M-012 is the planned point for historical trend charts on the Training screen. Start with a weekly/monthly distance bar chart using the M-007 results, showing a distinct partial-period bar and gaps for unavailable values. Extend the visual language to trends as the load methods arrive. Carry forward the M-009 pace and heart-rate distribution bars and their coverage treatment when designing intensity trends. Keep the table and period drill-down.
+**Training charts.** M-011 adds the achieved weekly and monthly load doughnuts. M-012 is the planned point for historical trend charts on the Training screen. Start with a weekly/monthly distance bar chart using the M-007 results, showing a distinct partial-period bar and gaps for unavailable values. Extend the visual language to trends as the load methods arrive. Carry forward the M-009 pace and heart-rate distribution bars and their coverage treatment when designing intensity trends. Keep the table and period drill-down.
 
 **M-013 follow-up.** Revisit [unspecified run purposes](M-006.md#follow-up--unspecified-purposes-and-the-four-pillars) when designing how a run's intended purpose relates to the four training pillars. Compare suggestions with athlete-confirmed intent and preserve existing overrides.
 
@@ -168,7 +170,7 @@ full exit criteria. The checkboxes below track acceptance. Apply
 |---|---|---|---|
 | M-026 | Maintain dated athlete preferences, constraints, objectives, target races, blocks and phases | M-006, M-008 | DATA-08, PLAN-01 |
 | M-027 | Create and revise manual plans with reusable workout definitions and deterministic validation | M-026 | PLAN-03, DATA-09 |
-| M-028 | Match planned sessions to completed training. Review adherence and suggested subdivisions | M-010, M-014, M-027 | TRN-10, PLAN-01, PLAN-03 |
+| M-028 | Match planned sessions to completed training. Review adherence, suggested subdivisions and planned versus achieved load once targets exist | M-010, M-014, M-027 | TRN-10, PLAN-01, PLAN-03 |
 | M-029 | Compare blocks, intended adaptations, maintenance and subsequent physiological and performance outcomes | M-025, M-028 | PLAN-02, PLAN-07, EVAL-03 |
 
 - [ ] Preserve approved versions and reconcile planned versus actual training. Evaluate stimulus and outcomes separately.

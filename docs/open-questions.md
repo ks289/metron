@@ -9,7 +9,7 @@ No additional product questions block initial implementation. Resolve these as w
 | Q-03 | Actual Garmin fields, time semantics, running dynamics units, treadmill corrections, lap/step metadata and missingness? | Phase 0/1 fixture audit; canonical mapping and quality rules. |
 | Q-04 | DuckDB concurrency, migration, backup/restore and raw/DB consistency approach? | Phase 0/1 prototype and recovery test including manual records. |
 | Q-05 | Exact sync checkpoint, revisions/deletion policy, incremental look-back and source conflict handling? | Phase 1 verified ingestion behaviour. Multi-provider deduplication deliberately deferred. |
-| Q-06 | Initial TRIMP variant, dated resting/max HR inputs, data coverage, RPE scale/protocol, monotony/strain edge cases? | Phase 2 literature and fixture validation; version formula/parameters, distinguish load units. |
+| Q-06 | Initial TRIMP variant, dated resting/max HR inputs, data coverage, RPE scale/protocol, monotony/strain edge cases? | [M-011](work-items/M-011.md) implements TRIMP, coverage and RPE duration rules. [M-012](work-items/M-012.md) proposes monotony and strain. |
 | Q-07 | Is a composite score meaningful? What normalisation/weights and missing-data requirements avoid correlated load double-counting? | After individual metrics work. Keep capability planned, not a fabricated score. |
 | Q-08 | Zone boundary protocol, intensity distribution methods, MP bands, benchmark windows and exact classification thresholds? | Phase 2/4. [M-009](work-items/M-009.md#fit-gap-audit) validates a one-second first method on the supplied runs and checks one older recording. Timer fallback, band defaults, and training style labels remain open. |
 | Q-09 | Session matching/grouping heuristics, treadmill calibration, auto/manual segmentation interactions? | [M-010](work-items/M-010.md) proposes manual grouping and segment corrections and will verify a split workout. M-013 will validate automatic suggestions. Broader treadmill calibration remains open. |
@@ -56,7 +56,8 @@ Q-06 clarification — the athlete reports independent 1–10 ratings for each
 recording, including each leg of a grouped workout. [M-010](work-items/M-010.md#implementation-record)
 verified the FIT encoding and selected the whole treadmill recording's
 effective rating as the grouped session's displayed RPE. Connect-only scale
-conversion, duration basis and validation of load aggregation remain open.
+conversion remains open. M-011 applies the confirmed treadmill rating to all
+member timer minutes once, with each contribution assigned to its recording date.
 
 Q-04 has [local lifecycle evidence](work-items/M-003.1.md#implementation-record)
 for ownership, concurrent reads, serial writes and shutdown. DuckDB can create

@@ -926,3 +926,129 @@ export const getSessionEditor = (
 		signal,
 	);
 };
+
+const loadTotal = shape({
+	value: optional(finite),
+	scored: integer,
+	eligible: integer,
+	covered_s: finite,
+	timer_s: finite,
+	complete: bool,
+});
+const loadProfile = shape({
+	revision: integer,
+	effective_day: string,
+	resting_bpm: integer,
+	maximum_bpm: integer,
+	coefficients: string,
+	resting_source: string,
+	maximum_source: string,
+	saved_at: string,
+});
+const loadContribution = shape({
+	activity_id: string,
+	day: optional(string),
+	selection: integer,
+	processing_id: string,
+	rating_activity_id: optional(string),
+	rpe: shape({
+		value: optional(finite),
+		timer_s: optional(finite),
+		rating: optional(finite),
+		source: optional(string),
+		basis: string,
+		reason: optional(string),
+	}),
+	trimp: shape({
+		value: optional(finite),
+		active_s: optional(finite),
+		observed_s: finite,
+		mean_bpm: optional(finite),
+		out_of_range_s: finite,
+		profile_revision: optional(integer),
+		reason: optional(string),
+	}),
+});
+const trainingLoad = shape({
+	rpe_method: string,
+	trimp_method: string,
+	coverage_gate: finite,
+	rpe: loadTotal,
+	trimp: loadTotal,
+	external: shape({ distance: metric, timer: metric, ascent: metric }),
+	recordings: array(loadContribution),
+	profiles: array(loadProfile),
+	days: array(shape({ day: string, rpe: loadTotal, trimp: loadTotal })),
+	purposes: additive(
+		array(shape({ purpose: string, rpe: loadTotal, trimp: loadTotal })),
+	),
+	first: optional(string),
+	through: optional(string),
+	chronological: bool,
+});
+const peaks = array(
+	shape({
+		window_s: integer,
+		examples: array(
+			shape({
+				activity_id: string,
+				selection: integer,
+				day: string,
+				end_at: string,
+				mean_bpm: finite,
+			}),
+		),
+	}),
+);
+export type TrainingLoad =
+	typeof trainingLoad extends Schema<infer T> ? T : never;
+export type LoadProfile =
+	typeof loadProfile extends Schema<infer T> ? T : never;
+export type LoadProfileFields = Omit<LoadProfile, "revision" | "saved_at">;
+
+export const getTrainingLoad = (
+	method: PeriodMethod,
+	asOf: string,
+	timezone: string,
+	signal: AbortSignal,
+) =>
+	read(
+		`/load?${new URLSearchParams({ method, as_of: asOf, timezone })}`,
+		trainingLoad,
+		signal,
+		undefined,
+		"/training",
+	);
+export const getActivityLoad = (
+	id: string,
+	scope: "session" | "recording",
+	signal: AbortSignal,
+) =>
+	read(`/${encodeURIComponent(id)}/load?scope=${scope}`, trainingLoad, signal);
+export const getLoadProfiles = (signal: AbortSignal) =>
+	read("/load/profiles", array(loadProfile), signal, undefined, "/training");
+export const saveLoadProfile = (
+	fields: LoadProfileFields,
+	revision: number,
+	signal: AbortSignal,
+) =>
+	read(
+		"/load/profiles",
+		loadProfile,
+		signal,
+		{
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ ...fields, expected_revision: revision }),
+		},
+		"/training",
+	);
+export const getLoadPeaks = (asOf: string, signal: AbortSignal) =>
+	read(
+		`/load/peak-evidence?${new URLSearchParams({ as_of: asOf })}`,
+		peaks,
+		signal,
+		undefined,
+		"/training",
+		60000,
+	);

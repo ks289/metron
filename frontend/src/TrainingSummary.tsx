@@ -8,6 +8,7 @@ import {
 } from "@/api/explorer";
 import { distance, duration, localDate, measurement } from "@/format";
 import { CurrentZoneReport, ProvisionalZones } from "@/ProvisionalZones";
+import { PeriodTrainingLoad } from "@/TrainingLoad";
 import * as styles from "@/TrainingSummary.styles";
 import { endLabel, periodEnd, previousEnd, validDay } from "@/trainingCalendar";
 import { useRequest } from "@/useRequest";
@@ -174,6 +175,7 @@ export function TrainingSummary() {
 					</select>
 				</label>
 			</div>
+			<PeriodTrainingLoad method={method} asOf={asOf} timezone={timezone} />
 			{basis === "period" ? (
 				<ProvisionalZones method={method} asOf={asOf} timezone={timezone} />
 			) : (
