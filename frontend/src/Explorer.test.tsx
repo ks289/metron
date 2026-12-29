@@ -59,7 +59,14 @@ afterEach(() => {
 });
 
 test("preserves filters and recording focus in the detail link", async () => {
-	history.replaceState(null, "", "/?environment=indoor&first=&last=2026-01-01");
+	const training = "period=month&end=2026-01-31&point=2026-01-31&view=calendar";
+	const query = new URLSearchParams({
+		environment: "indoor",
+		first: "",
+		last: "2026-01-01",
+		training,
+	});
+	history.replaceState(null, "", `/?${query}`);
 	const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(
 		Response.json({
 			items: [row],
@@ -71,6 +78,16 @@ test("preserves filters and recording focus in the detail link", async () => {
 	const link = await screen.findByRole("link", { name: row.title });
 	expect(link.getAttribute("href")).toContain("focus");
 	expect(link.getAttribute("href")).toContain(id);
+	const detailQuery = new URL(link.getAttribute("href") ?? "", location.origin)
+		.searchParams;
+	expect(
+		new URLSearchParams(detailQuery.get("back") ?? "").get("training"),
+	).toBe(training);
+	expect(
+		screen
+			.getByRole("link", { name: "Back to Training trends" })
+			.getAttribute("href"),
+	).toBe(`/training?${training}#training-trends`);
 	expect(fetch.mock.calls.map(([url]) => url)).toContain(
 		"/api/v1/activities?environment=indoor&last=2026-01-01",
 	);

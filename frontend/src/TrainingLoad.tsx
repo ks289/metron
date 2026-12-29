@@ -657,7 +657,11 @@ export function PeriodTrainingLoad({
 		),
 	);
 	return (
-		<section className={styles.panel} aria-label="Training load">
+		<section
+			id="load-hr-setup"
+			className={styles.panel}
+			aria-label="Training load"
+		>
 			<div className={styles.controls}>
 				<h2 className={`mr-auto ${styles.title}`}>Training load</h2>
 				<button

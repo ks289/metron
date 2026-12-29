@@ -124,3 +124,61 @@ test("navigates only by calendar period endings", async () => {
 	).toBe(true);
 	await screen.findByRole("alert");
 });
+
+test.each([
+	{ end: "2024-05-31", label: "31 May 2024" },
+	{ end: "2024-04-30", label: "30 Apr 2024" },
+])("opens and focuses the totals for $end", async ({ end, label }) => {
+	history.replaceState(null, "", "/training?period=month&end=2024-05-31");
+	const points = ["2024-04", "2024-05"].map((month, index) => ({
+		first: `${month}-01`,
+		last: `${month}-${30 + index}`,
+		through: `${month}-${30 + index}`,
+		value: 5000,
+		known_days: 30 + index,
+		complete_days: 30 + index,
+		days: 30 + index,
+		partial: false,
+		covered_s: null,
+		timer_s: null,
+		profiles: [],
+	}));
+	const request = vi
+		.spyOn(globalThis, "fetch")
+		.mockImplementation(async (url) =>
+			String(url).includes("/training/trends")
+				? Response.json({
+						version: "v1",
+						input_method: "calendar-recordings-v1",
+						as_of: "2024-05-31",
+						timezone: "UTC",
+						points,
+						comparison: null,
+						weeks: [],
+					})
+				: new Response(null, { status: 503 }),
+		);
+	render(<App />);
+	const bar = await screen.findByRole("link", {
+		name: new RegExp(`to ${end},`),
+	});
+	fireEvent.focus(bar);
+	fireEvent.click(
+		screen.getByRole("button", { name: "Open Training summary" }),
+	);
+	const heading = screen.getByRole("heading", {
+		name: `Monthly totals · ${label}`,
+	});
+	expect(document.activeElement).toBe(heading);
+	expect(location.hash).toBe("#period-summary");
+	expect(new URLSearchParams(location.search).get("end")).toBe(end);
+	expect(
+		request.mock.calls.some(([url]) => {
+			const requestUrl = new URL(String(url), location.origin);
+			return (
+				requestUrl.pathname === "/api/v1/training/summary" &&
+				requestUrl.searchParams.get("as_of") === end
+			);
+		}),
+	).toBe(true);
+});

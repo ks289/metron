@@ -68,6 +68,12 @@ function activityLink(
 	return `/activities/${encodeURIComponent(id)}?${query}`;
 }
 
+function activityFilters(search: string) {
+	const params = new URLSearchParams(search);
+	params.delete("training");
+	return params;
+}
+
 function recordingDate(r: Recording) {
 	return r.local_date ?? `${r.start_at_utc.slice(0, 10)} UTC`;
 }
@@ -120,13 +126,16 @@ export function ActivityList() {
 	const search = new URLSearchParams(
 		[...query].filter(([key, value]) => key !== "focus" && value !== ""),
 	).toString();
+	const training = query.get("training");
+	const filterSearch = activityFilters(search).toString();
 	const first = query.get("first") ?? "";
 	const last = query.get("last") ?? "";
 	const backwards = Boolean(first && last && first > last);
 	const result = useRequest(
 		useCallback(
-			(signal) => (backwards ? Promise.resolve(null) : getPage(search, signal)),
-			[backwards, search],
+			(signal) =>
+				backwards ? Promise.resolve(null) : getPage(filterSearch, signal),
+			[backwards, filterSearch],
 		),
 	);
 	const groups = useRequest(getSessions);
@@ -157,6 +166,14 @@ export function ActivityList() {
 
 	return (
 		<>
+			{training && (
+				<a
+					className={groupingStyles.backLink}
+					href={`/training?${new URLSearchParams(training)}#training-trends`}
+				>
+					Back to Training trends
+				</a>
+			)}
 			<h1 className="mb-6 text-3xl font-semibold tracking-tight">Activities</h1>
 			<div className="mb-5 flex flex-wrap items-end gap-3">
 				<label className="grid gap-1 text-sm">
@@ -210,7 +227,10 @@ export function ActivityList() {
 						))}
 					</select>
 				</label>
-				<a className="p-2 text-sm text-accent underline" href="/">
+				<a
+					className="p-2 text-sm text-accent underline"
+					href={training ? `/?${new URLSearchParams({ training })}` : "/"}
+				>
 					Clear
 				</a>
 			</div>
@@ -331,7 +351,7 @@ function PagedRows({
 		const controller = new AbortController();
 		inFlight.current = controller;
 		setStatus("loading");
-		const params = new URLSearchParams(search);
+		const params = activityFilters(search);
 		params.set("cursor", next);
 		try {
 			const page = await getPage(params.toString(), controller.signal);

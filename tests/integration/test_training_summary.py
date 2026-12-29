@@ -45,3 +45,50 @@ def test_summary_matches_activity_drilldown(ready, monkeypatch):
             ]
             == 0
         )
+
+
+def test_trend_history_reused_across_views_and_profile_revisions(ready, monkeypatch):
+    from metron.api import trends
+
+    owner, _ = ready
+    owner.close()
+    builds = []
+    calculate_history = trends.calculate_history
+
+    def track_build(*args):
+        builds.append(1)
+        return calculate_history(*args)
+
+    monkeypatch.setattr(trends, "calculate_history", track_build)
+    url = "/api/v1/training/trends"
+    params = {"as_of": str(END + DAY), "timezone": "Europe/London"}
+    with TestClient(create_app(), base_url="http://127.0.0.1") as api:
+        response = api.get(url, params=params)
+        assert response.status_code == 200
+        assert sum(point["value"] or 0 for point in response.json()["points"]) == 567
+        response = api.get(url, params={**params, "metric": "rpe", "mode": "rolling", "width": 90})
+        assert response.status_code == 200
+        assert len(response.json()["points"]) == 90
+        response = api.get(url, params={**params, "as_of": str(FIRST - DAY)})
+        assert response.status_code == 200
+        assert all(point["value"] is None for point in response.json()["points"])
+        assert len(builds) == 1
+
+    with TestClient(create_app(), base_url="http://127.0.0.1") as api:
+        assert api.get(url, params=params).status_code == 200
+        assert len(builds) == 1
+        response = api.post(
+            "/api/v1/training/load/profiles",
+            json={
+                "expected_revision": 0,
+                "effective_day": str(FIRST),
+                "resting_bpm": 50,
+                "maximum_bpm": 200,
+                "coefficients": "banister_men",
+                "resting_source": "Fixture",
+                "maximum_source": "Fixture",
+            },
+        )
+        assert response.status_code == 200
+        assert api.get(url, params={**params, "metric": "trimp"}).status_code == 200
+        assert len(builds) == 2

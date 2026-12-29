@@ -15,6 +15,7 @@ from metron.api import (
     readiness,
     sessions,
     training_summary,
+    trends,
     zone_evidence,
     zone_preview,
 )
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
         explorer.router,
         annotations.router,
         training_summary.router,
+        trends.router,
         performance.router,
         intensity.router,
         zone_evidence.router,

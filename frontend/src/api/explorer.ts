@@ -1052,3 +1052,61 @@ export const getLoadPeaks = (asOf: string, signal: AbortSignal) =>
 		"/training",
 		60000,
 	);
+
+const trendPoint = shape({
+	first: string,
+	last: string,
+	through: string,
+	value: optional(finite),
+	known_days: integer,
+	complete_days: integer,
+	days: integer,
+	partial: bool,
+	covered_s: optional(finite),
+	timer_s: optional(finite),
+	profiles: array(integer),
+});
+const trendsReport = shape({
+	version: string,
+	input_method: string,
+	as_of: string,
+	timezone: string,
+	points: array(trendPoint),
+	comparison: optional(
+		shape({
+			recent: trendPoint,
+			baseline: trendPoint,
+			recent_mean: optional(finite),
+			baseline_mean: optional(finite),
+			ratio: optional(finite),
+		}),
+	),
+	weeks: array(
+		shape({
+			point: trendPoint,
+			monotony: optional(finite),
+			strain: optional(finite),
+		}),
+	),
+});
+export type TrendPoint = typeof trendPoint extends Schema<infer T> ? T : never;
+export type TrendMetric = "distance" | "timer" | "rpe" | "trimp";
+export const getTrainingTrends = (
+	options: {
+		method: PeriodMethod;
+		mode: "calendar" | "rolling";
+		metric: TrendMetric;
+		width: string;
+		as_of: string;
+		timezone: string;
+	},
+	signal: AbortSignal,
+) =>
+	read(
+		`/trends?${new URLSearchParams(options)}`,
+		trendsReport,
+		signal,
+		undefined,
+		"/training",
+		60000,
+	);

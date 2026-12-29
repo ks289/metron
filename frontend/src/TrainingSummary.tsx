@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import * as layout from "@/App.styles";
 import {
 	getTrainingSummary,
@@ -10,6 +10,7 @@ import { distance, duration, localDate, measurement } from "@/format";
 import { CurrentZoneReport, ProvisionalZones } from "@/ProvisionalZones";
 import { PeriodTrainingLoad } from "@/TrainingLoad";
 import * as styles from "@/TrainingSummary.styles";
+import { TrainingTrends } from "@/TrainingTrends";
 import { endLabel, periodEnd, previousEnd, validDay } from "@/trainingCalendar";
 import { useRequest } from "@/useRequest";
 
@@ -30,6 +31,7 @@ export function TrainingSummary() {
 		const day = initial.get("end");
 		return validDay(day) && day < today ? day : today;
 	});
+	const totalsHeading = useRef<HTMLHeadingElement>(null);
 	const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 	const end = periodEnd(anchor, method);
 	const latest = periodEnd(today, method);
@@ -72,20 +74,23 @@ export function TrainingSummary() {
 		nextMethod: PeriodMethod,
 		nextAnchor: string,
 		nextBasis = basis,
+		fragment = window.location.hash,
 	) {
 		setMethod(nextMethod);
 		setAnchor(nextAnchor > today ? today : nextAnchor);
 		setBasis(nextBasis);
-		const query = new URLSearchParams({
-			period: nextMethod,
-			end: periodEnd(nextAnchor, nextMethod),
-			zones: nextBasis,
-		});
-		window.history.replaceState(
-			null,
-			"",
-			`/training?${query}${window.location.hash}`,
-		);
+		const query = new URLSearchParams(window.location.search);
+		query.set("period", nextMethod);
+		query.set("end", periodEnd(nextAnchor, nextMethod));
+		query.set("zones", nextBasis);
+		query.delete("point");
+		window.history.replaceState(null, "", `/training?${query}${fragment}`);
+	}
+
+	function openPeriodSummary(day: string) {
+		navigate(method, day, basis, "#period-summary");
+		totalsHeading.current?.focus({ preventScroll: true });
+		totalsHeading.current?.scrollIntoView?.({ block: "start" });
 	}
 
 	return (
@@ -175,6 +180,12 @@ export function TrainingSummary() {
 					</select>
 				</label>
 			</div>
+			<TrainingTrends
+				method={method}
+				asOf={asOf}
+				timezone={timezone}
+				openPeriod={openPeriodSummary}
+			/>
 			<PeriodTrainingLoad method={method} asOf={asOf} timezone={timezone} />
 			{basis === "period" ? (
 				<ProvisionalZones method={method} asOf={asOf} timezone={timezone} />
@@ -226,80 +237,91 @@ export function TrainingSummary() {
 				</section>
 			)}
 
-			{result.phase === "loading" && (
-				<p role="status">Calculating training summaries…</p>
-			)}
-			{result.phase === "failed" && (
-				<p role="alert">
-					Training summary unavailable. Check the local backend and{" "}
-					<a className="underline" href="/training">
-						reload
-					</a>
-					.
-				</p>
-			)}
-			{result.phase === "ready" && (
-				<>
-					<div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-						<span>
-							Through {displayDate(result.data.as_of)} · {result.data.timezone}
-						</span>
-						<span>
-							Read{" "}
-							<time dateTime={result.data.read_at}>
-								{new Date(result.data.read_at).toLocaleString()}
-							</time>
-						</span>
-					</div>
-					{(result.data.undated_recordings > 0 ||
-						result.data.undated_issues > 0 ||
-						result.data.unpublished_operations > 0) && (
-						<p className="mb-3 text-sm text-muted">
-							{result.data.undated_recordings} undated recordings ·{" "}
-							{result.data.undated_issues} undated issues ·{" "}
-							{result.data.unpublished_operations} unpublished import operations
-							outside period counts.
-						</p>
-					)}
-					<div className={styles.tableFrame}>
-						<table className={layout.table}>
-							<thead className="bg-panel text-muted">
-								<tr>
-									{[
-										"Period",
-										"Distance",
-										"Timer time",
-										"Elevation gain",
-										"Recordings",
-										"Running days",
-										"Garmin discovery",
-									].map((name) => (
-										<th scope="col" className={layout.cell} key={name}>
-											{name}
-										</th>
-									))}
-								</tr>
-							</thead>
-							<tbody>
-								{result.data.periods.map((period) => (
-									<PeriodRow
-										key={period.first}
-										period={period}
-										month={method === "month"}
-										current={result.data.as_of === today}
-										basis={basis}
-									/>
-								))}
-							</tbody>
-						</table>
-					</div>
-					<p className={`mt-3 ${styles.captions}`}>
-						Measurement counts describe selected recordings. Garmin discovery
-						describes checked local dates. Independent inventory completeness
-						remains unchecked.
+			<section id="period-summary" aria-labelledby="period-summary-heading">
+				<h2
+					id="period-summary-heading"
+					ref={totalsHeading}
+					tabIndex={-1}
+					className={styles.totalsHeading}
+				>
+					{method === "month" ? "Monthly" : "Weekly"} totals · {endLabel(end)}
+				</h2>
+				{result.phase === "loading" && (
+					<p role="status">Calculating training summaries…</p>
+				)}
+				{result.phase === "failed" && (
+					<p role="alert">
+						Training summary unavailable. Check the local backend and{" "}
+						<a className="underline" href="/training">
+							reload
+						</a>
+						.
 					</p>
-				</>
-			)}
+				)}
+				{result.phase === "ready" && (
+					<>
+						<div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+							<span>
+								Through {displayDate(result.data.as_of)} ·{" "}
+								{result.data.timezone}
+							</span>
+							<span>
+								Read{" "}
+								<time dateTime={result.data.read_at}>
+									{new Date(result.data.read_at).toLocaleString()}
+								</time>
+							</span>
+						</div>
+						{(result.data.undated_recordings > 0 ||
+							result.data.undated_issues > 0 ||
+							result.data.unpublished_operations > 0) && (
+							<p className="mb-3 text-sm text-muted">
+								{result.data.undated_recordings} undated recordings ·{" "}
+								{result.data.undated_issues} undated issues ·{" "}
+								{result.data.unpublished_operations} unpublished import
+								operations outside period counts.
+							</p>
+						)}
+						<div className={styles.tableFrame}>
+							<table className={layout.table}>
+								<thead className="bg-panel text-muted">
+									<tr>
+										{[
+											"Period",
+											"Distance",
+											"Timer time",
+											"Elevation gain",
+											"Recordings",
+											"Running days",
+											"Garmin discovery",
+										].map((name) => (
+											<th scope="col" className={layout.cell} key={name}>
+												{name}
+											</th>
+										))}
+									</tr>
+								</thead>
+								<tbody>
+									{result.data.periods.map((period) => (
+										<PeriodRow
+											key={period.first}
+											period={period}
+											month={method === "month"}
+											current={result.data.as_of === today}
+											basis={basis}
+										/>
+									))}
+								</tbody>
+							</table>
+						</div>
+						<p className={`mt-3 ${styles.captions}`}>
+							Measurement counts describe selected recordings. Garmin discovery
+							describes checked local dates. Independent inventory completeness
+							remains unchecked.
+						</p>
+					</>
+				)}
+			</section>
 		</>
 	);
 }
