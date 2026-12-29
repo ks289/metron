@@ -8,8 +8,10 @@ VERSION = "recording-purpose-v2"
 REPEATS = re.compile(r"\b(?:[2-9]|[1-9]\d)\s*[x×]\s*\d+(?:[.,]\d+)?\s*(?:km|mi|min|m|k|s)\b", re.I)
 CHOICES = (
     "Easy",
+    "Steady",
     "Recovery",
     "Long run",
+    "Easy long run",
     "Intervals",
     "Tempo",
     "Progression",

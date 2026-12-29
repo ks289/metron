@@ -115,13 +115,14 @@ def main() -> int:
         modes.add_parser(name)
     start = modes.add_parser("start", help="Prepare storage, sync Garmin and start both servers")
     start.add_argument("--offline", action="store_true", help="Start without contacting Garmin")
-    from metron import backfill_cli, import_cli, reconcile_cli, sync_cli
+    from metron import backfill_cli, classify_cli, import_cli, reconcile_cli, sync_cli
 
     reconcile_cli.configure(modes.add_parser("reconcile"))
     sync_cli.configure(modes.add_parser("sync"))
     backfill_cli.configure(modes.add_parser("backfill"))
 
     import_cli.configure(modes.add_parser("import"))
+    classify_cli.configure(modes.add_parser("classify"))
     storage = modes.add_parser("storage", help="Offline storage maintenance")
     actions = storage.add_subparsers(dest="action", required=True)
     actions.add_parser("init")
@@ -145,6 +146,8 @@ def main() -> int:
             return backfill_cli.command(args)
         if args.mode == "import":
             return import_cli.command(args)
+        if args.mode == "classify":
+            return classify_cli.command(args)
         if args.mode == "storage":
             return _storage(parser, args)
         return asyncio.run(run(args.mode))

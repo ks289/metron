@@ -64,10 +64,12 @@ to override it. No database or archive is created by configuration.
 From the repository root on macOS or Linux, after the installs above, run
 
 ```sh
-uv run --locked metron start
+./start.sh
 ```
 
-Use an existing store. Startup checks for pending migrations and creates
+Startup defaults to the existing store at `~/metron-data` and uses
+`~/garmin-personal-api-key` when the file is available. Exported paths
+take precedence. Startup checks for pending migrations and creates
 and verifies an offline backup before applying any. If
 `METRON_GARMIN_API_KEY_FILE` points to your private key file, startup then
 runs the incremental sync. It resumes an unfinished routine sync first.
@@ -75,7 +77,7 @@ A Garmin error or outstanding sync work is reported and Metron opens
 with its local data. A storage error stops startup. Stop an existing
 Metron process before running this command.
 
-Use `uv run --locked metron start --offline` to skip Garmin, or
+Use `./start.sh --offline` to skip Garmin, or
 `uv run --locked metron dev` to launch the two processes directly for
 development. Initialize a new store separately with `metron storage init`.
 

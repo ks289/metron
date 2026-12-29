@@ -9,7 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 
-from metron.domain import recording_purpose
+from metron.domain import classification, recording_purpose
 from metron.domain.summary import Summary
 from metron.ingestion.garmin.mapping import MappingError
 from metron.ingestion.garmin.personal import PilotError
@@ -58,6 +58,8 @@ class Detail(BaseModel):
     source_title: str | None
     purpose: recording_purpose.Purpose
     purpose_options: tuple[str, ...]
+    workout_analysis: classification.Evidence | None
+    classification_pending: bool
 
 
 class Lap(BaseModel):
@@ -217,6 +219,21 @@ def detail(identifier: UUID, request: Request, response: Response) -> Detail:
             [identifier, identifier],
         ).fetchone()
         evidence = record.connect_evidence
+        work_pending = (
+            record.analysis is None
+            and db.execute(
+                """SELECT 1 FROM metron.metron.activity_selection s
+               LEFT JOIN metron.metron.workout_classification c USING(activity_id)
+               WHERE s.activity_id=? AND s.selection_no=? AND (
+                   c.activity_id IS NOT NULL OR s.selected_at >= (
+                       SELECT applied_at FROM metron.metron.schema_migration
+                       WHERE name='0015_workout_classification.sql'
+                   )
+               )""",
+                [identifier, record.selection],
+            ).fetchone()
+            is not None
+        )
         return Detail(
             recording=row(record),
             summary=record.summary,
@@ -231,6 +248,8 @@ def detail(identifier: UUID, request: Request, response: Response) -> Detail:
             source_title=record.source_title,
             purpose=record.purpose,
             purpose_options=recording_purpose.CHOICES,
+            workout_analysis=record.analysis,
+            classification_pending=work_pending,
             connect_rpe_raw=evidence.get("directWorkoutRpe"),
             connect_description=(
                 description if isinstance(description := evidence.get("description"), str) else None

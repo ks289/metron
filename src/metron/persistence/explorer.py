@@ -1,17 +1,18 @@
 """Read selected recordings and their attached evidence in one snapshot."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from itertools import groupby
 from math import isfinite
 from statistics import median
 from uuid import UUID
 
-from metron.domain import recording_purpose
+from metron.domain import classification, recording_purpose
 from metron.domain.summary import Summary
 from metron.ingestion.garmin import connect
 from metron.persistence import activities
+from metron.persistence.classification import CURRENT_PROJECTION
 from metron.persistence.database import Database
 from metron.persistence.schema import Connection
 
@@ -40,16 +41,18 @@ class Recording:
     connect_evidence: dict
     source_title: str | None
     purpose: recording_purpose.Purpose
+    base_purpose: recording_purpose.Purpose
+    analysis: classification.Evidence | None = None
 
 
 def read_recordings(db: Connection, owner: Database, identifier: UUID | None = None):
     cursor = db.execute(
         CURRENT
         + """SELECT s.activity_id,s.selection_no,c.local_offset_s,o.page_id,
-        o.position,o.evidence,n.purpose,coalesce(w.work_steps,0),coalesce(w.rest_steps,0),a.*"""
+        o.position,o.evidence,n.purpose,coalesce(w.work_steps,0),coalesce(w.rest_steps,0),q.payload,a.*"""
         + FROM_SELECTED
         + """LEFT JOIN (
-            SELECT activity_id,purpose FROM metron.metron.activity_annotation
+            SELECT activity_id,purpose,rpe FROM metron.metron.activity_annotation
             QUALIFY row_number() OVER (PARTITION BY activity_id ORDER BY revision DESC)=1
         ) n USING(activity_id)
         LEFT JOIN (
@@ -68,11 +71,14 @@ def read_recordings(db: Connection, owner: Database, identifier: UUID | None = N
             SELECT processing_id,count(*) FILTER(WHERE role='work') work_steps,
                 count(*) FILTER(WHERE role='rest') rest_steps
             FROM transitions WHERE role IS DISTINCT FROM previous GROUP BY processing_id
-        ) w USING(processing_id)
+        ) w USING(processing_id) LEFT JOIN ("""
+        + CURRENT_PROJECTION
+        + """) q ON q.activity_id=s.activity_id AND q.selection_no=s.selection_no
+            AND q.local_rpe IS NOT DISTINCT FROM n.rpe
         WHERE (? IS NULL OR s.activity_id=?) ORDER BY a.start_at_utc DESC,s.activity_id DESC""",
-        [identifier, identifier],
+        [classification.VERSION, identifier, identifier],
     )
-    fields = [col[0] for col in cursor.description[9:]]
+    fields = [col[0] for col in cursor.description[10:]]
     pages = {}
     for (
         aid,
@@ -84,6 +90,7 @@ def read_recordings(db: Connection, owner: Database, identifier: UUID | None = N
         override,
         work,
         rest,
+        analysis_json,
         *values,
     ) in cursor.fetchall():
         data = dict(zip(fields, values, strict=True))
@@ -102,7 +109,20 @@ def read_recordings(db: Connection, owner: Database, identifier: UUID | None = N
             date_source = "fit_offset"
         source = evidence.get("name")
         source_title = source.strip() if isinstance(source, str) and source.strip() else None
-        purpose = recording_purpose.propose(source_title, work, rest, override)
+        base = recording_purpose.propose(source_title, work, rest, override)
+        analysis = (
+            classification.Evidence.model_validate_json(analysis_json) if analysis_json else None
+        )
+        purpose = base
+        if analysis and analysis.proposal.status == "suggested":
+            proposal = analysis.proposal
+            purpose = replace(
+                base,
+                suggested=proposal.purpose,
+                effective=override or proposal.purpose,
+                reason=proposal.reason,
+                method=classification.VERSION,
+            )
         title = recording_purpose.name(summary.distance_m, purpose, day, summary.start_at_utc)
         yield Recording(
             aid,
@@ -115,6 +135,8 @@ def read_recordings(db: Connection, owner: Database, identifier: UUID | None = N
             evidence,
             source_title,
             purpose,
+            base,
+            analysis,
         )
 
 

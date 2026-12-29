@@ -5,10 +5,11 @@ from typing import Annotated
 from uuid import UUID
 
 import duckdb
-from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from metron.api.workout_refresh import schedule
 from metron.performance import reference
 from metron.persistence import performance
 from metron.persistence.errors import Reason, StorageError
@@ -80,13 +81,16 @@ def results(request: Request, response: Response) -> ResultList:
 
 
 @router.put("/results/{identifier}", response_model=performance.Result)
-def save(identifier: UUID, edit: Edit, request: Request, response: Response):
+def save(
+    identifier: UUID, edit: Edit, request: Request, response: Response, tasks: BackgroundTasks
+):
     try:
         with access(request, response, write=True) as db:
             fields = performance.Fields(**edit.model_dump(exclude={"expected_revision"}))
             result = performance.save(db, identifier, edit.expected_revision, fields)
             if not result:
                 raise HTTPException(404, "unknown_result")
+            schedule(tasks, request, db)
             return result
     except performance.InvalidLink:
         raise HTTPException(422, "unknown_activity") from None

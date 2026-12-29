@@ -10,6 +10,7 @@ from datetime import date
 import duckdb
 
 from metron import history_cli
+from metron.classify_cli import refresh
 from metron.ingestion.garmin.mapping import MappingError
 from metron.ingestion.garmin.personal import PilotError
 from metron.persistence import backfill, history
@@ -92,6 +93,7 @@ def command(args):
                     stop_after=args.stop_after,
                     retry=args.action == "retry",
                 )
+                refresh(owner)
                 with owner.read() as db:
                     backfill.status(db, job)
                 return result

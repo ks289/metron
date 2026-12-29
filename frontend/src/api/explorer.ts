@@ -61,7 +61,36 @@ const purpose = shape({
 	reason: string,
 	method: string,
 });
+const workoutAnalysis = shape({
+	proposal: shape({
+		purpose: optional(string),
+		status: string,
+		reason: string,
+	}),
+	structure: shape({
+		shape: string,
+		method: string,
+		main_s: finite,
+		coverage_s: finite,
+		main_hr: optional(finite),
+		pace_s_km: optional(finite),
+		blocks: array(
+			shape({
+				start_s: finite,
+				end_s: finite,
+				role: string,
+				lap: optional(integer),
+			}),
+		),
+	}),
+	rpe: optional(finite),
+	race_day: optional(string),
+	reference_pace_s_km: optional(finite),
+	hr_zone_revision: optional(integer),
+});
 const detail = shape({
+	workout_analysis: additive(workoutAnalysis),
+	classification_pending: additive(bool),
 	source_title: additive(string),
 	purpose: additive(purpose),
 	purpose_options: additive(array(string)),

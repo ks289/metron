@@ -6,11 +6,12 @@ from typing import Annotated
 from uuid import UUID
 
 import duckdb
-from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from metron.api.explorer import Row, reading, row
 from metron.api.intensity import streams
+from metron.api.workout_refresh import schedule
 from metron.domain import sessions as domain
 from metron.persistence import annotations, explorer, sessions
 from metron.persistence.database import Database
@@ -100,7 +101,7 @@ class Catalogue:
 def catalogue(db: Connection, owner: Database) -> Catalogue:
     recordings = {r.id: r for r in explorer.read_recordings(db, owner)}
     facts = {
-        r.id: domain.Recording(r.id, r.local_date, r.summary, r.purpose.effective)
+        r.id: domain.Recording(r.id, r.local_date, r.summary, r.base_purpose.effective)
         for r in recordings.values()
     }
     states = {id: State(r.revision, r.members) for id, r in sessions.latest(db).items()}
@@ -343,7 +344,9 @@ def get_history(
 
 
 @router.put("/sessions/{identifier}")
-def put_session(identifier: UUID, edit: Edit, request: Request, response: Response) -> Context:
+def put_session(
+    identifier: UUID, edit: Edit, request: Request, response: Response, tasks: BackgroundTasks
+) -> Context:
     response.headers["Cache-Control"] = "no-store"
     owner = request.app.state.database
     try:
@@ -357,6 +360,7 @@ def put_session(identifier: UUID, edit: Edit, request: Request, response: Respon
             validate_members(db, cat, identifier, edit, previous)
             if previous.revision == 0 or edit.members != previous.members:
                 sessions.append(db, identifier, previous.revision + 1, edit.members)
+                schedule(tasks, request, db)
                 cat = catalogue(db, owner)
             return context(db, cat, identifier, activity=False)
     except StorageError as error:

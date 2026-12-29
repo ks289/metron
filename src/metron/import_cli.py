@@ -11,6 +11,7 @@ from uuid import UUID
 
 import duckdb
 
+from metron.classify_cli import after_import
 from metron.ingestion.garmin.mapping import MappingError
 from metron.ingestion.garmin.personal import PilotError, Window
 from metron.persistence import garmin, history, imports
@@ -145,7 +146,10 @@ def command(args: argparse.Namespace) -> int:
             raise imports.ImportProblem("set_METRON_DATA_DIR")
         if sys.stdout.isatty():
             print(f"Store {root}")
-        with closing(Database.start()) as owner:
+        with (
+            closing(Database.start()) as owner,
+            after_import(owner, enabled=args.action not in {"history", "review", "replay"}),
+        ):
             owner.check()
             with owner.read() as db:
                 if args.action == "history":

@@ -4,6 +4,7 @@ import argparse
 from contextlib import closing
 from datetime import date
 
+from metron.classify_cli import after_import
 from metron.ingestion.garmin.personal import PilotError
 from metron.persistence import backup, full_history, history
 from metron.persistence.database import Database
@@ -35,7 +36,10 @@ def checkpoint(plan, job):
 
 
 def command(args):
-    with closing(Database.start()) as owner:
+    with (
+        closing(Database.start()) as owner,
+        after_import(owner, enabled=args.step in {"start", "resume"}),
+    ):
         if args.step == "start":
             with owner.read() as db:
                 job = history.resolve(db, args.baseline, "backfill")

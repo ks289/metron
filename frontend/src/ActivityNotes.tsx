@@ -219,7 +219,9 @@ function Editor({
 								? "the Garmin title"
 								: purpose.reason === "title_repeat_notation"
 									? "repeat notation in the Garmin title"
-									: "FIT work and recovery steps"}
+									: purpose.reason === "fit_work_and_recovery"
+										? "FIT work and recovery steps"
+										: "the workout analysis"}
 						</dd>
 					) : null}
 				</div>

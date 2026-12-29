@@ -4,6 +4,7 @@ import os
 from contextlib import closing
 from datetime import date
 
+from metron.classify_cli import refresh
 from metron.ingestion.garmin.personal import PilotError, key
 from metron.persistence import history, sync
 from metron.persistence.database import Database
@@ -58,6 +59,7 @@ def run_and_report(owner, op):
     except PilotError as exc:
         if str(exc) not in ("paused", "deadline"):
             raise
+    refresh(owner)
     with owner.read() as db:
         return sync.status(db, op)
 

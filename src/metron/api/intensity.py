@@ -9,11 +9,12 @@ from typing import Annotated
 from uuid import UUID
 
 import duckdb
-from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from metron.api.explorer import reading, selected
 from metron.api.training_summary import read_summary, reporting_window
+from metron.api.workout_refresh import schedule
 from metron.domain import intensity, training_summary
 from metron.persistence import explorer, zones
 from metron.persistence.errors import Reason, StorageError
@@ -48,11 +49,16 @@ def history(request: Request, response: Response) -> list[zones.Version]:
 
 
 @router.post("/training/zones/approve")
-def approve(body: Approval, request: Request, response: Response) -> zones.Version:
+def approve(
+    body: Approval, request: Request, response: Response, tasks: BackgroundTasks
+) -> zones.Version:
     with settings(request, response, write=True) as db:
         try:
             fields = zones.Proposal.model_validate(body.model_dump(exclude={"expected_revision"}))
-            return zones.approve(db, fields, body.expected_revision)
+            result = zones.approve(db, fields, body.expected_revision)
+            if result.track == "hr":
+                schedule(tasks, request, db)
+            return result
         except zones.Conflict:
             raise HTTPException(409, "zone_version_changed") from None
 

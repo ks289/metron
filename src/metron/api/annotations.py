@@ -5,10 +5,11 @@ from typing import Annotated
 from uuid import UUID
 
 import duckdb
-from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from metron.api.workout_refresh import schedule
 from metron.persistence import annotations
 from metron.persistence.errors import StorageError
 
@@ -51,11 +52,17 @@ def current(identifier: UUID, request: Request, response: Response) -> annotatio
 
 
 @router.put("", response_model=annotations.Revision, responses={409: {"model": ConflictResponse}})
-def update(identifier: UUID, edit: Edit, request: Request, response: Response):
+def update(
+    identifier: UUID, edit: Edit, request: Request, response: Response, tasks: BackgroundTasks
+):
     try:
         with access(request, response, identifier, write=True) as db:
             fields = annotations.Fields(note=edit.note, purpose=edit.purpose, rpe=edit.rpe)
-            return annotations.save(db, identifier, edit.expected_revision, fields)
+            previous = annotations.current(db, identifier)
+            result = annotations.save(db, identifier, edit.expected_revision, fields)
+            if previous.rpe != result.rpe or previous.purpose != result.purpose:
+                schedule(tasks, request, db)
+            return result
     except annotations.UnknownPurpose:
         raise HTTPException(422, "unknown_purpose") from None
     except annotations.Conflict as conflict:

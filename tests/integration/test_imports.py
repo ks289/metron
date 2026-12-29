@@ -17,13 +17,13 @@ from metron.persistence.store import initialise, migrate
 from metron.persistence.verify import verify
 
 
-def recording(distance=10):
+def recording(distance=10, start_time=1000000000):
     encoder = Encoder()
     encoder.write_mesg(
         dict(
             mesg_num=18,
             sport="running",
-            start_time=1000000000,
+            start_time=start_time,
             total_distance=distance,
             total_timer_time=1,
             total_elapsed_time=2,
@@ -31,11 +31,15 @@ def recording(distance=10):
     )
     encoder.write_mesg(
         dict(
-            mesg_num=20, timestamp=1000000001, distance=distance, cadence=80, fractional_cadence=0.5
+            mesg_num=20,
+            timestamp=start_time + 1,
+            distance=distance,
+            cadence=80,
+            fractional_cadence=0.5,
         )
     )
-    encoder.write_mesg(dict(mesg_num=19, timestamp=1000000001, wkt_step_index=0))
-    encoder.write_mesg(dict(mesg_num=21, timestamp=1000000000, event="timer", event_type="start"))
+    encoder.write_mesg(dict(mesg_num=19, timestamp=start_time + 1, wkt_step_index=0))
+    encoder.write_mesg(dict(mesg_num=21, timestamp=start_time, event="timer", event_type="start"))
     return bytes(encoder.close())
 
 
@@ -292,3 +296,42 @@ def test_changed_input_and_empty_directory(tmp_path, run, monkeypatch):
         patch.setattr(imports.os, "fstat", before_growth)
         with pytest.raises(imports.mapping.MappingError, match="changed_input"):
             imports._input(path)
+
+
+def test_classification_dry_run_and_new_import(tmp_path, monkeypatch, run, capsys):
+    original_plan = schema.scripts()
+    previous = tmp_path / "previous.fit"
+    previous.write_bytes(recording())
+    with monkeypatch.context() as old_schema:
+        old_schema.setattr(schema, "scripts", lambda: original_plan[:-1])
+        initialise()
+        with closing(Database.start()) as owner:
+            batch = imports.begin(owner, 1)
+            imports.run(owner, batch, {0: previous})
+    migrate()
+
+    def statements():
+        with closing(Database.start()) as owner, owner.read() as db:
+            return db.execute("""
+                SELECT activity_id,selection_no,payload
+                    FROM metron.metron.workout_classification
+            """).fetchall()
+
+    report = tmp_path / "review.csv"
+    monkeypatch.setattr(
+        sys, "argv", ["metron", "classify", "backfill", "--dry-run", "--report", str(report)]
+    )
+    assert cli.main() == 0
+    assert "examined=1" in capsys.readouterr().out
+    assert len(report.read_text().splitlines()) == 2
+    assert not statements()
+    latest = tmp_path / "latest.fit"
+    latest.write_bytes(recording(12, start_time=1000001000))
+    assert run("files", latest) == 2
+    with closing(Database.start()) as owner:
+        pending = next(row[0] for row in imports.items(owner) if row[3] == "identity_review")
+    assert run("resolve", pending, "--new-recording") == 0
+    (saved,) = statements()
+    assert saved[1] == 1 and '"status":"unclassified"' in saved[2]
+    assert run("files", latest) == 0
+    assert statements() == [saved]

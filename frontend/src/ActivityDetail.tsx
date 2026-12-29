@@ -15,6 +15,7 @@ import { SessionPanel } from "@/Sessions";
 import { SignalChart } from "@/SignalChart";
 import { ActivityTrainingLoad } from "@/TrainingLoad";
 import { useRequest } from "@/useRequest";
+import { WorkoutStructure } from "@/WorkoutStructure";
 
 function Failure({ error }: { error: unknown }) {
 	const changed =
@@ -411,6 +412,10 @@ function RecordingDetail({
 				id={r.id}
 				scope="recording"
 				revision={annotationChanged}
+			/>
+			<WorkoutStructure
+				analysis={display.workout_analysis}
+				pending={display.classification_pending}
 			/>
 			<RecordingIntensity activity={r.id} selection={r.selection} />
 			<Plot recording={r} />
