@@ -128,7 +128,8 @@ function LoadMeasures({ report }: { report: TrainingLoad }) {
 					HR {report.profiles.length === 1 ? "profile" : "profiles"}{" "}
 					{report.profiles
 						.map(
-							(p) => `v${p.revision} (${p.resting_bpm}–${p.maximum_bpm} bpm)`,
+							(p) =>
+								`v${p.revision} (${p.resting_bpm}–${p.maximum_bpm} bpm)${p.garmin_reference ? " · Garmin fixed reference across history" : ""}`,
 						)
 						.join(", ")}
 					.
@@ -380,8 +381,12 @@ function ProfileEditor({
 	const [maximum, setMaximum] = useState(latest?.maximum_bpm.toString() ?? "");
 	const [coefficients, setCoefficients] = useState(latest?.coefficients ?? "");
 	const [day, setDay] = useState(() => localDate(new Date()));
-	const [restSource, setRestSource] = useState(latest?.resting_source ?? "");
-	const [maxSource, setMaxSource] = useState(latest?.maximum_source ?? "");
+	const [restSource, setRestSource] = useState(
+		latest?.garmin_reference ? "" : (latest?.resting_source ?? ""),
+	);
+	const [maxSource, setMaxSource] = useState(
+		latest?.garmin_reference ? "" : (latest?.maximum_source ?? ""),
+	);
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
 
@@ -529,7 +534,7 @@ function ProfileEditor({
 	);
 }
 
-function PeakEvidence({ asOf }: { asOf: string }) {
+function PeakEvidence({ asOf, maximum }: { asOf: string; maximum?: number }) {
 	const result = useRequest(
 		useCallback((signal) => getLoadPeaks(asOf, signal), [asOf]),
 	);
@@ -559,6 +564,9 @@ function PeakEvidence({ asOf }: { asOf: string }) {
 										{e.day}
 									</a>{" "}
 									· {e.mean_bpm.toFixed(1)} bpm
+									{maximum !== undefined &&
+										e.mean_bpm > maximum &&
+										" · Above latest profile maximum"}
 								</li>
 							))}
 						</ul>
@@ -604,8 +612,9 @@ function LoadSettings({
 			className="mt-3 space-y-3"
 		>
 			<p className={styles.muted}>
-				Enter resting HR, maximum HR and the Banister coefficient profile. For
-				older recordings, choose a date when those inputs apply.
+				{result.phase === "ready" && result.data.at(-1)?.garmin_reference
+					? "Garmin supplies a fixed reference for historical TRIMP. Saving a manual profile takes precedence from its effective date and pauses automatic HR updates."
+					: "Enter resting HR, maximum HR and the Banister coefficient profile. For older recordings, choose a date when those inputs apply."}
 			</p>
 			{result.phase === "ready" && (
 				<ProfileEditor
@@ -629,7 +638,16 @@ function LoadSettings({
 			>
 				{showPeaks ? "Hide peak evidence" : "Find sustained HR peaks"}
 			</button>
-			{showPeaks && <PeakEvidence asOf={asOf} />}
+			{showPeaks && (
+				<PeakEvidence
+					asOf={asOf}
+					maximum={
+						result.phase === "ready"
+							? result.data.at(-1)?.maximum_bpm
+							: undefined
+					}
+				/>
+			)}
 		</section>
 	);
 }

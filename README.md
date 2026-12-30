@@ -416,8 +416,16 @@ to all member timer time once. The original recording ratings stay
 visible. Open **TRIMP settings** to review sustained peaks and save
 known resting and maximum HR with a dated coefficient profile.
 Existing activity and RPE totals are available while that profile is
-unconfigured. Startup can back up and migrate the store to v14 with
-`uv run --locked metron start --offline`.
+unconfigured.
+
+For a store with verified Garmin history and no saved profile, opt in once
+with `METRON_TRIMP_COEFFICIENTS=banister_men ./start.sh` or use
+`banister_women` for the other coefficient set. After the first successful
+profile sync, use `./start.sh`. Each successful routine activity sync checks
+the account and reads configured running HR settings with default-sport
+fallback. Training applies the latest Garmin pair as a fixed reference across
+the archive. A saved manual revision pauses automatic HR updates and takes
+precedence from its effective date. Offline startup retains the saved profile.
 
 ### Upgrade the local store to schema v12
 

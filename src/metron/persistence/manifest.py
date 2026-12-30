@@ -84,13 +84,13 @@ def _finish(db: Connection, run_id: UUID, error: str | None = None) -> None:
         raise ManifestError("run_conflict")
 
 
-def _register(db: Connection, request: Export, receipt: Receipt) -> Registration:
+def register_object(db: Connection, receipt: Receipt, file_format: str) -> UUID:
     row = db.execute(
         """SELECT object_id,relative_path,byte_count,format FROM metron.metron.raw_object
         WHERE provider='garmin' AND sha256=?""",
         [receipt.sha256],
     ).fetchone()
-    fields = (receipt.relative_path.as_posix(), receipt.byte_count, request.format)
+    fields = (receipt.relative_path.as_posix(), receipt.byte_count, file_format)
     if row:
         if row[1:] != fields:
             raise ManifestError("object_conflict")
@@ -102,6 +102,11 @@ def _register(db: Connection, request: Export, receipt: Receipt) -> Registration
             VALUES (?,'garmin',?,?,?,?,current_timestamp)""",
             [object_id, receipt.sha256, *fields],
         )
+    return object_id
+
+
+def _register(db: Connection, request: Export, receipt: Receipt) -> Registration:
+    object_id = register_object(db, receipt, request.format)
     # DuckDB can reject an UPDATE once the child FK exists. Both changes commit together.
     _finish(db, request.run_id)
     result = Registration(request.run_id, uuid4(), object_id, receipt)

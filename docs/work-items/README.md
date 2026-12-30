@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 2 · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 complete](M-014.md#acceptance) · [M-015 complete](M-015.md#acceptance) · [M-016 design review](M-016.md)**
+**Phase 2 · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 complete](M-014.md#acceptance) · [M-015 complete](M-015.md#acceptance) · [M-016 implementation review](M-016.md#implementation-record)**
 
 Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accepted with 548 recordings. M-004.4 and M-004.5 accepted with 549 selections. The independent inventory comparison remains unchecked.
 
@@ -11,15 +11,15 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Stage | Work |
 |---|---|
 | Backlog | Later work is in the roadmap below. |
-| Design review | [M-016 Optional composite load](M-016.md) |
+| Design review | — |
 | Ready | — |
 | In progress | — |
-| Implementation review | [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
+| Implementation review | [M-016 Garmin HR sync and composite experiment](M-016.md#implementation-record), [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
 | Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance), [M-015](M-015.md#acceptance) |
 
 ### Open decisions and blockers
 
-- **Q-06 follow-up** — [Sample verification](M-002.3.md#pre-m-003-verification--source-agreement) supports session cadence. FIT effort encoding is verified. [M-011](M-011.md) implemented duration and grouped load accounting. Live TRIMP requires a dated personal HR profile. [M-012](M-012.md) covers monotony, strain and rolling coverage.
+- **Q-06 follow-up** — [Sample verification](M-002.3.md#pre-m-003-verification--source-agreement) supports session cadence. FIT effort encoding is verified. [M-011](M-011.md) implemented duration and grouped load accounting. [M-016](M-016.md#implementation-record) supplies a fixed Garmin HR reference for TRIMP. [M-012](M-012.md) covers monotony, strain and rolling coverage.
 - **M-004.3b** — Repeat the recovery drill when production corrections and plans exist.
 - **Garmin coverage follow-up** — Q-01 and Q-05 remain open for independent inventory evidence, multisport, late uploads, edits and deletions.
 
@@ -68,7 +68,7 @@ Use the board for current work and the register for individual outcomes.
 | [M-013](M-013.md#implementation-record) | Workout structure and purpose suggestions on import. Approved historical suggestions published and verified in Activities | Complete |
 | [M-014](M-014.md#implementation-record) | Compare similar workouts and surface progression and consistency | Complete |
 | [M-015](M-015.md#acceptance) | Identify and compare long runs and late-run execution | Complete |
-| [M-016](M-016.md) | Evaluate an optional weekly composite alongside separate load measures | Design review |
+| [M-016](M-016.md#implementation-record) | Garmin HR sync, TRIMP backfill and composite experiment | Implementation review |
 | [M-035](M-035.md) | Athlete-guided cross-screen UI polish after feature work | Backlog |
 
 ## Data loads

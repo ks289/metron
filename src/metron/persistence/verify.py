@@ -76,8 +76,17 @@ def audit(root: Path, db: schema.Connection) -> Counter[str]:
         else:
             _walk(folder, 0, expected, issues)
     issues["missing"] = len(expected)
-    issues["orphan_object"] = db.execute("""SELECT count(*) FROM metron.metron.raw_object
-        ANTI JOIN metron.metron.source_artifact USING(object_id)""").fetchall()[0][0]
+    orphan_query = """SELECT count(*) FROM metron.metron.raw_object
+        ANTI JOIN metron.metron.source_artifact USING(object_id)"""
+    if db.execute("SELECT 1 FROM metron.metron.schema_migration WHERE version=17").fetchone():
+        orphan_query += " ANTI JOIN metron.metron.garmin_hr_observation USING(object_id)"
+        issues["invalid_hr_observation"] = db.execute("""
+            SELECT count(*) FROM metron.metron.garmin_hr_observation
+            JOIN metron.metron.api_attempt USING(run_id)
+            JOIN metron.metron.raw_object USING(object_id)
+            WHERE kind <> 'hr_zones' OR result <> 'archived' OR format <> 'json'
+        """).fetchall()[0][0]
+    issues["orphan_object"] = db.execute(orphan_query).fetchall()[0][0]
     issues["invalid_run"] = db.execute("""SELECT count(*) FROM (
         SELECT r.run_id,r.status FROM metron.metron.ingestion_run r
         LEFT JOIN metron.metron.source_artifact a USING(run_id)

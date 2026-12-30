@@ -6,7 +6,7 @@ from datetime import date
 
 from metron.classify_cli import refresh
 from metron.ingestion.garmin.personal import PilotError, key
-from metron.persistence import history, sync
+from metron.persistence import garmin_hr, history, sync
 from metron.persistence.database import Database
 
 
@@ -61,7 +61,18 @@ def run_and_report(owner, op):
             raise
     refresh(owner)
     with owner.read() as db:
-        return sync.status(db, op)
+        result = sync.status(db, op)
+        mode = db.execute(
+            "SELECT mode FROM metron.metron.sync_run WHERE sync_id=?", [op]
+        ).fetchone()
+    if not result and mode == ("routine",):
+        try:
+            message = garmin_hr.refresh(owner, os.environ.get("METRON_TRIMP_COEFFICIENTS"))
+            if message:
+                print(message, flush=True)
+        except PilotError as error:
+            print(f"Garmin HR sync skipped ({error}). Retaining local profiles.", flush=True)
+    return result
 
 
 def run_latest() -> int:

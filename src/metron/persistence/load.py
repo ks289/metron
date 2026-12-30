@@ -4,7 +4,7 @@ from metron.domain.load import Profile, ProfileFields
 from metron.persistence.schema import Connection
 
 TABLE = "metron.metron.load_hr_profile"
-FIELDS = tuple(Profile.model_fields)
+FIELDS = (*ProfileFields.model_fields, "revision", "saved_at")
 
 
 class Conflict(Exception):
@@ -12,8 +12,12 @@ class Conflict(Exception):
 
 
 def history(db: Connection) -> list[Profile]:
-    rows = db.execute(f"SELECT {','.join(FIELDS)} FROM {TABLE} ORDER BY revision").fetchall()
-    return [Profile(**dict(zip(FIELDS, row, strict=True))) for row in rows]
+    rows = db.execute(f"""
+        SELECT {",".join(FIELDS)}, EXISTS (
+            SELECT 1 FROM metron.metron.garmin_hr_observation g WHERE g.revision=p.revision
+        ) FROM {TABLE} p ORDER BY revision
+    """).fetchall()
+    return [Profile(**dict(zip((*FIELDS, "garmin_reference"), row, strict=True))) for row in rows]
 
 
 def save(db: Connection, fields: ProfileFields, expected: int) -> Profile:

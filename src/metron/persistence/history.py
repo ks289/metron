@@ -63,6 +63,8 @@ def operations(db: Connection):
        WHEN EXISTS (SELECT 1 FROM metron.metron.backfill_attempt a
            JOIN metron.metron.backfill_attempt newer USING(window_id)
            WHERE a.batch_id=id AND a.generation<newer.generation) THEN 'superseded'
+       WHEN EXISTS(SELECT 1 FROM metron.metron.api_attempt t
+          WHERE t.batch_id=id AND t.kind='hr_zones' AND t.result='archived') THEN 'complete'
        WHEN total=done THEN 'complete' WHEN total>0 THEN 'incomplete'
        WHEN EXISTS(SELECT 1 FROM metron.metron.api_attempt t
           WHERE t.batch_id=id AND t.result='empty_window') THEN 'empty'

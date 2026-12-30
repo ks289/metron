@@ -82,3 +82,34 @@ def test_grouped_rpe_preserves_missing_and_uses_timer_minutes(
     )
     assert result.value == amount and result.reason == reason
     assert result.basis == "treadmill_group"
+
+
+def test_fixed_reference_and_dated_manual_precedence():
+    old = PROFILE.model_copy(update={"garmin_reference": True})
+    current = old.model_copy(update={"revision": 2, "maximum_bpm": 195})
+    manual = PROFILE.model_copy(update={"revision": 3})
+    versions = [old, current, manual]
+    assert load.effective(versions, None) is None
+    assert load.effective(versions, START.date() - timedelta(days=1)) == current
+    assert load.effective(versions, START.date()) == manual
+
+
+@pytest.mark.parametrize(
+    ("data", "reason"),
+    [
+        (b"[]", "missing_hr_settings"),
+        (b'[{"sport":"RUNNING","restingHeartRateUsed":true}]', "invalid_hr_settings"),
+        (
+            b'[{"sport":"DEFAULT"},{"sport":"DEFAULT","maxHeartRateUsed":200}]',
+            "conflicting_hr_settings",
+        ),
+        (b"[null]", "invalid_hr_settings"),
+    ],
+    ids=["absent", "boolean", "conflicting", "invalid-entry"],
+)
+def test_unusable_garmin_settings(data, reason):
+    from metron.ingestion.garmin.hr_profile import configured_pair
+    from metron.ingestion.garmin.personal import PilotError
+
+    with pytest.raises(PilotError, match=reason):
+        configured_pair(data)

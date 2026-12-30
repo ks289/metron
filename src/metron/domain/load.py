@@ -38,11 +38,18 @@ class ProfileFields(BaseModel):
 class Profile(ProfileFields):
     revision: int
     saved_at: datetime
+    garmin_reference: bool = False
 
 
 def effective(profiles: Sequence[Profile], day: date | None) -> Profile | None:
-    eligible = (p for p in profiles if day is not None and p.effective_day <= day)
-    return max(eligible, key=lambda p: (p.effective_day, p.revision), default=None)
+    if day is None:
+        return None
+    # A fixed reference also covers earlier imports. Dated manual edits take precedence.
+    manual = (p for p in profiles if not p.garmin_reference and p.effective_day <= day)
+    override = max(manual, key=lambda p: (p.effective_day, p.revision), default=None)
+    if override:
+        return override
+    return max((p for p in profiles if p.garmin_reference), key=lambda p: p.revision, default=None)
 
 
 class Trimp(BaseModel):

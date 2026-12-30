@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import UUID, uuid4
 
-from metron.ingestion.garmin import personal
+from metron.ingestion.garmin import hr_profile, personal
 from metron.ingestion.garmin.personal import PilotError, Window
 from metron.persistence import activities, history
 from metron.persistence.database import Database
@@ -175,6 +175,19 @@ class Resources:
         if self.budget:
             self.budget.token = self.token
         self._finish(run, "issued")
+
+    def fetch_hr_settings(self) -> tuple[UUID, bytes]:
+        # Never renew the token here. A new bearer requires another owner check.
+        if self.offline or not self.token:
+            raise PilotError("unverified_hr_account")
+        run, response = self._send("hr_zones", "v2", hr_profile.PATH)
+        if response.status != 200:
+            self._finish(run, f"http_{response.status}", response.delay)
+            raise PilotError("hr_settings_unavailable")
+        return run, response.data
+
+    def reject_hr_settings(self, run: UUID, reason: str) -> None:
+        self._finish(run, reason)
 
     def fetch(
         self, kind: Literal["search", "original", "workouts", "detail"], locator: str

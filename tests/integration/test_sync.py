@@ -285,3 +285,54 @@ def test_startup_sync_refreshes_without_replacing_unfinished_runs(
         if operation:
             assert operation in {row[0] for row in rows}
         assert sync.counts(db, rows[0][0])["new_recording"] == 1
+
+
+def test_garmin_profile_is_owner_bound_replayable_and_respects_manual_edits(ready, monkeypatch):
+    from metron.ingestion.garmin import hr_profile
+    from metron.persistence import garmin_hr, load, verify
+
+    owner, _ = ready
+    assert sync.execute(owner, start(owner)) == 0
+    original = personal.request
+    settings = [{"sport": "DEFAULT", "restingHeartRateUsed": 50, "maxHeartRateUsed": 180}]
+    status = 200
+    wrong_owner = False
+
+    def transport(path, token, deadline):
+        if path == hr_profile.PATH:
+            assert token and not wrong_owner
+            return Response(status, json.dumps(settings).encode())
+        if wrong_owner and path.startswith(personal.SEARCH):
+            return Response(200, b'[{"ownerId":2}]')
+        return original(path, token, deadline)
+
+    monkeypatch.setattr(personal, "request", transport)
+    assert garmin_hr.refresh(owner, None) is None
+    assert "v1" in str(garmin_hr.refresh(owner, "banister_men"))
+    assert "v1" in str(garmin_hr.refresh(owner, None))
+    settings.append({"sport": "RUNNING", "maxHeartRateUsed": 190})
+    assert "v2" in str(garmin_hr.refresh(owner, None))
+    settings[1]["maxHeartRateUsed"] = 40
+    with pytest.raises(PilotError, match="invalid_hr_range"):
+        garmin_hr.refresh(owner, None)
+    status = 503
+    with pytest.raises(PilotError, match="hr_settings_unavailable"):
+        garmin_hr.refresh(owner, None)
+    wrong_owner = True
+    with pytest.raises(PilotError, match="owner_conflict"):
+        garmin_hr.refresh(owner, None)
+    with owner.write() as db:
+        first, second = load.history(db)
+        assert first.maximum_bpm == 180 and second.maximum_bpm == 190
+        assert second.resting_bpm == 50 and second.coefficients == "banister_men"
+        assert second.effective_day == FIRST + DAY
+        assert db.execute(
+            "SELECT count(*),count(distinct object_id) FROM metron.metron.garmin_hr_observation"
+        ).fetchone() == (3, 2)
+        assert second.garmin_reference
+        fields = second.model_dump(include=set(load.ProfileFields.model_fields))
+        fields["maximum_bpm"] = 192
+        load.save(db, load.ProfileFields(**fields), 2)
+    assert "Manual" in str(garmin_hr.refresh(owner, None))
+    owner.close()
+    assert not verify.verify()

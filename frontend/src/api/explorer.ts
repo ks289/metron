@@ -965,6 +965,7 @@ const loadTotal = shape({
 	complete: bool,
 });
 const loadProfile = shape({
+	garmin_reference: bool,
 	revision: integer,
 	effective_day: string,
 	resting_bpm: integer,
@@ -1033,7 +1034,10 @@ export type TrainingLoad =
 	typeof trainingLoad extends Schema<infer T> ? T : never;
 export type LoadProfile =
 	typeof loadProfile extends Schema<infer T> ? T : never;
-export type LoadProfileFields = Omit<LoadProfile, "revision" | "saved_at">;
+export type LoadProfileFields = Omit<
+	LoadProfile,
+	"revision" | "saved_at" | "garmin_reference"
+>;
 
 export const getTrainingLoad = (
 	method: PeriodMethod,

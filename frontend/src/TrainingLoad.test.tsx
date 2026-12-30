@@ -163,3 +163,34 @@ test("explains missing TRIMP inputs and lets the athlete choose the historical e
 		}).disabled,
 	).toBe(true);
 });
+
+test("labels fixed Garmin reanalysis and explains the manual override", async () => {
+	const profile = {
+		revision: 1,
+		garmin_reference: true,
+		effective_day: "2025-01-01",
+		resting_bpm: 50,
+		maximum_bpm: 190,
+		coefficients: "banister_men",
+		resting_source: "Garmin DEFAULT",
+		maximum_source: "Garmin RUNNING",
+		saved_at: "2026-11-30T09:00:00Z",
+	};
+	vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+		Response.json(
+			String(url).endsWith("/profiles")
+				? [profile]
+				: { ...report, profiles: [profile] },
+		),
+	);
+	render(
+		<PeriodTrainingLoad
+			method="week"
+			asOf="2026-11-30"
+			timezone="Europe/London"
+		/>,
+	);
+	await screen.findByText(/Garmin fixed reference across history/);
+	fireEvent.click(screen.getByRole("button", { name: "TRIMP settings" }));
+	await screen.findByText(/pauses automatic HR updates/);
+});
