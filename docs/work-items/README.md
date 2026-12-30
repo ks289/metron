@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 2 · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 complete](M-014.md#acceptance) · [M-015 in design review](M-015.md)**
+**Phase 2 · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 complete](M-014.md#acceptance) · [M-015 complete](M-015.md#acceptance) · [M-016 design review](M-016.md)**
 
 Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accepted with 548 recordings. M-004.4 and M-004.5 accepted with 549 selections. The independent inventory comparison remains unchecked.
 
@@ -11,11 +11,11 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Stage | Work |
 |---|---|
 | Backlog | Later work is in the roadmap below. |
-| Design review | [M-015 Long runs and late-run execution](M-015.md) |
+| Design review | [M-016 Optional composite load](M-016.md) |
 | Ready | — |
 | In progress | — |
 | Implementation review | [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance) |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance), [M-015](M-015.md#acceptance) |
 
 ### Open decisions and blockers
 
@@ -67,7 +67,8 @@ Use the board for current work and the register for individual outcomes.
 | [M-012](M-012.md#acceptance) | Training charts, rolling load and descriptive comparisons | Complete |
 | [M-013](M-013.md#implementation-record) | Workout structure and purpose suggestions on import. Approved historical suggestions published and verified in Activities | Complete |
 | [M-014](M-014.md#implementation-record) | Compare similar workouts and surface progression and consistency | Complete |
-| [M-015](M-015.md) | Identify and compare long runs and late-run execution | Design review |
+| [M-015](M-015.md#acceptance) | Identify and compare long runs and late-run execution | Complete |
+| [M-016](M-016.md) | Evaluate an optional weekly composite alongside separate load measures | Design review |
 | [M-035](M-035.md) | Athlete-guided cross-screen UI polish after feature work | Backlog |
 
 ## Data loads
@@ -136,13 +137,13 @@ full exit criteria. The checkboxes below track acceptance. Apply
 | [M-013](M-013.md) | Suggest grouping, workout structure and purpose with athlete corrections | M-009, M-010 | TRN-07–09 |
 | [M-014](M-014.md) | Compare similar sessions, progression, hard-day spacing, interruptions and cutbacks | M-012, M-013 | TRN-08, TRN-10 |
 | [M-015](M-015.md) | Identify and compare long runs by composition, drift, late execution and preceding load | M-011, M-013, M-014 | TRN-11–12 |
-| M-016 | Optional composite load, only if validated and explainable alongside components | M-011, M-012, Q-07 | TRN-05 |
+| [M-016](M-016.md) | Optional composite load, only if validated and explainable alongside components | M-011, M-012, Q-07 | TRN-05 |
 
 **Training charts.** M-011 adds the achieved weekly and monthly load doughnuts. M-012 is the planned point for historical trend charts on the Training screen. Start with a weekly/monthly distance bar chart using the M-007 results, showing a distinct partial-period bar and gaps for unavailable values. Extend the visual language to trends as the load methods arrive. Carry forward the M-009 pace and heart-rate distribution bars and their coverage treatment when designing intensity trends. Keep the table and period drill-down.
 
 **[M-013 design](M-013.md).** Revisit [unspecified run purposes](M-006.md#follow-up--unspecified-purposes-and-the-four-pillars) when designing how a run's intended purpose relates to the four training pillars. Compare suggestions with athlete-confirmed intent and preserve existing overrides.
 
-- [ ] Reconcile zones over valid time and grouped totals without double-counting. Validate calculations and avoid risk labels. M-016 is optional.
+- [x] Required exit evidence covers [dated zones and reconciled distributions](M-009.md#implementation-record), [grouped totals](M-010.md#implementation-record), [load calculations](M-011.md#implementation-record) and [descriptive comparisons](M-012.md#implementation-record). M-016 is optional and does not gate M-017.
 
 ### Phase 3 — Performance modelling
 

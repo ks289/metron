@@ -1311,3 +1311,145 @@ export const saveInsightReview = (
 		},
 		"/training",
 	);
+
+const longRunItem = shape({
+	id: string,
+	day: string,
+	title: string,
+	purpose: optional(string),
+	environment: string,
+	race: bool,
+	main_distance_m: optional(finite),
+	main_timer_s: optional(finite),
+	whole_distance_m: optional(finite),
+	whole_timer_s: optional(finite),
+	reasons: array(string),
+	review: optional(insightReview),
+	tags: array(string),
+	pace_covered_s: finite,
+	hr_covered_s: finite,
+	rpe_load: optional(finite),
+	rpe_complete: bool,
+	trimp: optional(finite),
+	trimp_complete: bool,
+	quality_s: optional(finite),
+	quality_m: optional(finite),
+	marathon_s: optional(finite),
+	late_marathon_s: optional(finite),
+});
+const driftWindow = optional(
+	shape({
+		first: finite,
+		end: finite,
+		paired_s: finite,
+		pace_s_km: optional(finite),
+		hr: optional(finite),
+		moving_pace_s_km: optional(finite),
+	}),
+);
+const longRunDetail = shape({
+	item: longRunItem,
+	blocks: array(
+		shape({
+			recording_id: string,
+			first: finite,
+			end: finite,
+			kind: string,
+			pace_s_km: optional(finite),
+		}),
+	),
+	drift: shape({
+		early: driftWindow,
+		late: driftWindow,
+		percent: optional(finite),
+		pace_fade_s_km: optional(finite),
+		pace_change_at_similar_hr: optional(finite),
+		hr_change_at_similar_pace: optional(finite),
+		reason: optional(string),
+		qualification: optional(string),
+	}),
+	drift_recording: optional(string),
+	late: driftWindow,
+	late_recording: optional(string),
+	pace_revision: optional(integer),
+	hr_revision: optional(integer),
+	marathon_revision: optional(integer),
+	marathon_band: optional(array(finite)),
+});
+const longRunMatch = shape({
+	workout: longRunItem,
+	differences: array(string),
+	drift_pct: optional(finite),
+});
+const longRunLoadWindow = shape({
+	distance: trendPoint,
+	rpe: trendPoint,
+	trimp: trendPoint,
+});
+const longRunReport = shape({
+	version: string,
+	run: longRunDetail,
+	close: array(longRunMatch),
+	qualified: array(longRunMatch),
+	preceding_7: longRunLoadWindow,
+	preceding_28: longRunLoadWindow,
+	week: longRunLoadWindow,
+	session_rpe_load: optional(finite),
+	session_rpe_complete: bool,
+	session_trimp: optional(finite),
+	session_trimp_complete: bool,
+	week_distance_share: optional(finite),
+});
+const longRunPage = shape({
+	version: string,
+	as_of: string,
+	items: array(longRunItem),
+	tags: array(string),
+	total: integer,
+});
+export type LongRunItem =
+	typeof longRunItem extends Schema<infer T> ? T : never;
+export type LongRunReport = Awaited<ReturnType<typeof getLongRun>>;
+export const getLongRuns = (
+	filters: {
+		as_of: string;
+		timezone: string;
+		include_races: string;
+		tag: string;
+		offset: string;
+	},
+	signal: AbortSignal,
+) =>
+	read(
+		`/long-runs?${new URLSearchParams(filters)}`,
+		longRunPage,
+		signal,
+		undefined,
+		"/training",
+		60000,
+	);
+export const getLongRun = (id: string, timezone: string, signal: AbortSignal) =>
+	read(
+		`/${encodeURIComponent(id)}/long-run?${new URLSearchParams({ timezone })}`,
+		longRunReport,
+		signal,
+		undefined,
+		"/activities",
+		60000,
+	);
+export const saveLongRun = (
+	id: string,
+	include: boolean | null,
+	note: string | null,
+	revision: number,
+) =>
+	read(
+		`/${encodeURIComponent(id)}/long-run`,
+		insightReview,
+		new AbortController().signal,
+		{
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ include, note, expected_revision: revision }),
+		},
+	);

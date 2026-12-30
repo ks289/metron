@@ -11,6 +11,7 @@ import {
 } from "@/api/explorer";
 import { distance, duration, measurement, missing } from "@/format";
 import { RecordingIntensity } from "@/Intensity";
+import { LongRunEvidence } from "@/LongRuns";
 import { SessionPanel } from "@/Sessions";
 import { SignalChart } from "@/SignalChart";
 import { SimilarWorkouts } from "@/SimilarWorkouts";
@@ -419,6 +420,7 @@ function RecordingDetail({
 				pending={display.classification_pending}
 			/>
 			<SimilarWorkouts id={r.id} />
+			<LongRunEvidence id={r.id} />
 			<RecordingIntensity activity={r.id} selection={r.selection} />
 			<Plot recording={r} />
 			<Laps recording={r} />

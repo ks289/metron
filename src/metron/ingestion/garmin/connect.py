@@ -22,6 +22,28 @@ def decode(data: bytes, expected: type):
     return value
 
 
+def route_environment(row: dict) -> str | None:
+    """Project an environment label from listing evidence without retaining coordinates."""
+    activity_type = row.get("activityType")
+    key = activity_type.get("typeKey") if isinstance(activity_type, dict) else None
+    if key == "treadmill_running":
+        return "treadmill"
+    if key == "trail_running":
+        return "trail"
+    latitude, longitude = row.get("startLatitude"), row.get("startLongitude")
+    if (
+        isinstance(latitude, (int, float))
+        and not isinstance(latitude, bool)
+        and isinstance(longitude, (int, float))
+        and not isinstance(longitude, bool)
+        and -90 <= latitude <= 90
+        and -180 <= longitude <= 180
+        and (latitude, longitude) != (0, 0)
+    ):
+        return "outdoor"
+    return None
+
+
 def identifier(value) -> str:
     if type(value) is not int or not 0 < value < 2**63:
         raise PilotError("invalid_id")

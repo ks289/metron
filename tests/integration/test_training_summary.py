@@ -114,3 +114,32 @@ def test_consistency_reconciles_coverage_and_persists_context(ready):
         assert next(row for row in verified["flags"] if row["review_key"] == flag["review_key"])[
             "review"
         ] == {"choice": "cutback", "note": "Reviewed", "revision": 2}
+
+
+def test_long_run_membership_refreshes_archive_and_preserves_activity(ready):
+    owner, _ = ready
+    owner.close()
+    params = {"as_of": str(END + DAY), "timezone": "Europe/London"}
+    archive = "/api/v1/training/long-runs"
+    with TestClient(create_app(), base_url="http://127.0.0.1") as api:
+        uri = "/api/v1/activities"
+        item = api.get(uri).json()["items"][0]
+        activity = f"{uri}/{item['id']}"
+        original = api.get(activity).json()
+        review = f"{activity}/long-run"
+        assert api.get(archive, params=params).json()["total"] == 0
+        assert api.get(review, params={"timezone": "Unknown/Zone"}).status_code == 422
+        body = {"include": True, "expected_revision": 0, "note": "Verified separately"}
+        saved = api.put(review, json=body)
+        assert saved.status_code == 200
+        assert saved.json() == api.put(review, json=body).json()
+        assert api.put(review, json={**body, "include": False}).status_code == 409
+        selected = api.get(archive, params=params).json()["items"]
+        assert [row["id"] for row in selected] == [item["id"]]
+        assert selected[0]["reasons"] == ["athlete_included"]
+        detail = api.get(review, params=params).json()
+        assert detail["run"]["item"]["review"] == saved.json()
+        assert detail["run"]["drift"]["percent"] is None
+        assert api.put(review, json={"include": None, "expected_revision": 1}).status_code == 200
+        assert api.get(archive, params=params).json()["total"] == 0
+        assert api.get(activity).json() == original

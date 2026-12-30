@@ -7,6 +7,7 @@ import {
 	type PeriodSummary,
 } from "@/api/explorer";
 import { distance, duration, localDate, measurement } from "@/format";
+import { LongRuns } from "@/LongRuns";
 import { CurrentZoneReport, ProvisionalZones } from "@/ProvisionalZones";
 import { TrainingInsights } from "@/TrainingInsights";
 import { PeriodTrainingLoad } from "@/TrainingLoad";
@@ -188,6 +189,7 @@ export function TrainingSummary() {
 				openPeriod={openPeriodSummary}
 			/>
 			<TrainingInsights asOf={asOf} timezone={timezone} />
+			<LongRuns key={asOf} asOf={asOf} timezone={timezone} />
 			<PeriodTrainingLoad method={method} asOf={asOf} timezone={timezone} />
 			{basis === "period" ? (
 				<ProvisionalZones method={method} asOf={asOf} timezone={timezone} />

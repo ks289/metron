@@ -43,6 +43,7 @@ class Recording:
     purpose: recording_purpose.Purpose
     base_purpose: recording_purpose.Purpose
     analysis: classification.Evidence | None = None
+    listing_environment: str | None = None
 
 
 def read_recordings(db: Connection, owner: Database, identifier: UUID | None = None):
@@ -98,10 +99,13 @@ def read_recordings(db: Connection, owner: Database, identifier: UUID | None = N
         summary = Summary.model_validate(data)
         evidence = json.loads(raw) if raw else {}
         day, date_source = None, "unknown"
+        listing_environment = None
         if page:
             if page not in pages:
                 pages[page] = connect.decode(owner.payload(activities.artifact(db, page)), list)
-            day = date.fromisoformat(pages[page][index]["startTimeLocal"][:10])
+            listing = pages[page][index]
+            day = date.fromisoformat(listing["startTimeLocal"][:10])
+            listing_environment = connect.route_environment(listing)
             date_source = "selected_listing"
             summary = connect.overlay(summary, raw)
         elif offset is not None:
@@ -137,6 +141,7 @@ def read_recordings(db: Connection, owner: Database, identifier: UUID | None = N
             purpose,
             base,
             analysis,
+            listing_environment,
         )
 
 
