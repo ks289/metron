@@ -13,6 +13,7 @@ import { distance, duration, measurement, missing } from "@/format";
 import { RecordingIntensity } from "@/Intensity";
 import { SessionPanel } from "@/Sessions";
 import { SignalChart } from "@/SignalChart";
+import { SimilarWorkouts } from "@/SimilarWorkouts";
 import { ActivityTrainingLoad } from "@/TrainingLoad";
 import { useRequest } from "@/useRequest";
 import { WorkoutStructure } from "@/WorkoutStructure";
@@ -417,6 +418,7 @@ function RecordingDetail({
 				analysis={display.workout_analysis}
 				pending={display.classification_pending}
 			/>
+			<SimilarWorkouts id={r.id} />
 			<RecordingIntensity activity={r.id} selection={r.selection} />
 			<Plot recording={r} />
 			<Laps recording={r} />

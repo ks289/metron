@@ -67,12 +67,12 @@ From the repository root on macOS or Linux, after the installs above, run
 ./start.sh
 ```
 
-Startup defaults to the existing store at `~/metron-data` and uses
-`~/garmin-personal-api-key` when the file is available. Exported paths
-take precedence. Startup checks for pending migrations and creates
-and verifies an offline backup before applying any. If
-`METRON_GARMIN_API_KEY_FILE` points to your private key file, startup then
-runs the incremental sync. It resumes an unfinished routine sync first.
+Startup defaults to the existing store at `~/metron-data` and the key
+file at `~/garmin-personal-api-key`. Exported paths take precedence. A
+normal launch requires a readable key file so it can sync Garmin. Startup
+checks for pending migrations and verifies an offline backup before
+applying any, then resumes any unfinished routine sync and checks for new
+activities.
 A Garmin error or outstanding sync work is reported and Metron opens
 with its local data. A storage error stops startup. Stop an existing
 Metron process before running this command.

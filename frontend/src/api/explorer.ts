@@ -1139,3 +1139,175 @@ export const getTrainingTrends = (
 		"/training",
 		60000,
 	);
+
+const insightReview = shape({
+	choice: string,
+	note: optional(string),
+	revision: integer,
+});
+const prescription = shape({
+	shape: string,
+	environment: string,
+	pace_basis: string,
+	work: array(finite),
+	work_unit: string,
+	recovery: array(finite),
+	recovery_type: string,
+});
+const comparedWorkout = shape({
+	id: string,
+	day: optional(string),
+	title: string,
+	prescription,
+	execution: shape({
+		work_s: optional(finite),
+		work_m: optional(finite),
+		pace_s_km: optional(finite),
+		hr: optional(finite),
+		hr_s: finite,
+		rpe: optional(finite),
+		rep_spread_s_km: optional(finite),
+	}),
+});
+const workoutMatch = shape({
+	workout: comparedWorkout,
+	differences: array(string),
+	review_key: string,
+	review: optional(insightReview),
+	pace_delta: optional(finite),
+	matched_reps: optional(integer),
+});
+const insightShift = optional(
+	shape({
+		earlier: finite,
+		later: finite,
+		minimum: finite,
+		maximum: finite,
+		count: integer,
+	}),
+);
+const workoutInsights = shape({
+	version: string,
+	anchor: optional(comparedWorkout),
+	close: array(workoutMatch),
+	qualified: array(workoutMatch),
+	excluded: array(workoutMatch),
+	pace_trend: insightShift,
+	work_trend: insightShift,
+	rpe_trend: insightShift,
+});
+const exposureWindow = optional(
+	shape({
+		revision: integer,
+		above_lt2_s: optional(finite),
+		covered_s: finite,
+		active_s: optional(finite),
+	}),
+);
+const consistencyWindow = shape({
+	first: string,
+	last: string,
+	distance_m: finite,
+	timer_s: finite,
+	running_days: integer,
+	hard_sessions: integer,
+	pace: exposureWindow,
+	hr: exposureWindow,
+});
+const trainingFlag = shape({
+	kind: string,
+	first: string,
+	last: string,
+	review_key: string,
+	review: optional(insightReview),
+	distance_m: optional(finite),
+	typical_m: optional(finite),
+});
+const consistencyReport = shape({
+	version: string,
+	workout: optional(
+		shape({
+			anchor: comparedWorkout,
+			prior: workoutMatch,
+			pace_trend: insightShift,
+		}),
+	),
+	weeks: array(
+		shape({
+			first: string,
+			through: string,
+			days: integer,
+			checked_days: integer,
+			running_days: integer,
+			rest_days: integer,
+			unknown_days: integer,
+			distance_m: optional(finite),
+			timer_s: optional(finite),
+			complete: bool,
+		}),
+	),
+	comparison: optional(
+		shape({ recent: consistencyWindow, baseline: consistencyWindow }),
+	),
+	hard_sessions: array(
+		shape({
+			id: string,
+			day: string,
+			title: string,
+			evidence: string,
+			candidate: bool,
+			gap_hours: optional(finite),
+			previous: optional(string),
+		}),
+	),
+	flags: array(trainingFlag),
+});
+
+export type ComparedWorkout =
+	typeof comparedWorkout extends Schema<infer T> ? T : never;
+export type WorkoutMatch =
+	typeof workoutMatch extends Schema<infer T> ? T : never;
+export type TrainingFlag =
+	typeof trainingFlag extends Schema<infer T> ? T : never;
+export const getSimilarWorkouts = (
+	id: string,
+	weeks: string,
+	signal: AbortSignal,
+) =>
+	read(
+		`/${encodeURIComponent(id)}/similar-workouts?weeks=${weeks}`,
+		workoutInsights,
+		signal,
+		undefined,
+		"/activities",
+		60000,
+	);
+export const getTrainingConsistency = (
+	asOf: string,
+	timezone: string,
+	signal: AbortSignal,
+) =>
+	read(
+		`/consistency?${new URLSearchParams({ as_of: asOf, timezone })}`,
+		consistencyReport,
+		signal,
+		undefined,
+		"/training",
+		60000,
+	);
+export const saveInsightReview = (
+	key: string,
+	choice: string,
+	note: string | null,
+) =>
+	read(
+		`/insight-review/${encodeURIComponent(key)}`,
+		insightReview,
+		new AbortController().signal,
+		{
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ choice, note }),
+		},
+		"/training",
+	);

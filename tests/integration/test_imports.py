@@ -303,7 +303,7 @@ def test_classification_dry_run_and_new_import(tmp_path, monkeypatch, run, capsy
     previous = tmp_path / "previous.fit"
     previous.write_bytes(recording())
     with monkeypatch.context() as old_schema:
-        old_schema.setattr(schema, "scripts", lambda: original_plan[:-1])
+        old_schema.setattr(schema, "scripts", lambda: original_plan[:14])
         initialise()
         with closing(Database.start()) as owner:
             batch = imports.begin(owner, 1)

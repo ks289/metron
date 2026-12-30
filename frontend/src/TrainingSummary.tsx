@@ -8,6 +8,7 @@ import {
 } from "@/api/explorer";
 import { distance, duration, localDate, measurement } from "@/format";
 import { CurrentZoneReport, ProvisionalZones } from "@/ProvisionalZones";
+import { TrainingInsights } from "@/TrainingInsights";
 import { PeriodTrainingLoad } from "@/TrainingLoad";
 import * as styles from "@/TrainingSummary.styles";
 import { TrainingTrends } from "@/TrainingTrends";
@@ -186,6 +187,7 @@ export function TrainingSummary() {
 				timezone={timezone}
 				openPeriod={openPeriodSummary}
 			/>
+			<TrainingInsights asOf={asOf} timezone={timezone} />
 			<PeriodTrainingLoad method={method} asOf={asOf} timezone={timezone} />
 			{basis === "period" ? (
 				<ProvisionalZones method={method} asOf={asOf} timezone={timezone} />

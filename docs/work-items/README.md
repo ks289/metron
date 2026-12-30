@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 2 · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 in design review](M-014.md)**
+**Phase 2 · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 complete](M-014.md#acceptance) · [M-015 in design review](M-015.md)**
 
 Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accepted with 548 recordings. M-004.4 and M-004.5 accepted with 549 selections. The independent inventory comparison remains unchecked.
 
@@ -11,11 +11,11 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Stage | Work |
 |---|---|
 | Backlog | Later work is in the roadmap below. |
-| Design review | [M-014 Workout comparisons, progression and consistency](M-014.md) |
+| Design review | [M-015 Long runs and late-run execution](M-015.md) |
 | Ready | — |
 | In progress | — |
 | Implementation review | [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance) |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance) |
 
 ### Open decisions and blockers
 
@@ -66,7 +66,9 @@ Use the board for current work and the register for individual outcomes.
 | [M-011](M-011.md) | External load, HR-based TRIMP and RPE load with separate coverage | Complete |
 | [M-012](M-012.md#acceptance) | Training charts, rolling load and descriptive comparisons | Complete |
 | [M-013](M-013.md#implementation-record) | Workout structure and purpose suggestions on import. Approved historical suggestions published and verified in Activities | Complete |
-| [M-014](M-014.md) | Compare similar workouts and surface progression and consistency | Design review |
+| [M-014](M-014.md#implementation-record) | Compare similar workouts and surface progression and consistency | Complete |
+| [M-015](M-015.md) | Identify and compare long runs and late-run execution | Design review |
+| [M-035](M-035.md) | Athlete-guided cross-screen UI polish after feature work | Backlog |
 
 ## Data loads
 
@@ -133,7 +135,7 @@ full exit criteria. The checkboxes below track acceptance. Apply
 | [M-012](M-012.md) | Add Training summary charts. Show 7/28/90-day trends, monotony, strain and descriptive acute:chronic comparisons | M-007, M-011 | TRN-04, EVAL-03 |
 | [M-013](M-013.md) | Suggest grouping, workout structure and purpose with athlete corrections | M-009, M-010 | TRN-07–09 |
 | [M-014](M-014.md) | Compare similar sessions, progression, hard-day spacing, interruptions and cutbacks | M-012, M-013 | TRN-08, TRN-10 |
-| M-015 | Identify and compare long runs by composition, drift, late execution and preceding load | M-011, M-013 | TRN-11–12 |
+| [M-015](M-015.md) | Identify and compare long runs by composition, drift, late execution and preceding load | M-011, M-013, M-014 | TRN-11–12 |
 | M-016 | Optional composite load, only if validated and explainable alongside components | M-011, M-012, Q-07 | TRN-05 |
 
 **Training charts.** M-011 adds the achieved weekly and monthly load doughnuts. M-012 is the planned point for historical trend charts on the Training screen. Start with a weekly/monthly distance bar chart using the M-007 results, showing a distinct partial-period bar and gaps for unavailable values. Extend the visual language to trends as the load methods arrive. Carry forward the M-009 pace and heart-rate distribution bars and their coverage treatment when designing intensity trends. Keep the table and period drill-down.
@@ -188,6 +190,10 @@ full exit criteria. The checkboxes below track acceptance. Apply
 | M-034 | Review recommendation evidence and later block outcomes to inform subsequent proposals | M-029, M-032 | PLAN-07, EVAL-01 |
 
 - [ ] Reject invalid proposals, cite evidence, retain feedback and require explicit approval. Manual planning remains usable offline.
+
+### Final cross-screen review
+
+[M-035 App-wide UI polish](M-035.md) follows the feature roadmap. The athlete supplies screenshots and descriptions to drive review of the built screens.
 
 ## Review gates
 

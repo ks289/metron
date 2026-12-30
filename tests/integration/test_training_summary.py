@@ -92,3 +92,25 @@ def test_trend_history_reused_across_views_and_profile_revisions(ready, monkeypa
         assert response.status_code == 200
         assert api.get(url, params={**params, "metric": "trimp"}).status_code == 200
         assert len(builds) == 2
+
+
+def test_consistency_reconciles_coverage_and_persists_context(ready):
+    owner, _ = ready
+    owner.close()
+    with TestClient(create_app(), base_url="http://127.0.0.1") as api:
+        params = {"as_of": str(END + DAY), "timezone": "Europe/London"}
+        response = api.get("/api/v1/training/consistency", params=params)
+        assert response.status_code == 200
+        report = response.json()
+        assert sum(week["distance_m"] or 0 for week in report["weeks"]) == 567
+        assert report["comparison"] is None
+        assert any(week["unknown_days"] for week in report["weeks"])
+        flag = next(row for row in report["flags"] if row["kind"] == "running_break")
+        edit = f"/api/v1/training/insight-review/{flag['review_key']}"
+        for revision, choice in enumerate(("interruption", "cutback"), 1):
+            saved = api.put(edit, json={"choice": choice, "note": "Reviewed"})
+            assert saved.status_code == 200 and saved.json()["revision"] == revision
+        verified = api.get("/api/v1/training/consistency", params=params).json()
+        assert next(row for row in verified["flags"] if row["review_key"] == flag["review_key"])[
+            "review"
+        ] == {"choice": "cutback", "note": "Reviewed", "revision": 2}
