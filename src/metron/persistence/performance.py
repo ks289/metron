@@ -190,3 +190,13 @@ def hidden(db: Connection) -> set[UUID]:
             "SELECT activity_id FROM metron.metron.race_discovery WHERE dismissed"
         ).fetchall()
     }
+
+
+def exclusions(db: Connection) -> set[str]:
+    return {
+        key
+        for key, choice in db.execute("""SELECT review_key,choice
+        FROM metron.metron.training_insight_review
+        QUALIFY row_number() OVER (PARTITION BY review_key ORDER BY revision DESC)=1""").fetchall()
+        if choice == "excluded"
+    }

@@ -10,8 +10,10 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, R
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel, Field
 
+from metron.analytics import workout_comparison as comparison
+from metron.api.sessions import catalogue
 from metron.api.workout_refresh import schedule
-from metron.performance import ladder, reference
+from metron.performance import ladder, reference, shape
 from metron.persistence import explorer, performance
 from metron.persistence.errors import Reason, StorageError
 
@@ -174,3 +176,64 @@ def dismiss(activity: UUID, dismissed: bool, request: Request, response: Respons
         if not performance.dismiss(db, activity, dismissed):
             raise HTTPException(404, "unknown_activity")
         return dismissed
+
+
+@router.get("/shape")
+def current_shape(
+    through: date, request: Request, response: Response, trials: bool = False
+) -> shape.Shape:
+    with access(request, response) as db:
+        results = performance.through(db, through)
+        cat = catalogue(db, request.app.state.database)
+        blocked = {
+            cat.owner_ids.get(r.activity_id, r.activity_id) for r in results if r.activity_id
+        }
+        blocked.update(
+            cat.owner_ids.get(r.id, r.id)
+            for r in cat.recordings.values()
+            if r.purpose.effective in {"Race", "Time trial"}
+        )
+        workouts = []
+        for uid, r in cat.recordings.items():
+            if (
+                uid in blocked
+                or cat.owner_ids.get(uid, uid) != uid
+                or not r.local_date
+                or r.local_date > through
+            ):
+                continue
+            item = comparison.prepare(db, cat, uid)
+            if item and item.lap_work and item.row.local_date and item.row.local_date <= through:
+                workouts.append(item)
+        executions = comparison.executions(db, cat, workouts)
+        efforts = []
+        for item in workouts:
+            e, _ = executions[item.anchor]
+            row = item.row
+            environment = comparison.environment(row)
+            if environment == "unknown":
+                environment = row.listing_environment
+            if (
+                environment not in ("street", "outdoor", "treadmill")
+                or not e.rpe
+                or e.rpe < 5
+                or not e.pace_s_km
+                or not row.local_date
+            ):
+                continue
+            efforts.append(
+                shape.Effort(
+                    id=row.id,
+                    session=item.anchor,
+                    day=row.local_date,
+                    environment=environment,
+                    seconds=tuple(t for _, t, _ in item.lap_work),
+                    recovery=item.prescription.recovery,
+                    pace=e.pace_s_km,
+                    hr=e.hr,
+                    rpe=e.rpe,
+                    corrected=e.corrected,
+                )
+            )
+        selected = [r for r in results if (r.kind == "trial" or r.timing == "self_timed") == trials]
+        return shape.build(through, selected, efforts, performance.exclusions(db))

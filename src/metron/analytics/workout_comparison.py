@@ -1,6 +1,6 @@
 """Adapt selected sessions and measured work to deterministic comparisons."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from uuid import UUID
 
@@ -10,7 +10,7 @@ from metron.api.sessions import Catalogue, stale
 from metron.domain import sessions
 from metron.domain.classification import Block
 from metron.domain.training_insights import Prescription
-from metron.persistence import annotations, explorer
+from metron.persistence import annotations, explorer, indoor
 from metron.persistence import sessions as saved_sessions
 from metron.persistence.schema import Connection
 
@@ -33,6 +33,7 @@ class Execution:
     hr_s: float
     rpe: float | None
     rep_spread_s_km: float | None
+    corrected: bool = False
 
 
 def environment(row: explorer.Recording) -> str:
@@ -41,6 +42,10 @@ def environment(row: explorer.Recording) -> str:
     if row.summary.subtype in ("street", "trail"):
         return row.summary.subtype
     return "outdoor" if row.summary.indoor is False else "unknown"
+
+
+def work_lap(d, t):
+    return d and t and d >= 300 and t >= 45
 
 
 def lap_pattern(db: Connection, row: explorer.Recording):
@@ -56,7 +61,7 @@ def lap_pattern(db: Connection, row: explorer.Recording):
     timer = row.summary.timer_duration_s
     if not timer or abs(sum(t or 0 for _, t, _ in laps) - timer) > max(5, timer * 0.04):
         return (), ()
-    main = [(i, d, t, hr) for i, (d, t, hr) in enumerate(laps) if d and t and d >= 300 and t >= 45]
+    main = [(i, d, t, hr) for i, (d, t, hr) in enumerate(laps) if work_lap(d, t)]
     if len(main) < 3:
         return (), ()
     recoveries = []
@@ -168,6 +173,39 @@ def prepare(db: Connection, cat: Catalogue, anchor: UUID) -> Workout | None:
     )
 
 
+def apply_actuals(db: Connection, w: Workout, parts: list[sessions.Slice]) -> bool:
+    if not indoor.is_treadmill(w.row):
+        return False
+    edit = indoor.current(db, w.row)
+    if not edit or not edit.paces or not indoor.matches(edit, w.row):
+        return False
+    if w.lap_work:
+        # Recover exact source indices using the same selection as lap_pattern.
+        indices = [
+            seq
+            for seq, d, t in db.execute(
+                "SELECT seq,distance_m,timer_s FROM metron.metron.activity_lap WHERE processing_id=? ORDER BY seq",
+                [w.row.processing],
+            ).fetchall()
+            if work_lap(d, t)
+        ]
+    else:
+        indices = [b.lap for b in w.blocks]
+    changed = False
+    for i, (seq, part) in enumerate(zip(indices, parts, strict=True)):
+        if seq is not None and seq in edit.paces and part.timer_s:
+            metres = part.timer_s * 1000 / edit.paces[seq]
+            parts[i] = replace(
+                part,
+                distance_m=metres,
+                distance_complete=True,
+                paired_s=part.timer_s,
+                paired_m=metres,
+            )
+            changed = True
+    return changed
+
+
 def executions(
     db: Connection,
     cat: Catalogue,
@@ -216,6 +254,7 @@ def executions(
                 )
                 for b in w.blocks
             ]
+        corrected = apply_actuals(db, w, parts)
         metrics = sessions.combine(parts)
         pace = metrics.pace_s_km if metrics.pace_complete else None
         # For sampled boundaries the existing metric requires paired coverage throughout.
@@ -234,6 +273,7 @@ def executions(
                 metrics.hr_s,
                 rpe,
                 spread,
+                corrected,
             ),
             parts,
         )
