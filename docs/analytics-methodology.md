@@ -122,7 +122,7 @@ Initial mathematical reference: Riegel power law, with a proposed starting expon
 T(D2) = T(D1) * (D2 / D1)^k
 pace_sec_per_km = T_seconds / (D_metres / 1000)
 ```
-Use official race/time-trial distances and times where available. Standard distances: 3000, 5000, 10000, 21097.5, 42195 metres. Keep evidence recency, race execution, environmental context and comparability. When enough distinct-distance comparable data exist, consider weighted robust fit `log(T) = a + k*log(D)`, with confidence/fit diagnostics and bounded extrapolation; choose eligibility, recency weighting, robustness, priors and fit criteria during implementation. Check out-of-sample accuracy before adopting a personalised model.
+Use official race/time-trial distances and times where available. Standard distances: 1500, 3000, 5000, 10000, 21097.5, 42195 metres. Keep evidence recency, race execution, environmental context and comparability. When enough distinct-distance comparable data exist, consider weighted robust fit `log(T) = a + k*log(D)`, with confidence/fit diagnostics and bounded extrapolation; choose eligibility, recency weighting, robustness, priors and fit criteria during implementation. Check out-of-sample accuracy before adopting a personalised model.
 
 Avoid circular assessment: a curve fitted to an athlete's own race times may explain their existing performance imbalance and hide a weak link. Show a consistent reference curve (or leave-target-out comparison when feasible) separately from athlete-specific prediction. Record anchor(s), model type and exclusions. Do not infer missing performances as observed data.
 

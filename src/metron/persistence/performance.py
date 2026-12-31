@@ -29,6 +29,36 @@ class Fields(BaseModel):
     conditions: Annotated[str, Field(max_length=2000)] | None = None
     notes: Annotated[str, Field(max_length=4000)] | None = None
 
+    effort: Literal["Maximal", "Hard", "Controlled", "Training effort"] | None = None
+    execution: Annotated[int, Field(strict=True, ge=1, le=5)] | None = None
+    relevance: Literal["Representative", "Context only", "Unsure"] | None = None
+    tags: (
+        list[
+            Literal[
+                "Hot",
+                "Cold",
+                "Windy",
+                "Humid",
+                "Wet",
+                "Flat",
+                "Rolling",
+                "Hilly",
+                "Technical",
+                "Congested",
+                "Pacing",
+                "Fuelling",
+                "Fatigue",
+                "Illness",
+                "Terrain",
+                "Fitness improved since",
+                "Untapered",
+                "Tune-up race",
+                "Interrupted preparation",
+            ]
+        ]
+        | None
+    ) = None
+
     @field_validator("event_name", "reference", "conditions", "notes", mode="before")
     @classmethod
     def trim(cls, value):
@@ -126,3 +156,37 @@ def save(db: Connection, identifier: UUID, expected: int, fields: Fields) -> Res
         [identifier, revision, *values.values()],
     ).fetchall()[0][0]
     return Result(result_id=identifier, revision=revision, saved_at=saved, **values)
+
+
+def through(db: Connection, day: date, known_at: datetime | None = None) -> list[Result]:
+    # Resolve the revision first. A date correction must not resurrect a stale result.
+    rows = db.execute(
+        f"""WITH heads AS (
+      SELECT {COLUMNS} FROM {TABLE} WHERE ? IS NULL OR saved_at <= ?
+      QUALIFY row_number() OVER (PARTITION BY result_id ORDER BY revision DESC)=1
+    ) SELECT {COLUMNS} FROM heads WHERE event_day<=? ORDER BY event_day,finish_ms,result_id""",
+        [known_at, known_at, day],
+    ).fetchall()
+    return result_rows(rows)
+
+
+def dismiss(db: Connection, activity: UUID, dismissed: bool) -> bool:
+    return (
+        db.execute(
+            """INSERT INTO metron.metron.race_discovery
+    SELECT activity_id, ? FROM metron.metron.activity WHERE activity_id=?
+    ON CONFLICT(activity_id) DO UPDATE SET dismissed=excluded.dismissed
+    RETURNING dismissed""",
+            [dismissed, activity],
+        ).fetchone()
+        is not None
+    )
+
+
+def hidden(db: Connection) -> set[UUID]:
+    return {
+        row[0]
+        for row in db.execute(
+            "SELECT activity_id FROM metron.metron.race_discovery WHERE dismissed"
+        ).fetchall()
+    }

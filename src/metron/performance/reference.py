@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 VERSION = "riegel-fixed-v1"
 EXPONENT = 1.06
-LADDER = (3000, 5000, 10000, 21097.5, 42195)
+LADDER = (1500, 3000, 5000, 10000, 21097.5, 42195)
 
 
 @dataclass(frozen=True)

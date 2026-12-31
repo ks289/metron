@@ -84,12 +84,12 @@ def test_capture_correct_compare_and_keep_activity_context(performance_api):
     ).json()
     assert report["version"] == "riegel-fixed-v1" and report["exponent"] == 1.06
     assert report["anchor"] == trial and report["actuals"] == [second]
-    five = report["rows"][1]
+    five = report["rows"][2]
     assert five["actual_s"] == 1170
     assert five["target_s"] == pytest.approx(1126.04386660118)
     assert five["deficit"] == pytest.approx(8.791226679763)
     assert five["actual_gap"] is None and five["gap_difference"] is None
-    assert report["rows"][3]["reference_s"] == 5161.5
+    assert report["rows"][4]["reference_s"] == 5161.5
 
     owner = api.app.state.database
     feed["change"] = {"description": "Updated recording"}
@@ -155,3 +155,69 @@ def test_comparison_requires_known_timing_and_explicit_ladder_inputs(performance
         ).status_code
         == 200
     )
+
+
+def test_review_and_knowledge_cutoff(performance_api):
+    api, activity, _ = performance_api
+    url = f"{RESULTS}/{uuid4()}"
+    first = write(api, url).json()
+    review = dict(execution=4, effort="Hard", tags=["Windy", "Hilly"], relevance="Representative")
+    second = write(api, url, 1, **review).json()
+    assert second["revision"] == 2 and second["tags"] == review["tags"]
+    assert write(api, url, 2, execution=6).status_code == 422
+    ladder = ROOT + "/ladder"
+
+    def row(**params):
+        return api.get(ladder, params={"through": "2026-04-04", **params}).json()["rows"][2]
+
+    assert row()["selected"] == second
+    assert row(known_at=first["saved_at"])["best"] == first
+    assert row(known_at=first["saved_at"])["selected"] is None
+    write(api, url, 2, event_day="2026-04-05")
+    assert row()["best"] is None
+    assert row(through="2026-04-05")["best"]["revision"] == 3
+
+
+def test_candidate_requires_confirmation_and_dismissal_is_reversible(performance_api):
+    api, activity, _ = performance_api
+    uri = "/api/v1/activities/" + activity
+    assert api.put(
+        uri + "/annotation", json=dict(expected_revision=0, purpose="Race", note=None, rpe=None)
+    ).is_success
+    discovery = ROOT + "/discovery"
+
+    def suggestions():
+        return [item for item in api.get(discovery).json() if item["activity_id"] == activity]
+
+    [candidate] = suggestions()
+    assert not candidate["dismissed"] and api.get(RESULTS).json()["items"] == []
+    for value in (True, True, False):
+        assert api.put(discovery + "/" + activity, params={"dismissed": value}).json() is value
+        assert suggestions()[0]["dismissed"] is value
+    path = f"{RESULTS}/{uuid4()}"
+    fields = dict(event_day=candidate["day"], distance_mm=round(candidate["distance_m"] * 1000))
+    result = write(api, path, **fields).json()
+    assert suggestions()[0]["matches"] == [result]
+    assert write(api, path, 1, activity_id=activity, **fields).is_success
+    assert not suggestions()
+
+
+def test_ladder_includes_older_results_outside_list_and_resolves_same_day_bests(performance_api):
+    api, _, _ = performance_api
+    with api.app.state.database.write() as db:
+        db.execute("""INSERT INTO metron.metron.performance_result
+        SELECT uuid() FROM range(202)""")
+        db.execute("""INSERT INTO metron.metron.performance_revision
+        (result_id,revision,saved_at,event_day,event_name,kind,distance_mm,finish_ms,timing)
+        SELECT result_id,1,now(),IF(i<3,DATE '2024-01-01',DATE '2026-01-01'),
+        'Fixture','race',5000000,1100000+i,'gun'
+        FROM (SELECT result_id,row_number() OVER (ORDER BY result_id) i
+              FROM metron.metron.performance_result)""")
+    assert api.get(RESULTS).json()["truncated"]
+    report = api.get(ROOT + "/ladder?through=2026-12-31").json()
+    row = report["rows"][2]
+    assert row["best"]["finish_ms"] == 1100001
+    assert len(row["history"]) == 202
+    assert sum(point["personal_best"] for point in row["history"]) == 1
+    assert api.get(ROOT + "/ladder?through=0001-01-01").json()["anchors"] == []
+    assert api.put(f"{ROOT}/discovery/{uuid4()}?dismissed=true").status_code == 404

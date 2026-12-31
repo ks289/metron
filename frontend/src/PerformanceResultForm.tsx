@@ -13,6 +13,7 @@ import {
 	LADDER,
 	type ResultDraft,
 } from "@/performanceFormat";
+import { RaceReview } from "@/RaceReview";
 
 export type EditResult = { id: string; revision: number; draft: ResultDraft };
 
@@ -232,6 +233,7 @@ export function PerformanceResultForm({
 						onChange={(e) => update("reference", e.target.value)}
 					/>
 				</label>
+				<RaceReview draft={draft} update={update} />
 				<label className={styles.input}>
 					Course and conditions
 					<textarea

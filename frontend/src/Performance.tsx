@@ -19,6 +19,7 @@ import {
 	resultTime,
 	timingLabel,
 } from "@/performanceFormat";
+import { RaceDiscovery, SpeedLadder } from "@/SpeedLadder";
 import { useRequest } from "@/useRequest";
 
 function newResult(params = new URLSearchParams()): EditResult {
@@ -42,6 +43,10 @@ function newResult(params = new URLSearchParams()): EditResult {
 			reference: null,
 			conditions: null,
 			notes: null,
+			effort: null,
+			execution: null,
+			tags: null,
+			relevance: null,
 		},
 	};
 }
@@ -52,6 +57,16 @@ function ResultDetails({ result }: { result: PerformanceResult }) {
 			<p className={styles.secondary}>
 				{result.kind === "race" ? "Race" : "Time trial"} ·{" "}
 				{timingLabel(result.timing)} · Athlete-entered
+			</p>
+			<p className={styles.secondary}>
+				{[
+					result.relevance ?? "Unreviewed",
+					result.effort,
+					result.execution && `Execution ${result.execution}/5`,
+					...(result.tags ?? []),
+				]
+					.filter(Boolean)
+					.join(" · ")}
 			</p>
 			{result.other_official_ms !== null && (
 				<p>
@@ -136,7 +151,7 @@ function History({ result }: { result: PerformanceResult }) {
 function resultsUnavailable(error: unknown) {
 	if (error instanceof ExplorerError) {
 		if (error.code === "migration_required")
-			return "Upgrade the local store to schema v10 and restart Metron, then try again.";
+			return "Upgrade the local store to schema v18 and restart Metron, then try again.";
 		if (error.status === 404)
 			return "The running local API doesn’t provide Performance yet. Restart Metron from the current checkout, then try again.";
 	}
@@ -210,6 +225,38 @@ export function Performance() {
 						setEdit(null);
 					}}
 				/>
+			)}
+			{request.phase === "ready" && !edit && (
+				<>
+					<SpeedLadder
+						onReview={(r) =>
+							setEdit({
+								id: r.result_id,
+								revision: r.revision,
+								draft: draftFor(r),
+							})
+						}
+					/>
+					<RaceDiscovery
+						onChoose={(candidate, match) => {
+							const draft = match
+								? {
+										id: match.result_id,
+										revision: match.revision,
+										draft: draftFor(match),
+									}
+								: newResult();
+							if (!match)
+								Object.assign(draft.draft, {
+									event_name: candidate.name.slice(0, 160),
+									event_day: candidate.day ?? "",
+									kind: candidate.kind,
+								});
+							draft.draft.activity_id = candidate.activity_id;
+							setEdit(draft);
+						}}
+					/>
+				</>
 			)}
 			<section className="space-y-3" aria-labelledby="actual-results">
 				<h2 id="actual-results" className="text-lg font-semibold">

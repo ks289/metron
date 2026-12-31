@@ -226,7 +226,7 @@ test("retries the result list and shows distinct snapshots in paged history", as
 
 test.each([
 	[404, "Not Found", /Restart Metron from the current checkout/],
-	[503, "migration_required", /Upgrade the local store to schema v10/],
+	[503, "migration_required", /Upgrade the local store to schema v18/],
 	[
 		503,
 		"performance_storage_unavailable",
@@ -382,4 +382,113 @@ test("shows equivalents and the two-result gap without empty target columns", as
 	expect(
 		screen.getByText(/Enter a target distance and finish time/),
 	).toBeDefined();
+});
+
+test("keeps conversions separate and prefills a review with editable multi-select context", async () => {
+	history.replaceState(null, "", "/performance");
+	const finish = { ...race, tags: ["Windy"], execution: 4 };
+	const point = {
+		result: finish,
+		personal_best: true,
+		recent: true,
+		representative: false,
+	};
+	const base = {
+		distance_m: 3000,
+		best: null,
+		selected: null,
+		history: [],
+		best_gap: null,
+		selected_gap: null,
+		equivalents: [680],
+		difference_pct: [null],
+	};
+	const ladder = {
+		rows: [
+			base,
+			{
+				...base,
+				distance_m: 5000,
+				best: finish,
+				history: [point],
+				equivalents: [1170],
+				difference_pct: [0],
+			},
+		],
+		anchors: [finish],
+		version: "race-ladder-v2",
+		reference_version: "riegel-fixed-v1",
+		exponent: 1.06,
+		first: "2026-01-01",
+		through: "2026-12-31",
+		unknown_timing: 0,
+	};
+	const fetch = vi
+		.spyOn(globalThis, "fetch")
+		.mockImplementation(async (url, init) => {
+			if (init?.method === "PUT")
+				return Response.json({ ...finish, revision: 2 });
+			if (String(url).includes("/ladder?")) return Response.json(ladder);
+			if (String(url).endsWith("/discovery")) return Response.json([]);
+			return Response.json({ items: [finish], truncated: false });
+		});
+	render(<App />);
+	const table = await screen.findByRole("table", { name: "Race ladder" });
+	expect(within(table).getByText("No mark")).toBeDefined();
+	const matrix = screen.getByRole("table", { name: "Equivalent performances" });
+	expect(within(matrix).getByText("0:11:20")).toBeDefined();
+	expect(
+		within(matrix).getByText("Actual").parentElement?.textContent,
+	).toContain("0:19:30.125");
+	expect(within(matrix).queryByText(/%/)).toBeNull();
+	fireEvent.click(within(table).getByRole("button", { name: "3 km" }));
+	expect(screen.getByText(/No eligible finishes/)).toBeDefined();
+	fireEvent.click(within(table).getByRole("button", { name: /Review 2026/ }));
+	change("Current relevance", "Representative");
+	fireEvent.click(screen.getByRole("button", { name: /Windy/ }));
+	for (const name of ["Flat", "Hot", "Pacing"])
+		fireEvent.click(screen.getByRole("button", { name }));
+	fireEvent.click(screen.getByRole("button", { name: "Save result" }));
+	await screen.findByRole("table", { name: "Race ladder" });
+	const save = fetch.mock.calls.find(([, init]) => init?.method === "PUT");
+	expect(JSON.parse(String(save?.[1]?.body))).toMatchObject({
+		execution: 4,
+		tags: ["Flat", "Hot", "Pacing"],
+		relevance: "Representative",
+		finish_ms: race.finish_ms,
+	});
+});
+
+test("a discovery opens an unsaved draft without treating recorded distance or elapsed time as official", async () => {
+	history.replaceState(null, "", "/performance");
+	const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+		Response.json(
+			String(url).endsWith("/discovery")
+				? [
+						{
+							activity_id: activity,
+							name: "Road race",
+							kind: "race",
+							day: "2026-01-01",
+							elapsed_s: 1200,
+							distance_m: 5040,
+							matches: [],
+							dismissed: false,
+						},
+					]
+				: { items: [], truncated: false },
+		),
+	);
+	render(<App />);
+	fireEvent.click(await screen.findByRole("button", { name: "Add result" }));
+	expect(screen.getByDisplayValue("Road race")).toBeDefined();
+	expect((screen.getByLabelText("Finish time") as HTMLInputElement).value).toBe(
+		"",
+	);
+	expect((screen.getByLabelText("Distance") as HTMLSelectElement).value).toBe(
+		"",
+	);
+	expect(fetch.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(
+		false,
+	);
 });

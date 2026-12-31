@@ -1,17 +1,18 @@
 """Local result capture, history and read-only reference comparison."""
 
 from contextlib import contextmanager
+from datetime import date
 from typing import Annotated
 from uuid import UUID
 
 import duckdb
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 from metron.api.workout_refresh import schedule
-from metron.performance import reference
-from metron.persistence import performance
+from metron.performance import ladder, reference
+from metron.persistence import explorer, performance
 from metron.persistence.errors import Reason, StorageError
 
 router = APIRouter(prefix="/performance")
@@ -38,7 +39,7 @@ class Target(BaseModel):
 
 class Inputs(BaseModel):
     anchor_id: UUID | None = None
-    actual_ids: Annotated[list[UUID], Field(max_length=5)]
+    actual_ids: Annotated[list[UUID], Field(max_length=len(reference.LADDER))]
     target: Target | None = None
 
 
@@ -142,3 +143,34 @@ def comparison(inputs: Inputs, request: Request, response: Response) -> View:
             target=target,
             rows=reference.compare(anchor.mark() if anchor else None, mark, by_distance),
         )
+
+
+@router.get("/ladder")
+def speed_ladder(
+    request: Request,
+    response: Response,
+    through: date,
+    months: Annotated[int, Query(ge=1, le=120)] = 12,
+    trials: bool = False,
+    known_at: AwareDatetime | None = None,
+) -> ladder.Ladder:
+    with access(request, response) as db:
+        return ladder.build(performance.through(db, through, known_at), through, months, trials)
+
+
+@router.get("/discovery")
+def discovery(request: Request, response: Response) -> list[ladder.Candidate]:
+    with access(request, response) as db:
+        return ladder.discover(
+            explorer.read_recordings(db, request.app.state.database),
+            performance.through(db, date.max),
+            performance.hidden(db),
+        )
+
+
+@router.put("/discovery/{activity}")
+def dismiss(activity: UUID, dismissed: bool, request: Request, response: Response) -> bool:
+    with access(request, response, write=True) as db:
+        if not performance.dismiss(db, activity, dismissed):
+            raise HTTPException(404, "unknown_activity")
+        return dismissed

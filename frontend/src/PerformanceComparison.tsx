@@ -50,7 +50,7 @@ function ComparisonReport({
 			)}
 			{!anchor && (
 				<p className={styles.secondary}>
-					Choose a reference anchor to calculate equivalents at all five
+					Choose a reference anchor to calculate equivalents at all six
 					distances.
 				</p>
 			)}
@@ -256,10 +256,10 @@ export function PerformanceComparison({
 				</label>
 				<p className={styles.secondary}>
 					Select one race or trial as the reference anchor to calculate
-					equivalent times at all five distances.
+					equivalent times at all six distances.
 				</p>
 				<fieldset
-					className="grid gap-3 sm:grid-cols-2"
+					className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2"
 					aria-describedby="actual-distance-hint"
 				>
 					<legend className="mb-2 text-sm font-medium">Actual results</legend>
@@ -286,7 +286,7 @@ export function PerformanceComparison({
 						</label>
 					))}
 				</fieldset>
-				<fieldset className="grid gap-3 sm:grid-cols-2">
+				<fieldset className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
 					<legend className="mb-2 text-sm font-medium">Target</legend>
 					<label className={styles.input}>
 						Target distance

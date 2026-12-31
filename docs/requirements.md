@@ -45,8 +45,8 @@
 |---|---|
 | PERF-01 | Assess aerobic capacity, aerobic efficiency, threshold, speed/aerobic power, endurance, durability, running economy and goal-dependent marathon-specific fitness. |
 | PERF-02 | Maintain achieved race performances/PBs separately from estimated current capabilities and goals. Track progression and historical curves. |
-| PERF-03 | Fit a baseline Riegel performance curve across 3k, 5k, 10k, HM and marathon; develop athlete-specific models when sufficient comparable evidence exists. |
-| PERF-04 | Support race-based and fitness-based Speed Ladders separately, with deviations from a reference curve and change over time. |
+| PERF-03 | Fit a baseline Riegel performance curve across 1500 m, 3k, 5k, 10k, HM and marathon; develop athlete-specific models when sufficient comparable evidence exists. |
+| PERF-04 | Show six-distance race equivalents with achieved marks on the diagonal and signed differences from each destination PB. Support race-based and fitness-based Speed Ladders separately, with deviations from a reference curve and change over time. |
 | PERF-05 | Support goal-relative Speed Gap: equivalent times/pace for shorter distances, actual/current estimated adjacent pace gaps, target-implied gaps, per-distance deficits and confidence. |
 | PERF-06 | Distinguish mathematical equivalency, evidence-based predicted performance and athlete-defined goal. |
 | PERF-07 | Record course/environment and race execution context; adjust only when supported, otherwise qualify or exclude. |

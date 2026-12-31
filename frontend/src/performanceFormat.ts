@@ -1,7 +1,8 @@
 import type { PerformanceResult, ResultFields } from "@/api/explorer";
 
-export const LADDER = [3000, 5000, 10000, 21097.5, 42195] as const;
-export const distanceName = (metres: number) => `${metres / 1000} km`;
+export const LADDER = [1500, 3000, 5000, 10000, 21097.5, 42195] as const;
+export const distanceName = (metres: number) =>
+	metres === 1500 ? "1500 m" : `${metres / 1000} km`;
 export const timingLabel = (value: string) =>
 	({
 		chip: "Chip time",

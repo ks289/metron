@@ -216,6 +216,10 @@ const result = shape({
 	reference: optional(string),
 	conditions: optional(string),
 	notes: optional(string),
+	effort: additive(string),
+	execution: additive(integer),
+	tags: additive(array(string)),
+	relevance: additive(string),
 });
 const resultConflict = shape({ detail: string, current: result });
 const comparisonRow = shape({
@@ -1456,4 +1460,65 @@ export const saveLongRun = (
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ include, note, expected_revision: revision }),
 		},
+	);
+
+const rung = shape({
+	distance_m: finite,
+	best: optional(result),
+	selected: optional(result),
+	best_gap: optional(finite),
+	selected_gap: optional(finite),
+	equivalents: array(finite),
+	difference_pct: array(optional(finite)),
+	history: array(
+		shape({ result, personal_best: bool, recent: bool, representative: bool }),
+	),
+});
+const ladder = shape({
+	version: string,
+	reference_version: string,
+	exponent: finite,
+	first: string,
+	through: string,
+	anchors: array(result),
+	rows: array(rung),
+	unknown_timing: integer,
+});
+const candidate = shape({
+	activity_id: string,
+	day: optional(string),
+	name: string,
+	kind: string,
+	distance_m: optional(finite),
+	elapsed_s: optional(finite),
+	dismissed: bool,
+	matches: array(result),
+});
+export type RaceCandidate =
+	typeof candidate extends Schema<infer T> ? T : never;
+export type RaceRung = typeof rung extends Schema<infer T> ? T : never;
+export function getLadder(
+	day: string,
+	months: number,
+	trials: boolean,
+	known: boolean,
+	signal: AbortSignal,
+) {
+	const params = new URLSearchParams({
+		through: day,
+		months: String(months),
+		trials: String(trials),
+	});
+	if (known) params.set("known_at", `${day}T23:59:59.999999Z`);
+	return read(`/ladder?${params}`, ladder, signal, undefined, "/performance");
+}
+export const discoverRaces = (signal: AbortSignal) =>
+	read("/discovery", array(candidate), signal, undefined, "/performance");
+export const dismissRace = (id: string, dismissed: boolean) =>
+	read(
+		`/discovery/${encodeURIComponent(id)}?dismissed=${dismissed}`,
+		bool,
+		new AbortController().signal,
+		{ method: "PUT" },
+		"/performance",
 	);

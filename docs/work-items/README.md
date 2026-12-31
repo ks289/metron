@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 3 · [M-017 design review](M-017.md)**
+**Phase 3 · [M-017 implementation review](M-017.md#implementation-record)**
 
 **Phase 2 accepted · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 complete](M-014.md#acceptance) · [M-015 complete](M-015.md#acceptance) · [M-016 complete](M-016.md#acceptance)**
 
@@ -13,10 +13,10 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Stage | Work |
 |---|---|
 | Backlog | Later work is in the roadmap below. |
-| Design review | [M-017 Race history and PBs](M-017.md) |
+| Design review | — |
 | Ready | — |
 | In progress | — |
-| Implementation review | [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
+| Implementation review | [M-017 Race history and Speed Ladder](M-017.md#implementation-record), [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
 | Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance), [M-015](M-015.md#acceptance), [M-016](M-016.md#acceptance) |
 
 ### Open decisions and blockers
@@ -71,7 +71,7 @@ Use the board for current work and the register for individual outcomes.
 | [M-014](M-014.md#implementation-record) | Compare similar workouts and surface progression and consistency | Complete |
 | [M-015](M-015.md#acceptance) | Identify and compare long runs and late-run execution | Complete |
 | [M-016](M-016.md#acceptance) | Garmin HR sync, TRIMP backfill and composite experiment | Complete |
-| [M-017](M-017.md) | Race reviews, PB history and race-based Speed Ladder | Design review |
+| [M-017](M-017.md#implementation-record) | Race reviews, PB history and race-based Speed Ladder | Implementation review |
 | [M-035](M-035.md) | Athlete-guided UI polish and calculation popovers across existing screens | Backlog |
 
 ## Data loads
