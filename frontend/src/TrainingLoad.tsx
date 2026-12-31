@@ -12,6 +12,7 @@ import {
 	saveLoadProfile,
 	type TrainingLoad,
 } from "@/api/explorer";
+import { CalculationInfo } from "@/CalculationInfo";
 import { distance, duration, localDate, measurement } from "@/format";
 import * as styles from "@/TrainingLoad.styles";
 import { useRequest } from "@/useRequest";
@@ -83,7 +84,36 @@ function LoadMeasures({ report }: { report: TrainingLoad }) {
 					const total = report[metric];
 					return (
 						<div className={styles.group} key={metric}>
-							<dt className={styles.muted}>{names[metric]}</dt>
+							<dt className={styles.muted}>
+								{names[metric]}
+								<CalculationInfo name={names[metric]}>
+									{metric === "rpe" ? (
+										<>
+											Multiply timer minutes by perceived effort (1–10). For
+											example, 60 minutes at 4 gives 240 load points. A grouped
+											treadmill workout uses the treadmill rating for all its
+											running minutes, including the runs there and back.
+											Unrated time is excluded.
+										</>
+									) : (
+										<>
+											Training impulse gives harder minutes more weight. For
+											each recording, the fraction of heart rate reserve used is
+											f = (time-weighted mean HR − resting HR) / (maximum HR −
+											resting HR).
+											<span className="my-2 block">
+												Banister points = covered minutes × a × f × exp(b × f).
+												Men use a = 0.64 and b = 1.92. Women use a = 0.86 and b
+												= 1.67.
+											</span>
+											Each recording needs an HR profile and at least{" "}
+											{Math.round(report.coverage_gate * 100)}% of active time
+											with usable HR in range. Only covered minutes count. Add
+											the scored recordings to get the total.
+										</>
+									)}
+								</CalculationInfo>
+							</dt>
 							<dd className="mt-1 font-semibold tabular-nums">
 								{number(total.value)}
 								{total.value !== null && !total.complete
@@ -253,9 +283,18 @@ function Doughnut({
 	return (
 		<section className={styles.group} aria-label="Achieved load distribution">
 			<div className={styles.controls}>
-				<h3 className="mr-auto font-semibold">
-					Achieved {method === "week" ? "weekly" : "monthly"} load
-				</h3>
+				<div className="mr-auto flex items-center">
+					<h3 className="font-semibold">
+						Achieved {method === "week" ? "weekly" : "monthly"} load
+					</h3>
+					<CalculationInfo name="load distribution">
+						Each slice shows the share of known {names[metric]} for one{" "}
+						{byPurpose ? "purpose" : "day"}. Divide its points by the period’s
+						scored total and multiply by 100. A full ring represents all scored
+						load, even when some recordings are missing. It does not represent a
+						training target.
+					</CalculationInfo>
+				</div>
 				<label className={styles.label}>
 					Load measure
 					<select

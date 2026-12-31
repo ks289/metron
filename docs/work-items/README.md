@@ -1,6 +1,8 @@
 # Metron project tracker
 
-**Phase 2 · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 complete](M-014.md#acceptance) · [M-015 complete](M-015.md#acceptance) · [M-016 implementation review](M-016.md#implementation-record)**
+**Phase 3 · [M-017 design review](M-017.md)**
+
+**Phase 2 accepted · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 complete](M-014.md#acceptance) · [M-015 complete](M-015.md#acceptance) · [M-016 complete](M-016.md#acceptance)**
 
 Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accepted with 548 recordings. M-004.4 and M-004.5 accepted with 549 selections. The independent inventory comparison remains unchecked.
 
@@ -11,11 +13,11 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Stage | Work |
 |---|---|
 | Backlog | Later work is in the roadmap below. |
-| Design review | — |
+| Design review | [M-017 Race history and PBs](M-017.md) |
 | Ready | — |
 | In progress | — |
-| Implementation review | [M-016 Garmin HR sync and composite experiment](M-016.md#implementation-record), [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance), [M-015](M-015.md#acceptance) |
+| Implementation review | [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance), [M-015](M-015.md#acceptance), [M-016](M-016.md#acceptance) |
 
 ### Open decisions and blockers
 
@@ -68,8 +70,9 @@ Use the board for current work and the register for individual outcomes.
 | [M-013](M-013.md#implementation-record) | Workout structure and purpose suggestions on import. Approved historical suggestions published and verified in Activities | Complete |
 | [M-014](M-014.md#implementation-record) | Compare similar workouts and surface progression and consistency | Complete |
 | [M-015](M-015.md#acceptance) | Identify and compare long runs and late-run execution | Complete |
-| [M-016](M-016.md#implementation-record) | Garmin HR sync, TRIMP backfill and composite experiment | Implementation review |
-| [M-035](M-035.md) | Athlete-guided cross-screen UI polish after feature work | Backlog |
+| [M-016](M-016.md#acceptance) | Garmin HR sync, TRIMP backfill and composite experiment | Complete |
+| [M-017](M-017.md) | Race reviews, PB history and race-based Speed Ladder | Design review |
+| [M-035](M-035.md) | Athlete-guided UI polish and calculation popovers across existing screens | Backlog |
 
 ## Data loads
 
@@ -137,7 +140,7 @@ full exit criteria. The checkboxes below track acceptance. Apply
 | [M-013](M-013.md) | Suggest grouping, workout structure and purpose with athlete corrections | M-009, M-010 | TRN-07–09 |
 | [M-014](M-014.md) | Compare similar sessions, progression, hard-day spacing, interruptions and cutbacks | M-012, M-013 | TRN-08, TRN-10 |
 | [M-015](M-015.md) | Identify and compare long runs by composition, drift, late execution and preceding load | M-011, M-013, M-014 | TRN-11–12 |
-| [M-016](M-016.md) | Optional composite load, only if validated and explainable alongside components | M-011, M-012, Q-07 | TRN-05 |
+| [M-016](M-016.md) | Garmin HR reference and TRIMP backfill accepted, composite retained offline | M-011, M-012, Q-07 | TRN-05 |
 
 **Training charts.** M-011 adds the achieved weekly and monthly load doughnuts. M-012 is the planned point for historical trend charts on the Training screen. Start with a weekly/monthly distance bar chart using the M-007 results, showing a distinct partial-period bar and gaps for unavailable values. Extend the visual language to trends as the load methods arrive. Carry forward the M-009 pace and heart-rate distribution bars and their coverage treatment when designing intensity trends. Keep the table and period drill-down.
 
@@ -147,11 +150,14 @@ full exit criteria. The checkboxes below track acceptance. Apply
 
 ### Phase 3 — Performance modelling
 
+[Kaizen feature coverage](../kaizen-coverage.md) spans Phases 2–6.
+
 | ID | Outcome | Depends on | Requirements |
 |---|---|---|---|
 | [M-008](M-008.md) | Record races, time trials and context. Calculate reference equivalencies and baseline goal gap | M-005 | DATA-07, PERF-03, PERF-05–07 |
-| M-017 | Track PBs, historical performance curves and race-based Speed Ladder | M-008 | PERF-02–04 |
-| M-018 | Estimate current fitness with confidence and compare fitness and race ladders against goal-relative Speed Gap | M-017 | PERF-04–06, EVAL-02 |
+| [M-017](M-017.md) | Track PBs, race history, race reviews, historical performance curves and race-based Speed Ladder | M-008 | PERF-02–04, PERF-07, PERF-09 |
+| M-018 | [RaceShape-inspired estimates](M-018.md), historical confidence ranges, fitness and race ladders and goal-relative Speed Gap | M-017 | PERF-04–06, PERF-09–10, EVAL-02 |
+| M-018a | Review splits, running-only time and recovery exclusions | M-005, M-013 | TRN-16 |
 | M-019 | Examine marathon conversion using race results, specific sessions and long-run execution | M-015, M-017 | PERF-08 |
 | M-020 | Evaluate individualised performance curves against held-out races and baseline predictions | M-017, M-018 | PERF-03, PERF-06 |
 
@@ -173,10 +179,11 @@ full exit criteria. The checkboxes below track acceptance. Apply
 
 | ID | Outcome | Depends on | Requirements |
 |---|---|---|---|
-| M-026 | Maintain dated athlete preferences, constraints, objectives, target races, blocks and phases | M-006, M-008 | DATA-08, PLAN-01 |
-| M-027 | Create and revise manual plans with reusable workout definitions and deterministic validation | M-026 | PLAN-03, DATA-09 |
-| M-028 | Match planned sessions to completed training. Review adherence, suggested subdivisions and planned versus achieved load once targets exist | M-010, M-014, M-027 | TRN-10, PLAN-01, PLAN-03 |
-| M-029 | Compare blocks, intended adaptations, maintenance and subsequent physiological and performance outcomes | M-025, M-028 | PLAN-02, PLAN-07, EVAL-03 |
+| M-026 | Maintain dated athlete preferences, constraints, objectives, target races, blocks and phases | M-006, M-008 | DATA-08, PLAN-01, PLAN-09 |
+| M-027 | [Import or author training blocks](M-027.md), validate reusable workouts and review revisions | M-026 | PLAN-03, PLAN-09–10, DATA-09 |
+| M-028 | Match planned sessions to actuals, review execution, adherence and suggested subdivisions | M-010, M-014, M-027 | TRN-10, PLAN-01, PLAN-08 |
+| M-028a | [Goal-based weekly load targets and daily forecast](M-028a.md) | M-011, M-018, M-028 | TRN-13–15, PLAN-08 |
+| M-029 | Compare block execution, intended adaptations, maintenance and subsequent physiological and performance outcomes | M-025, M-028 | PLAN-02, PLAN-07–08, EVAL-03 |
 
 - [ ] Preserve approved versions and reconcile planned versus actual training. Evaluate stimulus and outcomes separately.
 
@@ -186,7 +193,7 @@ full exit criteria. The checkboxes below track acceptance. Apply
 |---|---|---|---|
 | M-030 | Curate sourced coaching principles and workout evidence with provenance | M-027, Q-18 | PLAN-05 |
 | M-031 | Explain development and maintenance priorities from goals, evidence and constraints | M-029, M-030 | PLAN-04–05, EVAL-04 |
-| M-032 | Draft, validate, compare, refine and explicitly approve proposals with revision history | M-027, M-031 | PLAN-05–06, DATA-09 |
+| M-032 | Draft, validate, compare, refine and explicitly approve proposals with revision history | M-027, M-031 | PLAN-05–06, PLAN-10, DATA-09 |
 | M-033 | Add opt-in AI collaboration over minimised structured context with privacy and validation checks | M-032, Q-19 | PLAN-06, NFR-05 |
 | M-034 | Review recommendation evidence and later block outcomes to inform subsequent proposals | M-029, M-032 | PLAN-07, EVAL-01 |
 

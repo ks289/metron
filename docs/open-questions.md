@@ -10,7 +10,7 @@ No additional product questions block initial implementation. Resolve these as w
 | Q-04 | DuckDB concurrency, migration, backup/restore and raw/DB consistency approach? | Phase 0/1 prototype and recovery test including manual records. |
 | Q-05 | Exact sync checkpoint, revisions/deletion policy, incremental look-back and source conflict handling? | Phase 1 verified ingestion behaviour. Multi-provider deduplication deliberately deferred. |
 | Q-06 | Initial TRIMP variant, dated resting/max HR inputs, data coverage, RPE scale/protocol, monotony/strain edge cases? | [M-011](work-items/M-011.md) implements TRIMP, coverage and RPE duration rules. The athlete accepted [M-012](work-items/M-012.md#acceptance) with monotony and strain. |
-| Q-07 | Is a composite score meaningful? What normalisation/weights and missing-data requirements avoid correlated load double-counting? | [M-016 results](work-items/M-016.md#composite-results) favour displaying the paired relative loads separately. Athlete review pending. |
+| Q-07 | Is a composite score meaningful? What normalisation/weights and missing-data requirements avoid correlated load double-counting? | [M-016 results](work-items/M-016.md#composite-results) favour displaying the paired relative loads separately. [Accepted](work-items/M-016.md#acceptance). Keep the composite offline. |
 | Q-08 | Zone boundary protocol, intensity distribution methods, MP bands, benchmark windows and exact classification thresholds? | Phase 2/4. [M-009](work-items/M-009.md#fit-gap-audit) validates a one-second first method on the supplied runs and checks one older recording. Timer fallback, band defaults, and training style labels remain open. |
 | Q-09 | Session matching/grouping heuristics, treadmill calibration, auto/manual segmentation interactions? | [M-010](work-items/M-010.md) implements grouping and segment corrections. [M-013](work-items/M-013.md) proposes broader grouping, structure and purpose suggestions. Broader treadmill calibration remains open. |
 | Q-10 | Long-run relative thresholds, comparable steady windows, durability exclusions, hard-session spacing and progression flag calibration? | [M-014](work-items/M-014.md#implementation-record) implements descriptive spacing and weekly flags. [M-015](work-items/M-015.md#acceptance) is accepted with the documented long-run thresholds and steady-window coverage. |
@@ -20,10 +20,11 @@ No additional product questions block initial implementation. Resolve these as w
 | Q-14 | Metric-level confidence scale and meaningful change rules, evidence minimums, recency decay and correlated-evidence handling? | Develop with each metric; calibrate and document; avoid universal arbitrary weights. |
 | Q-15 | Standardised assessment templates, safety/applicability, reassessment cues, allowed cross-protocol comparisons? | Phase 4 assessment design, delegated product defaults retained. |
 | Q-16 | How should overlapping goals/blocks, interruptions, delayed adaptations and evaluation windows behave? | Phase 5; date and association constraints with examples and tests. |
-| Q-17 | Plan session schema, rounding, retroactive revision rules and external import formats? | Phase 5; manual planning first, imports later. |
+| Q-17 | Which local block format, session schema, rounding, matching and retroactive revision rules? | Phase 5. Test import and manual entry against the same plan model using a sample block. |
 | Q-18 | Which training/coaching sources, evidence grading, metadata and knowledge update process are appropriate? | Phase 6; produce verified bibliography and structured records rather than unconfirmed claims or copyrighted copies. |
 | Q-19 | AI integration provider/local models, data/privacy consent, context limits, validation and test fixtures? | Phase 6; opt-in and minimise disclosure, manual fallback. |
 | Q-20 | Final UI navigation, visualisation library, component choices, performance budgets and accessibility testing? | Confirm with actual vertical slices, design for clear evidence/uncertainty. |
+| Q-21 | Which averaging window, weighting, elevation handling, goal-to-load model and forecast assumptions hold up on historical weeks? | [M-028a](work-items/M-028a.md). Validate units, uncertainty and feasibility before adopting a formula. |
 
 ## Decision triggers requiring athlete involvement
 

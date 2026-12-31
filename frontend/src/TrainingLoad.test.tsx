@@ -194,3 +194,30 @@ test("labels fixed Garmin reanalysis and explains the manual override", async ()
 	fireEvent.click(screen.getByRole("button", { name: "TRIMP settings" }));
 	await screen.findByText(/pauses automatic HR updates/);
 });
+
+test("connects each calculation button to its own explanation using the report coverage gate", async () => {
+	vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+		Response.json({ ...report, coverage_gate: 0.85 }),
+	);
+	render(
+		<PeriodTrainingLoad
+			asOf="2026-11-30"
+			timezone="Europe/London"
+			method="week"
+		/>,
+	);
+	for (const [name, explanation] of [
+		["TRIMP", "at least 85%"],
+		["RPE load", "treadmill rating"],
+		["load distribution", "share of known RPE load"],
+	]) {
+		const button = await screen.findByRole("button", {
+			name: `Explain ${name}`,
+		});
+		const panel = document.getElementById(
+			button.getAttribute("popovertarget") ?? "",
+		);
+		expect(panel?.getAttribute("popover")).toBe("auto");
+		expect(panel?.textContent).toContain(explanation);
+	}
+});
