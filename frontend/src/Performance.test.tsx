@@ -110,7 +110,7 @@ test("keeps a stale edit draft and lets the athlete load the newer revision", as
 	);
 });
 
-test("shows independent actual, reference and target values and explains missing gaps", async () => {
+test("shows independent actual, reference and goal values and explains missing gaps", async () => {
 	history.replaceState(null, "", "/performance");
 	const fetch = vi
 		.spyOn(globalThis, "fetch")
@@ -157,14 +157,17 @@ test("shows independent actual, reference and target values and explains missing
 	).toBeNull();
 	change("Reference anchor", id);
 	change("Actual 5 km", id);
-	change("Target distance", "42195");
-	change("Target finish time", "3:00:00");
+	change("Goal distance", "42195");
+	change("Goal time", "3:00:00");
 	fireEvent.click(screen.getByRole("button", { name: "Calculate comparison" }));
 	const table = await screen.findByRole("table", {
 		name: "Finish times and paces",
 	});
 	expect(
 		within(table).getByRole("columnheader", { name: "Reference equivalent" }),
+	).toBeDefined();
+	expect(
+		within(table).getByRole("columnheader", { name: "Goal pace (sec/km)" }),
 	).toBeDefined();
 	const row = within(table).getByRole("row", { name: /^5 km/ });
 	expect(within(row).getByText("0:18:46")).toBeDefined();
@@ -303,7 +306,7 @@ test("keeps a rounded half marathon eligible as an anchor and shows how to match
 	).toBeNull();
 });
 
-test("shows equivalents and the two-result gap without empty target columns", async () => {
+test("shows equivalents and the two-result gap without empty goal columns", async () => {
 	history.replaceState(null, "", "/performance");
 	const half = {
 		...race,
@@ -368,7 +371,7 @@ test("shows equivalents and the two-result gap without empty target columns", as
 		name: "Finish times and paces",
 	});
 	expect(
-		within(times).queryByRole("columnheader", { name: /Target/ }),
+		within(times).queryByRole("columnheader", { name: /Goal/ }),
 	).toBeNull();
 	const five = within(times).getByRole("row", { name: /^5 km/ });
 	expect(within(five).getByText("0:18:47")).toBeDefined();
@@ -377,13 +380,11 @@ test("shows equivalents and the two-result gap without empty target columns", as
 	const gaps = screen.getByRole("table", {
 		name: "Adjacent pace gaps (sec/km)",
 	});
-	expect(
-		within(gaps).queryByRole("columnheader", { name: /Target/ }),
-	).toBeNull();
+	expect(within(gaps).queryByRole("columnheader", { name: /Goal/ })).toBeNull();
 	expect(within(gaps).getAllByText("Need both results")).toHaveLength(3);
 	expect(within(gaps).getByText("+15.81")).toBeDefined();
 	expect(
-		screen.getByText(/Enter a target distance and finish time/),
+		screen.getByText(/Enter a goal distance and finish time/),
 	).toBeDefined();
 });
 

@@ -9,6 +9,7 @@ import {
 	type RaceRung,
 } from "@/api/explorer";
 import { CalculationInfo } from "@/CalculationInfo";
+import { ChartAxes, dateTicks, ticks } from "@/ChartAxes";
 import { CurrentShape } from "@/CurrentShape";
 import { localDate } from "@/format";
 import * as styles from "@/Performance.styles";
@@ -60,13 +61,14 @@ function Progression({
 	const fastest = Math.min(...times),
 		slowest = Math.max(...times);
 	const span = days[days.length - 1] - days[0];
+	const y = (time: number) =>
+		fastest === slowest
+			? 50
+			: 12 + (76 * (time - fastest)) / (slowest - fastest);
 	const positions = points.map((p, i) => ({
 		...p,
 		x: span ? 5 + (90 * (days[i] - days[0])) / span : 50,
-		y:
-			fastest === slowest
-				? 50
-				: 12 + (76 * (times[i] - fastest)) / (slowest - fastest),
+		y: y(times[i]),
 	}));
 	const steps = positions
 		.filter((p) => p.personal_best)
@@ -90,56 +92,51 @@ function Progression({
 						{points.length} {points.length === 1 ? "finish" : "finishes"}
 					</span>
 				</div>
-				<div className="relative h-36">
-					<svg
-						aria-hidden="true"
-						viewBox="0 0 100 100"
-						preserveAspectRatio="none"
-						className="h-full w-full"
-					>
-						{[12, 50, 88].map((y) => (
-							<path
-								key={y}
-								d={`M0 ${y} H100`}
-								stroke="var(--color-line)"
-								vectorEffect="non-scaling-stroke"
-							/>
-						))}
-						{points.length > 1 && (
-							<path
-								d={`${steps} H95`}
-								fill="none"
-								stroke="var(--color-accent)"
-								strokeWidth="2"
-								vectorEffect="non-scaling-stroke"
-							/>
-						)}
-					</svg>
-					{positions.map((p) => (
-						<button
-							type="button"
-							key={p.result.result_id}
-							className={styles.dot}
-							style={{ left: `${p.x}%`, top: `${p.y}%` }}
-							aria-label={resultLabel(p.result)}
-							title={resultLabel(p.result)}
-							aria-pressed={p.result.result_id === r.result_id}
-							onClick={() => setSelected(p.result.result_id)}
+				<ChartAxes
+					xLabel="Race date"
+					xTicks={dateTicks(days[0], span, 5)}
+					yLabel="Finish time (h:mm:ss) · Faster ↑"
+					yTicks={ticks(fastest, slowest, y, resultTime)}
+				>
+					<div className="relative h-36">
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 100 100"
+							preserveAspectRatio="none"
+							className="h-full w-full"
 						>
-							<span
-								className={
-									p.personal_best
-										? "size-3 rounded-full bg-accent ring-2 ring-white"
-										: "size-3 rounded-full border-2 border-accent bg-white"
-								}
-							/>
-						</button>
-					))}
-				</div>
-				<div className="flex justify-between text-xs text-muted">
-					<span>{points[0].result.event_day}</span>
-					{span > 0 && <span>{points.at(-1)?.result.event_day}</span>}
-				</div>
+							{points.length > 1 && (
+								<path
+									d={`${steps} H95`}
+									fill="none"
+									stroke="var(--color-accent)"
+									strokeWidth="2"
+									vectorEffect="non-scaling-stroke"
+								/>
+							)}
+						</svg>
+						{positions.map((p) => (
+							<button
+								type="button"
+								key={p.result.result_id}
+								className={styles.dot}
+								style={{ left: `${p.x}%`, top: `${p.y}%` }}
+								aria-label={resultLabel(p.result)}
+								title={resultLabel(p.result)}
+								aria-pressed={p.result.result_id === r.result_id}
+								onClick={() => setSelected(p.result.result_id)}
+							>
+								<span
+									className={
+										p.personal_best
+											? "size-3 rounded-full bg-accent ring-2 ring-white"
+											: "size-3 rounded-full border-2 border-accent bg-white"
+									}
+								/>
+							</button>
+						))}
+					</div>
+				</ChartAxes>
 			</div>
 			<label className={styles.input}>
 				Inspect finish

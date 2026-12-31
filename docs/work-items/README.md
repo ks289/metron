@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 3 · [M-017 complete](M-017.md#acceptance) · [M-018](M-018.md#evidence-history) and [M-018a](M-018a.md) in review**
+**Phase 3 · [M-017 complete](M-017.md#acceptance) · [M-018](M-018.md#evidence-history) and [M-018a](M-018a.md) complete · [M-019 design review](M-019.md)**
 
 **Phase 2 accepted · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 complete](M-014.md#acceptance) · [M-015 complete](M-015.md#acceptance) · [M-016 complete](M-016.md#acceptance)**
 
@@ -13,11 +13,11 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Stage | Work |
 |---|---|
 | Backlog | Later work is in the roadmap below. |
-| Design review | — |
+| Design review | [M-019 Training across the ladder and marathon conversion](M-019.md) |
 | Ready | — |
 | In progress | — |
-| Implementation review | [M-018 Gate B and evidence history](M-018.md#evidence-history) · [M-018a splits](M-018a.md) · [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance), [M-015](M-015.md#acceptance), [M-016](M-016.md#acceptance), [M-017](M-017.md#acceptance) |
+| Implementation review | [Race terminology](race-terminology.md) · [Chart axes](chart-axes.md) · [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance), [M-015](M-015.md#acceptance), [M-016](M-016.md#acceptance), [M-017](M-017.md#acceptance), [M-018](M-018.md#acceptance), [M-018a](M-018a.md) |
 
 ### Open decisions and blockers
 
@@ -72,8 +72,11 @@ Use the board for current work and the register for individual outcomes.
 | [M-015](M-015.md#acceptance) | Identify and compare long runs and late-run execution | Complete |
 | [M-016](M-016.md#acceptance) | Garmin HR sync, TRIMP backfill and composite experiment | Complete |
 | [M-017](M-017.md#acceptance) | Race reviews, PB history and race-based Speed Ladder | Complete |
-| [M-018](M-018.md#gate-b) | Current race shape, fitness ladder and goal gaps | Gate A accepted · Gate B and evidence history in review |
-| [M-018a](M-018a.md) | Splits and running-only time | In review |
+| [M-018](M-018.md#gate-b) | Current race shape, fitness ladder and goal gaps | Complete |
+| [M-018a](M-018a.md) | Splits and running-only time | Complete |
+| [Race terminology](race-terminology.md) | Consistent goal labels in Performance | Implementation review |
+| [Chart axes](chart-axes.md) | Cross-app chart labels, units and ticks | Implementation review |
+| [M-019](M-019.md) | Training across the ladder and marathon conversion | Design review |
 | [M-035](M-035.md) | Athlete-guided UI polish and calculation popovers across existing screens | Backlog |
 
 ## Data loads
@@ -160,7 +163,7 @@ full exit criteria. The checkboxes below track acceptance. Apply
 | [M-017](M-017.md) | Track PBs, race history, race reviews, historical performance curves and race-based Speed Ladder | M-008 | PERF-02–04, PERF-07, PERF-09 |
 | M-018 | [Dated reference history, goal gaps, matched workout progression and treadmill pace edits](M-018.md#gate-b). Forecasts, ranges and fitness-based gaps await validation | M-017 | PERF-04–06, PERF-09–10, EVAL-02, TRN-17 |
 | M-018a | [Review splits, running-only time and recovery exclusions](M-018a.md) | M-005, M-013 | TRN-16 |
-| M-019 | Examine marathon conversion using race results, specific sessions and long-run execution | M-015, M-017 | PERF-08 |
+| M-019 | [Compare work across ladder paces and examine marathon conversion](M-019.md) | M-014, M-015, M-017, M-018 | PERF-08, proposed PERF-11 |
 | M-020 | Evaluate individualised performance curves against held-out races and baseline predictions. Revisit M-018 forecasts, history, uncertainty and fitness-based goal gaps | M-017, M-018 | PERF-03, PERF-06 |
 
 - [ ] Reproduce signed goal gaps and historical views without future evidence. Distinguish results, equivalencies, estimates and goals.

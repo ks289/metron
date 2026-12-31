@@ -7,6 +7,7 @@ import {
 	type LongRunReport,
 	saveLongRun,
 } from "@/api/explorer";
+import { TimeAxis } from "@/ChartAxes";
 import { distance, duration, measurement } from "@/format";
 import * as styles from "@/LongRuns.styles";
 import { useRequest } from "@/useRequest";
@@ -332,6 +333,7 @@ function Measurements({ run }: { run: LongRunReport["run"] }) {
 										/>
 									))}
 								</div>
+								<TimeAxis end={end} />
 								<ul className={styles.muted}>
 									{parts.map((b) => (
 										<li key={`${b.first}-${b.end}-${b.kind}`}>

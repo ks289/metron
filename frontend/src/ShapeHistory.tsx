@@ -1,5 +1,6 @@
 import type { ShapeRow } from "@/api/explorer";
 import { CalculationInfo } from "@/CalculationInfo";
+import { ChartAxes, dateTicks, ticks } from "@/ChartAxes";
 import { duration } from "@/format";
 import * as styles from "@/Performance.styles";
 import { distanceName, resultTime } from "@/performanceFormat";
@@ -32,62 +33,60 @@ function Timeline({ history }: { history: ShapeRow["history"] }) {
 				: `M${x(p.day)} ${y(p.reference_s)}`;
 	return (
 		<div className="rounded-lg bg-panel p-3 text-xs text-muted">
-			<div className="flex justify-between">
-				<span>Reference line · actual finish dots</span>
-				<span>
-					{duration(min)}
-					{min !== max ? ` – ${duration(max)}` : ""} · Faster ↑
-				</span>
-			</div>
-			<svg
-				className="w-full text-accent"
-				viewBox="0 0 600 110"
-				aria-hidden="true"
+			<p>Reference line · actual finish dots</p>
+			<ChartAxes
+				xLabel="Evidence date"
+				xTicks={dateTicks(first, span, 100 / 60)}
+				yLabel="Finish time (min:sec or h:mm:ss) · Faster ↑"
+				yTicks={ticks(min, max, (t) => (100 * y(t)) / 110, duration)}
 			>
-				{[15, 55, 95].map((n) => (
-					<path key={n} d={`M10 ${n}H590`} stroke="currentColor" opacity=".1" />
-				))}
-				<path
-					d={path}
-					fill="none"
-					stroke="currentColor"
-					strokeWidth="2.5"
-					strokeLinecap="round"
-				/>
-				{history.map((p) => (
-					<g key={p.day}>
-						{p.reference_s !== null && (
-							<circle
-								cx={x(p.day)}
-								cy={y(p.reference_s)}
-								r={2}
-								fill="currentColor"
-							>
-								<title>
-									{p.day} · {duration(p.reference_s)}
-								</title>
-							</circle>
-						)}
-						{p.race_s !== null && (
-							<circle
-								cx={x(p.day)}
-								cy={y(p.race_s)}
-								r={5}
-								className="fill-teal-600 stroke-white"
-								strokeWidth={2}
-							>
-								<title>
-									{p.day} · Finish {duration(p.race_s)}
-								</title>
-							</circle>
-						)}
-					</g>
-				))}
-			</svg>
-			<div className="flex justify-between">
-				<span>{history[0].day}</span>
-				<span>{history[history.length - 1].day}</span>
-			</div>
+				<svg
+					className="block min-h-32 w-full text-accent"
+					preserveAspectRatio="none"
+					viewBox="0 0 600 110"
+					aria-hidden="true"
+				>
+					<path
+						d={path}
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="2.5"
+						strokeLinecap="round"
+					/>
+					{history.map((p) => (
+						<g key={p.day}>
+							{p.reference_s !== null && (
+								<circle
+									cx={x(p.day)}
+									cy={y(p.reference_s)}
+									r={2}
+									fill="currentColor"
+								>
+									<title>
+										{p.day} · {duration(p.reference_s)}
+									</title>
+								</circle>
+							)}
+							{p.race_s !== null && (
+								<circle
+									cx={x(p.day)}
+									cy={y(p.race_s)}
+									r={5}
+									className="fill-teal-600 stroke-white"
+									strokeWidth={2}
+								>
+									<title>
+										{p.day} · Finish {duration(p.race_s)}
+									</title>
+								</circle>
+							)}
+						</g>
+					))}
+				</svg>
+			</ChartAxes>
+			{history[0].reference_s === null && (
+				<p>Blank periods have no eligible reference.</p>
+			)}
 		</div>
 	);
 }
@@ -125,7 +124,9 @@ export function ShapeHistory({ row: r }: { row: ShapeRow }) {
 				</p>
 				<p>
 					Training · last 28 days
-					<strong className="block">{r.recent_sets} eligible sets</strong>
+					<strong className="block">
+						{r.recent_sets} eligible {r.recent_sets === 1 ? "set" : "sets"}
+					</strong>
 					{r.latest
 						? r.latest.hr === null
 							? "Missing HR limits matching"

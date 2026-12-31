@@ -126,6 +126,20 @@ Use official race/time-trial distances and times where available. Standard dista
 
 Avoid circular assessment: a curve fitted to an athlete's own race times may explain their existing performance imbalance and hide a weak link. Show a consistent reference curve (or leave-target-out comparison when feasible) separately from athlete-specific prediction. Record anchor(s), model type and exclusions. Do not infer missing performances as observed data.
 
+### Pace terminology
+
+Use the same terms in controls, legends, tooltips, tables, accessible names and summaries.
+
+| Term | Meaning |
+|---|---|
+| Actual result / actual pace | A recorded finish and its average pace at that event distance. |
+| Race reference / reference pace | A comparison based on a named race and date. Label converted values as equivalents. |
+| Goal time / goal pace | The athlete's chosen race ambition. Label conversions to other distances as goal equivalents. Reserve workout targets for prescribed steps. |
+| Work pace | Pace over completed work, with any athlete correction identified. Keep planned targets separate. |
+| LT1 / LT2 pace | A dated threshold reference with its evidence source. Proximity to that pace does not establish effort, purpose or a physiological measurement. |
+
+For the proposed M-019 view, use **Faster / In range / Slower** in that order. Name the comparison distance, source and bounds next to the legend. Expand to “Faster than the range”, “Within the range” and “Slower than the range” when space permits. For dated ranges that change across a period, show the bounds for each contributing session. Use “No reference” when comparison is unavailable. These labels describe relative pace only. Keep workout purpose and intensity zones independent. Use min/km for pace and s/km for signed differences, with positive meaning slower for work minus reference.
+
 ### Speed Ladder
 
 Maintain a race-based ladder (actual recent selected evidence, distinct from lifetime PBs) and fitness-based ladder (explicit estimates with confidence). Display times, paces, dates, evidence class and model reference. Compare actual/estimated vs expected time:

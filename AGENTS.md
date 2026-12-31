@@ -8,6 +8,7 @@ Build an explainable, local-first running analytics application that supports at
 
 - Maintain the [project tracker](docs/work-items/README.md) when work starts, changes review stage, becomes blocked or is accepted. Link the deliverable record, keep the board and register consistent and check phase exits against evidence. Record design approval before implementation and athlete acceptance before marking work complete.
 
+- Include a short lettered athlete testing guide with every feature delivery, both in the review record and the handoff. Give the navigation path, action, expected outcome, relevant missing-data case and how to undo any test edits. Distinguish automated checks from athlete sign-off.
 - Keep a separate review record in `docs/work-items/` for each deliverable, covering what changed, why, alternatives, checks, limitations and open questions. Stop for athlete review before the next deliverable unless explicitly authorised to batch them.
 - Check latest stable releases when selecting or updating tools, frameworks and dependencies. Lock tested versions and document compatibility exceptions.
 
@@ -31,6 +32,8 @@ Build an explainable, local-first running analytics application that supports at
 
 - Use `@/` for imports from frontend/src. Keep TypeScript paths as the source of truth for Vite and Vitest. Relative imports are fine for adjacent files that travel together, such as an isolated mutation fixture.
 - Use Tailwind theme tokens and co-locate reusable class recipes in `Component.styles.ts`. Keep component rules scoped, use global rules only for page defaults, and preserve keyboard focus and non-colour feedback.
+- Follow the [pace terminology](docs/analytics-methodology.md#pace-terminology) in athlete-facing copy, including chart legends and accessible labels.
+- Use labelled axes, units and aligned ticks on standalone plots. Reuse the shared axis styling with light borders, muted tick labels and medium-weight titles. Keep inline table bars and compact distribution bars axis-free when adjacent text already gives exact values. Check narrow layouts and flat series. Use labelled legends and values for charts without axes.
 - Put an accessible CalculationInfo popover beside new derived metrics. Explain inputs, units, interpretation and missing data. Keep important limitations visible outside the popover.
 - Separate unit, component and integration responsibilities. Use targeted mutation tests on consequential rules to assess assertion quality. Keep them separate from routine coverage checks and report the scope of mutation results.
 

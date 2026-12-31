@@ -6,6 +6,7 @@ import {
 	type TrendMetric,
 	type TrendPoint,
 } from "@/api/explorer";
+import { ChartAxes, ticks } from "@/ChartAxes";
 import { distance, duration } from "@/format";
 import * as styles from "@/TrainingTrends.styles";
 import { periodEnd } from "@/trainingCalendar";
@@ -30,13 +31,6 @@ const amount = (value: number | null, metric: TrendMetric) =>
 const range = (p: TrendPoint) => `${p.first} to ${p.through}`;
 const coverage = (p: TrendPoint) =>
 	`${p.value === null ? "Unavailable" : p.partial ? "Known subtotal" : "Complete"} · ${p.complete_days}/${p.days} complete days`;
-
-const shortDate = new Intl.DateTimeFormat(undefined, {
-	month: "short",
-	day: "numeric",
-	timeZone: "UTC",
-});
-const dateLabel = (day: string) => shortDate.format(new Date(day));
 
 function RollingPlot({
 	points,
@@ -334,14 +328,35 @@ export function TrainingTrends({
 						</p>
 					)}
 					<div className={styles.chart}>
-						<div className={styles.chartAxes} aria-hidden="true">
-							{[scale, scale / 2, 0].map((tick) => (
-								<div className={styles.gridLine} key={tick}>
-									<span>{axisValue(tick, metric, scale)}</span>
-								</div>
-							))}
-						</div>
-						<div className={styles.plot}>
+						<ChartAxes
+							yLabel={
+								labels[metric] +
+								(metric === "rpe" || metric === "trimp" ? " (AU)" : "")
+							}
+							xLabel={mode === "calendar" ? "Period ending" : "Through date"}
+							yTicks={ticks(
+								scale,
+								0,
+								(v) =>
+									mode === "calendar"
+										? (100 * (12 + 152 * (1 - v / scale))) / 176
+										: (100 * (164 - (152 * v) / scale)) / 172,
+								(v) => axisValue(v, metric, scale),
+							)}
+							xTicks={[
+								...new Set([
+									0,
+									Math.floor((points.length - 1) / 2),
+									points.length - 1,
+								]),
+							].map((i) => ({
+								at:
+									mode === "calendar"
+										? (100 * (i + 0.5)) / points.length
+										: 1.25 + (97.5 * i) / Math.max(1, points.length - 1),
+								label: mode === "calendar" ? points[i].last : points[i].through,
+							}))}
+						>
 							{mode === "calendar" ? (
 								<fieldset
 									className={styles.bars}
@@ -386,20 +401,7 @@ export function TrainingTrends({
 									select={select}
 								/>
 							)}
-							<div className={styles.dates} aria-hidden="true">
-								{[
-									...new Set([
-										0,
-										Math.floor(points.length / 2),
-										points.length - 1,
-									]),
-								].map((i) => (
-									<span key={points[i].last}>
-										{dateLabel(points[i].through)}
-									</span>
-								))}
-							</div>
-						</div>
+						</ChartAxes>
 					</div>
 					<div className={styles.legend}>
 						<span>

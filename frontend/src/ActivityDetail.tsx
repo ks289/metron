@@ -85,8 +85,6 @@ function Plot({ recording }: { recording: Detail["recording"] }) {
 					const unit = data.unit === "bpm" ? "bpm" : "min/km";
 					const format = (y: number) =>
 						signal === "hr" ? String(Math.round(y)) : duration(y);
-					const lo = Math.min(...display.map((p) => p.value));
-					const hi = Math.max(...display.map((p) => p.value));
 					return (
 						<>
 							{needsRestart && (
@@ -97,14 +95,6 @@ function Plot({ recording }: { recording: Detail["recording"] }) {
 							)}
 							{points.length ? (
 								<>
-									<div className="flex justify-between text-xs text-muted">
-										<span>
-											{title} ({unit})
-										</span>
-										<span>
-											{format(lo)}–{format(hi)}
-										</span>
-									</div>
 									<SignalChart
 										data={{ ...data, points: display }}
 										windowSeconds={windowSeconds}
@@ -112,11 +102,6 @@ function Plot({ recording }: { recording: Detail["recording"] }) {
 										title={title}
 										unit={unit}
 									/>
-									<div className="flex justify-between text-xs tabular-nums text-muted">
-										<span>{duration(data.start_s)}</span>
-										<span>Elapsed time</span>
-										<span>{duration(data.end_s)}</span>
-									</div>
 									{!needsRestart && windowSeconds === null && (
 										<p role="status">
 											Too few samples per window to smooth. Showing the original

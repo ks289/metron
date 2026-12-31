@@ -56,13 +56,13 @@ function ComparisonReport({
 			)}
 			{target ? (
 				<p className="text-sm">
-					Entered target · {distanceName(target.distance_mm / 1000)} ·{" "}
-					{time(target.finish_ms / 1000)}. Target equivalents extend to shorter
+					Entered goal · {distanceName(target.distance_mm / 1000)} ·{" "}
+					{time(target.finish_ms / 1000)}. Goal equivalents extend to shorter
 					distances.
 				</p>
 			) : (
 				<p className={styles.secondary}>
-					Enter a target distance and finish time, then calculate again to see
+					Enter a goal distance and finish time, then calculate again to see
 					goal comparisons.
 				</p>
 			)}
@@ -92,9 +92,9 @@ function ComparisonReport({
 								"Actual pace (sec/km)",
 								...(target
 									? [
-											"Target equivalent",
-											"Target pace (sec/km)",
-											"Actual vs target (sec/km)",
+											"Goal equivalent",
+											"Goal pace (sec/km)",
+											"Actual vs goal (sec/km)",
 										]
 									: []),
 							].map((label) => (
@@ -140,7 +140,7 @@ function ComparisonReport({
 							{[
 								"Distances",
 								"Actual gap",
-								...(target ? ["Target gap", "Actual minus target gap"] : []),
+								...(target ? ["Goal gap", "Actual minus goal gap"] : []),
 							].map((label) => (
 								<th key={label} scope="col">
 									{label}
@@ -174,7 +174,7 @@ function ComparisonReport({
 			<p className={styles.secondary}>
 				Positive actual gaps mean slower pace at the longer distance.
 				{target &&
-					" Target gaps are available up to the target distance. A dash indicates a missing input for that value."}
+					" Goal gaps are available up to the goal distance. A dash indicates a missing input for that value."}
 			</p>
 		</div>
 	);
@@ -214,11 +214,11 @@ export function PerformanceComparison({
 		const input = String(form.get("target-time") ?? "").trim();
 		const finish = parseFinish(input);
 		if ((distance || input) && (!distance || finish === null)) {
-			setInvalid("Choose a target distance and enter a valid finish time.");
+			setInvalid("Choose a goal distance and enter a valid finish time.");
 			return;
 		}
 		if (!anchor && !actuals.length && !distance) {
-			setInvalid("Choose a reference anchor, an actual result or a target.");
+			setInvalid("Choose a reference anchor, an actual result or a goal.");
 			return;
 		}
 		setInvalid("");
@@ -240,7 +240,7 @@ export function PerformanceComparison({
 			<p className={styles.secondary}>
 				Compare chosen performances against a fixed mathematical reference.
 				Review course and conditions before choosing comparable efforts. The
-				target applies to this comparison only.
+				goal applies to this comparison only.
 			</p>
 			<form className="mt-4 space-y-4" onSubmit={submit}>
 				<label className={styles.input}>
@@ -287,9 +287,9 @@ export function PerformanceComparison({
 					))}
 				</fieldset>
 				<fieldset className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-					<legend className="mb-2 text-sm font-medium">Target</legend>
+					<legend className="mb-2 text-sm font-medium">Goal</legend>
 					<label className={styles.input}>
-						Target distance
+						Goal distance
 						<select name="target-distance" className={field}>
 							<option value="">None</option>
 							{LADDER.map((distance) => (
@@ -300,7 +300,7 @@ export function PerformanceComparison({
 						</select>
 					</label>
 					<label className={styles.input}>
-						Target finish time
+						Goal time
 						<input name="target-time" className={field} placeholder="3:00:00" />
 					</label>
 				</fieldset>

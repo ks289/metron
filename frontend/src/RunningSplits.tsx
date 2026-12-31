@@ -109,7 +109,7 @@ export function RunningSplits({ recording: r }: { recording: Recording }) {
 						aria-label="Running-only kilometre splits"
 						className={styles.table}
 					>
-						<thead className="sticky top-0 bg-panel">
+						<thead className="sticky top-0 z-10 bg-panel">
 							<tr>
 								<th>Split</th>
 								<th>Distance</th>
@@ -130,10 +130,15 @@ export function RunningSplits({ recording: r }: { recording: Recording }) {
 											: "1 km"}
 									</td>
 									<td>{duration(s.time_s)}</td>
-									<td>
-										<div className="flex items-center gap-3">
-											{pace(s.pace_s_km)}
-											<span className="hidden h-2 flex-1 sm:block">
+									<td className="sm:w-1/2">
+										<div className="flex items-center gap-4">
+											<span className="shrink-0 sm:w-20">
+												{pace(s.pace_s_km)}
+											</span>
+											<span
+												aria-hidden="true"
+												className="hidden h-2 flex-1 sm:block"
+											>
 												<span
 													className="block h-full rounded-full bg-accent/60"
 													style={{ width: `${(100 * s.pace_s_km) / max}%` }}

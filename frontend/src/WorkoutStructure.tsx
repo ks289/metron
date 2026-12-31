@@ -1,5 +1,6 @@
 import { cell, table } from "@/App.styles";
 import type { Detail } from "@/api/explorer";
+import { TimeAxis } from "@/ChartAxes";
 import { duration, measurement } from "@/format";
 import * as styles from "@/WorkoutStructure.styles";
 
@@ -93,6 +94,7 @@ export function WorkoutStructure({
 									/>
 								))}
 							</div>
+							<TimeAxis end={last} />
 							{analysis.structure.main_s > 0 && (
 								<p className="text-sm text-muted">
 									Main effort · {duration(analysis.structure.main_s)} active

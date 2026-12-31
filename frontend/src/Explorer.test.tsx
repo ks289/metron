@@ -579,6 +579,11 @@ test("separates running kilometres, partial splits and timer pauses", async () =
 	const table = await screen.findByRole("table", {
 		name: "Running-only kilometre splits",
 	});
+	expect(
+		within(table)
+			.getAllByRole("columnheader")
+			.map((h) => h.textContent),
+	).toEqual(["Split", "Distance", "Time", "Pace"]);
 	expect(within(table).getByText("2 · partial")).toBeDefined();
 	expect(screen.getByText("0:43")).toBeDefined();
 	expect(

@@ -1,5 +1,6 @@
 import { type PointerEvent, useId, useMemo, useState } from "react";
 import type { Stream } from "@/api/explorer";
+import { ChartAxes, elapsedLabel, ticks } from "@/ChartAxes";
 import { duration } from "@/format";
 import * as styles from "@/SignalChart.styles";
 
@@ -152,141 +153,153 @@ export function SignalChart({
 	}
 
 	return (
-		<div className={styles.chart}>
-			<div
-				className="pointer-events-none absolute inset-0 rounded-md"
-				role="slider"
-				tabIndex={0}
-				aria-label={`Inspect ${title.toLowerCase()} samples`}
-				aria-describedby={instructions}
-				aria-valuemin={1}
-				aria-valuemax={entries.length}
-				aria-valuenow={Math.max(1, active + 1)}
-				aria-valuetext={valueText}
-				onBlur={() => select(-1)}
-				onKeyDown={(event) => {
-					const last = entries.length - 1;
-					const next = {
-						ArrowRight: Math.min(active + 1, last),
-						ArrowUp: Math.min(active + 1, last),
-						ArrowLeft: Math.max(active - 1, 0),
-						ArrowDown: Math.max(active - 1, 0),
-						Home: 0,
-						End: last,
-						Escape: -1,
-					}[event.key];
-					if (next === undefined) return;
-					event.preventDefault();
-					select(next);
-				}}
-			></div>
-			<span className="sr-only" id={instructions}>
-				Use arrow keys to inspect plotted samples. Home and End jump to the
-				first and last samples. Escape dismisses the label.
-				{gaps.length > 0 &&
-					" Dashed sections are estimated. Arrow keys also inspect their midpoints."}
-			</span>
-			<svg
-				viewBox="0 0 800 170"
-				className="block w-full rounded-md"
-				role="img"
-				aria-label={`${title} by elapsed time. ${gaps.length ? "Dashed sections are estimated across pauses or missing data." : "Gaps indicate discontinuous or missing values."}`}
-				onPointerMove={(event) => {
-					if (event.pointerType !== "touch") selectAt(event);
-				}}
-				onPointerUp={(event) => {
-					if (event.pointerType === "touch") selectAt(event);
-				}}
-				onPointerLeave={(event) => {
-					if (event.pointerType !== "touch") select(-1);
-				}}
-			>
-				{ranges.map(({ start_s, end_s }) => {
-					const first = Math.max(start_s, data.start_s);
-					const last = Math.min(end_s, data.end_s);
-					return first < last ? (
-						<rect
-							key={`${start_s}-${end_s}`}
-							x={x(first)}
-							y={10}
-							width={x(last) - x(first)}
-							height={145}
-							className="fill-accent/15"
-						/>
-					) : null;
-				})}
-				<title>{title} by elapsed time</title>
-				<path
-					d="M10,20H790 M10,87.5H790 M10,155H790"
-					stroke="var(--color-line)"
-					fill="none"
-				/>
-				<path d={path} stroke="currentColor" strokeWidth="2" fill="none" />
-				{gaps.map(({ before, after }) => (
-					<line
-						key={after.seq}
-						x1={x(before.elapsed_s)}
-						y1={y(before.value)}
-						x2={x(after.elapsed_s)}
-						y2={y(after.value)}
-						stroke="currentColor"
-						strokeWidth="2"
-						strokeDasharray="6 5"
-						opacity={0.65}
-					>
-						<title>Estimated across pause or gap</title>
-					</line>
-				))}
-				{points
-					.filter(
-						(p, i) =>
-							points[i - 1]?.segment !== p.segment &&
-							points[i + 1]?.segment !== p.segment,
-					)
-					.map((p) => (
-						<circle
-							key={p.seq}
-							cx={x(p.elapsed_s)}
-							cy={y(p.value)}
-							r="2.5"
-							fill="currentColor"
-						/>
-					))}
-				{selected && (
-					<g>
-						<line
-							x1={x(selected.elapsed_s)}
-							x2={x(selected.elapsed_s)}
-							y1="8"
-							y2="160"
-							stroke="currentColor"
-							strokeDasharray="5 5"
-						/>
-						<circle
-							cx={x(selected.elapsed_s)}
-							cy={y(selected.value)}
-							r="5"
-							fill="currentColor"
-							stroke="white"
-							strokeWidth="2"
-						/>
-					</g>
+		<div className="my-2 rounded-md bg-panel px-2">
+			<ChartAxes
+				xLabel={elapsedLabel(data.end_s)}
+				xTicks={ticks(
+					data.start_s,
+					data.end_s,
+					(t) => (100 * x(t)) / WIDTH,
+					duration,
 				)}
-			</svg>
-			{selected && (
-				<div
-					aria-hidden="true"
-					className={`${styles.tooltip} ${x(selected.elapsed_s) > WIDTH / 2 ? "left-2" : "right-2"}`}
-				>
-					<span className="font-medium">
-						{format(selected.value)} {unit}
+				yLabel={`${title} (${unit})`}
+				yTicks={ticks(hi, lo, (v) => (100 * y(v)) / 170, format)}
+			>
+				<div className={styles.chart}>
+					<div
+						className="pointer-events-none absolute inset-0 rounded-md"
+						role="slider"
+						tabIndex={0}
+						aria-label={`Inspect ${title.toLowerCase()} samples`}
+						aria-describedby={instructions}
+						aria-valuemin={1}
+						aria-valuemax={entries.length}
+						aria-valuenow={Math.max(1, active + 1)}
+						aria-valuetext={valueText}
+						onBlur={() => select(-1)}
+						onKeyDown={(event) => {
+							const last = entries.length - 1;
+							const next = {
+								ArrowRight: Math.min(active + 1, last),
+								ArrowUp: Math.min(active + 1, last),
+								ArrowLeft: Math.max(active - 1, 0),
+								ArrowDown: Math.max(active - 1, 0),
+								Home: 0,
+								End: last,
+								Escape: -1,
+							}[event.key];
+							if (next === undefined) return;
+							event.preventDefault();
+							select(next);
+						}}
+					></div>
+					<span className="sr-only" id={instructions}>
+						Use arrow keys to inspect plotted samples. Home and End jump to the
+						first and last samples. Escape dismisses the label.
+						{gaps.length > 0 &&
+							" Dashed sections are estimated. Arrow keys also inspect their midpoints."}
 					</span>
-					{aggregate && <span className="block text-muted">{aggregate}</span>}
-					<span className="ml-2 tabular-nums text-muted">
-						{duration(selected.elapsed_s)} elapsed
-					</span>
+					<svg
+						viewBox="0 0 800 170"
+						className="block min-h-36 w-full rounded-md"
+						preserveAspectRatio="none"
+						role="img"
+						aria-label={`${title} by elapsed time. ${gaps.length ? "Dashed sections are estimated across pauses or missing data." : "Gaps indicate discontinuous or missing values."}`}
+						onPointerMove={(event) => {
+							if (event.pointerType !== "touch") selectAt(event);
+						}}
+						onPointerUp={(event) => {
+							if (event.pointerType === "touch") selectAt(event);
+						}}
+						onPointerLeave={(event) => {
+							if (event.pointerType !== "touch") select(-1);
+						}}
+					>
+						{ranges.map(({ start_s, end_s }) => {
+							const first = Math.max(start_s, data.start_s);
+							const last = Math.min(end_s, data.end_s);
+							return first < last ? (
+								<rect
+									key={`${start_s}-${end_s}`}
+									x={x(first)}
+									y={10}
+									width={x(last) - x(first)}
+									height={145}
+									className="fill-accent/15"
+								/>
+							) : null;
+						})}
+						<title>{title} by elapsed time</title>
+						<path d={path} stroke="currentColor" strokeWidth="2" fill="none" />
+						{gaps.map(({ before, after }) => (
+							<line
+								key={after.seq}
+								x1={x(before.elapsed_s)}
+								y1={y(before.value)}
+								x2={x(after.elapsed_s)}
+								y2={y(after.value)}
+								stroke="currentColor"
+								strokeWidth="2"
+								strokeDasharray="6 5"
+								opacity={0.65}
+							>
+								<title>Estimated across pause or gap</title>
+							</line>
+						))}
+						{points
+							.filter(
+								(p, i) =>
+									points[i - 1]?.segment !== p.segment &&
+									points[i + 1]?.segment !== p.segment,
+							)
+							.map((p) => (
+								<circle
+									key={p.seq}
+									cx={x(p.elapsed_s)}
+									cy={y(p.value)}
+									r="2.5"
+									fill="currentColor"
+								/>
+							))}
+						{selected && (
+							<g>
+								<line
+									x1={x(selected.elapsed_s)}
+									x2={x(selected.elapsed_s)}
+									y1="8"
+									y2="160"
+									stroke="currentColor"
+									strokeDasharray="5 5"
+								/>
+								<circle
+									cx={x(selected.elapsed_s)}
+									cy={y(selected.value)}
+									r="5"
+									fill="currentColor"
+									stroke="white"
+									strokeWidth="2"
+								/>
+							</g>
+						)}
+					</svg>
+					{selected && (
+						<div
+							aria-hidden="true"
+							className={`${styles.tooltip} ${x(selected.elapsed_s) > WIDTH / 2 ? "left-2" : "right-2"}`}
+						>
+							<span className="font-medium">
+								{format(selected.value)} {unit}
+							</span>
+							{aggregate && (
+								<span className="block text-muted">{aggregate}</span>
+							)}
+							<span className="ml-2 tabular-nums text-muted">
+								{duration(selected.elapsed_s)} elapsed
+							</span>
+						</div>
+					)}
 				</div>
-			)}
+			</ChartAxes>
 		</div>
 	);
 }
