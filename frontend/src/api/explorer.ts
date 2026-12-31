@@ -89,6 +89,7 @@ const workoutAnalysis = shape({
 	hr_zone_revision: optional(integer),
 });
 const detail = shape({
+	treadmill: additive(bool),
 	workout_analysis: additive(workoutAnalysis),
 	classification_pending: additive(bool),
 	source_title: additive(string),
@@ -1175,6 +1176,7 @@ const comparedWorkout = shape({
 		hr_s: finite,
 		rpe: optional(finite),
 		rep_spread_s_km: optional(finite),
+		corrected: additive(bool),
 	}),
 });
 const workoutMatch = shape({
@@ -1521,4 +1523,132 @@ export const dismissRace = (id: string, dismissed: boolean) =>
 		new AbortController().signal,
 		{ method: "PUT" },
 		"/performance",
+	);
+
+const paceMap: Schema<Record<string, number>> = (
+	v,
+): v is Record<string, number> =>
+	typeof v === "object" &&
+	v !== null &&
+	!Array.isArray(v) &&
+	Object.values(v).every(finite);
+const indoorView = shape({
+	selection: integer,
+	processing: string,
+	revision: integer,
+	stale: bool,
+	marked: bool,
+	calibrated_m: optional(finite),
+	lap_total_m: optional(finite),
+	paces: paceMap,
+	reps: array(shape({ seq: integer, seconds: finite, metres: finite })),
+});
+export type IndoorView = typeof indoorView extends Schema<infer T> ? T : never;
+export const indoorPace = (id: string, signal: AbortSignal) =>
+	read(`/${id}/indoor-pace`, indoorView, signal);
+export const savePace = (
+	id: string,
+	{ selection, processing, revision }: IndoorView,
+	paces: Record<string, number>,
+) =>
+	read(`/${id}/indoor-pace`, indoorView, new AbortController().signal, {
+		method: "PUT",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ selection, processing, revision, paces }),
+	});
+const shapeEffort = shape({
+	id: string,
+	day: string,
+	environment: string,
+	seconds: array(finite),
+	recovery: array(finite),
+	pace: finite,
+	hr: optional(finite),
+	rpe: finite,
+	corrected: bool,
+});
+export type ShapeEffort =
+	typeof shapeEffort extends Schema<infer T> ? T : never;
+const currentShape = shape({
+	exponent: finite,
+	version: string,
+	through: string,
+	rows: array(
+		shape({
+			distance_m: finite,
+			best: optional(result),
+			history: array(
+				shape({
+					day: string,
+					reference_s: optional(finite),
+					race_s: optional(finite),
+					sets: integer,
+				}),
+			),
+			recent_sets: integer,
+			anchor_age_days: optional(integer),
+			four_week_delta_s: optional(finite),
+			matches: array(shapeEffort),
+			goal: shape({
+				target_s: optional(finite),
+				target_pace: optional(finite),
+				deficit: optional(finite),
+				reference_gap: optional(finite),
+				target_gap: optional(finite),
+				gap_difference: optional(finite),
+			}),
+			anchor: optional(result),
+			reference_s: optional(finite),
+			latest: optional(shapeEffort),
+			rep_band_s: optional(array(finite)),
+			previous: optional(shapeEffort),
+			change: optional(finite),
+		}),
+	),
+});
+export type ShapeRow = Awaited<ReturnType<typeof getShape>>["rows"][number];
+export const getShape = (
+	through: string,
+	trials: boolean,
+	signal: AbortSignal,
+	goal?: ReferenceTarget,
+) =>
+	read(
+		`/shape?${new URLSearchParams({ through, trials: String(trials), ...(goal ? { goal_m: String(goal.distance_mm / 1000), goal_ms: String(goal.finish_ms) } : {}) })}`,
+		currentShape,
+		signal,
+		undefined,
+		"/performance",
+	);
+
+const running = shape({
+	corrected_s: finite,
+	version: string,
+	issue: optional(string),
+	active_s: optional(finite),
+	pause_s: optional(finite),
+	running_s: optional(finite),
+	walking_s: optional(finite),
+	stationary_s: optional(finite),
+	uncertain_s: optional(finite),
+	running_m: optional(finite),
+	pace_s_km: optional(finite),
+	splits: array(
+		shape({
+			number: integer,
+			distance_m: finite,
+			time_s: finite,
+			pace_s_km: finite,
+		}),
+	),
+});
+export const getRunning = (
+	id: string,
+	selection: number,
+	signal: AbortSignal,
+) =>
+	read(
+		`/${encodeURIComponent(id)}/running?selection=${selection}`,
+		running,
+		signal,
 	);

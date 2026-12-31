@@ -10,8 +10,10 @@ import {
 	type Signal,
 } from "@/api/explorer";
 import { distance, duration, measurement, missing } from "@/format";
+import { IndoorPace } from "@/IndoorPace";
 import { RecordingIntensity } from "@/Intensity";
 import { LongRunEvidence } from "@/LongRuns";
+import { RunningSplits } from "@/RunningSplits";
 import { SessionPanel } from "@/Sessions";
 import { SignalChart } from "@/SignalChart";
 import { SimilarWorkouts } from "@/SimilarWorkouts";
@@ -224,6 +226,7 @@ function Laps({ recording }: { recording: Detail["recording"] }) {
 											"Distance",
 											"Timer",
 											"Elapsed",
+											"Timer pace",
 											"Avg HR",
 											"Cadence",
 										].map((label) => (
@@ -241,6 +244,9 @@ function Laps({ recording }: { recording: Detail["recording"] }) {
 												distance(lap.distance_m),
 												duration(lap.timer_s),
 												duration(lap.elapsed_s),
+												lap.timer_s && lap.distance_m
+													? `${duration((1000 * lap.timer_s) / lap.distance_m)}/km`
+													: missing,
 												measurement(lap.avg_hr_bpm, "bpm"),
 												measurement(lap.avg_cadence_steps_min, "spm"),
 											].map((value, i) => (
@@ -254,6 +260,7 @@ function Laps({ recording }: { recording: Detail["recording"] }) {
 																	"distance",
 																	"timer",
 																	"elapsed",
+																	"pace",
 																	"hr",
 																	"cadence",
 																][i]
@@ -329,6 +336,7 @@ function RecordingDetail({
 	const { recording: r, summary: s } = data;
 	const [changed, setChanged] = useState(0);
 	const [annotationChanged, setAnnotationChanged] = useState(0);
+	const [paceRevision, setPaceRevision] = useState(0);
 	const projection = useRequest(
 		useCallback(
 			(signal) => (changed ? getDetail(r.id, signal) : Promise.resolve(data)),
@@ -419,10 +427,18 @@ function RecordingDetail({
 				analysis={display.workout_analysis}
 				pending={display.classification_pending}
 			/>
-			<SimilarWorkouts id={r.id} />
+			{data.treadmill && (
+				<IndoorPace
+					id={r.id}
+					selection={r.selection}
+					onChange={() => setPaceRevision((v) => v + 1)}
+				/>
+			)}
+			<SimilarWorkouts key={`comparisons-${paceRevision}`} id={r.id} />
 			<LongRunEvidence id={r.id} />
 			<RecordingIntensity activity={r.id} selection={r.selection} />
 			<Plot recording={r} />
+			<RunningSplits key={`splits-${paceRevision}`} recording={r} />
 			<Laps recording={r} />
 			<details className="mt-7 rounded-lg border border-line p-4 text-sm">
 				<summary className="cursor-pointer font-medium">

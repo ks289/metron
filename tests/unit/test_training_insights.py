@@ -79,10 +79,10 @@ def test_recorded_laps_distinguish_repetitions_from_pauses(moving):
 
     work = (1000, 230, 160)
     recovery = (200 if moving else 0, 90, 130)
-    raw = [work, recovery, work, recovery, work]
+    raw = [(*lap, i, "interval") for i, lap in enumerate([work, recovery, work, recovery, work])]
     db = SimpleNamespace(execute=lambda *_: SimpleNamespace(fetchall=lambda: raw))
     row = SimpleNamespace(processing=uuid4(), summary=SimpleNamespace(timer_duration_s=870))
-    expected = ((work,) * 3, (90, 90)) if moving else ((), ())
+    expected = ((work,) * 3, (90, 90), (0, 2, 4)) if moving else ((), (), ())
     assert lap_pattern(cast(Connection, db), cast(Recording, row)) == expected
 
 

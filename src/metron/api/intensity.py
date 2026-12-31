@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, timedelta
 from itertools import groupby
 from operator import itemgetter
 from typing import Annotated
@@ -15,8 +15,8 @@ from pydantic import BaseModel, Field
 from metron.api.explorer import reading, selected
 from metron.api.training_summary import read_summary, reporting_window
 from metron.api.workout_refresh import schedule
-from metron.domain import intensity, training_summary
-from metron.persistence import explorer, zones
+from metron.domain import intensity, running, training_summary
+from metron.persistence import explorer, indoor, sessions, zones
 from metron.persistence.errors import Reason, StorageError
 from metron.persistence.schema import Connection
 
@@ -147,7 +147,7 @@ def axis_view(value: intensity.Axis, eligible_seconds: float) -> Axis:
 def streams(db: Connection, ids: list[UUID]):
     # Bind all selected processing IDs and scan in batches, once per stream.
     samples = db.execute(
-        """SELECT processing_id,recorded_at,speed_m_s,hr_bpm,altitude_m,distance_m
+        """SELECT processing_id,recorded_at,speed_m_s,hr_bpm,altitude_m,distance_m,cadence_steps_min
            FROM metron.metron.activity_sample WHERE processing_id=ANY(?)
            ORDER BY processing_id,seq""",
         [ids],
@@ -289,3 +289,28 @@ def period(
             )
     except duckdb.Error:
         raise HTTPException(503, "intensity_unavailable") from None
+
+
+@router.get("/activities/{identifier}/running")
+def running_splits(
+    identifier: UUID, selection: Annotated[int, Query(ge=1)], request: Request, response: Response
+) -> running.Breakdown:
+    with reading(request, response) as (owner, db):
+        _, pid, start = selected(db, identifier, selection)
+        row = next(explorer.read_recordings(db, owner, identifier))
+        edit = indoor.current(db, row) if indoor.is_treadmill(row) else None
+        corrections = ()
+        if edit and edit.paces and indoor.matches(edit, row):
+            corrections = tuple(
+                running.Correction(
+                    start + timedelta(seconds=lap.start_s),
+                    start + timedelta(seconds=lap.end_s),
+                    edit.paces[lap.seq],
+                )
+                for lap in sessions.laps(db, row)
+                if lap.seq in edit.paces
+            )
+        samples, events = streams(db, [pid])
+        return running.breakdown(
+            samples.get(pid, []), events.get(pid, []), row.summary.timer_duration_s, corrections
+        )

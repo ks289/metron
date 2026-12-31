@@ -22,6 +22,7 @@ class Workout:
     prescription: Prescription
     blocks: tuple[Block, ...]
     lap_work: tuple[tuple[float, float, int | None], ...] = ()
+    sequences: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -44,35 +45,45 @@ def environment(row: explorer.Recording) -> str:
     return "outdoor" if row.summary.indoor is False else "unknown"
 
 
-def work_lap(d, t):
-    return d and t and d >= 300 and t >= 45
-
-
 def lap_pattern(db: Connection, row: explorer.Recording):
     # Compare recorded lap summaries even when FIT timestamps cannot pin a chart
     # segment. Require moving recoveries and enough of the recording to reconcile.
     laps = db.execute(
         """
-        SELECT distance_m,timer_s,avg_hr_bpm FROM metron.metron.activity_lap
+        SELECT distance_m,timer_s,avg_hr_bpm,seq,intensity FROM metron.metron.activity_lap
         WHERE processing_id=? ORDER BY seq
     """,
         [row.processing],
     ).fetchall()
     timer = row.summary.timer_duration_s
-    if not timer or abs(sum(t or 0 for _, t, _ in laps) - timer) > max(5, timer * 0.04):
-        return (), ()
-    main = [(i, d, t, hr) for i, (d, t, hr) in enumerate(laps) if work_lap(d, t)]
+    if not timer or abs(sum(t or 0 for _, t, *_ in laps) - timer) > max(5, timer * 0.04):
+        return (), (), ()
+    # Explicit work/recovery labels take priority over the distance heuristic.
+    marked = any(lap[4] == "active" for lap in laps) and any(
+        lap[4] in ("recovery", "rest") for lap in laps
+    )
+    main = [
+        (i, d, t, hr)
+        for i, (d, t, hr, _, label) in enumerate(laps)
+        if d and t and (label == "active" if marked else d >= 300 and t >= 45)
+    ]
+    if marked and any(label == "active" and (not d or not t) for d, t, _, _, label in laps):
+        return (), (), ()
     if len(main) < 3:
-        return (), ()
+        return (), (), ()
     recoveries = []
     for (i, d, t, _), (j, _, _, _) in zip(main, main[1:], strict=False):
         mid = laps[i + 1 : j]
-        seconds = sum(s or 0 for _, s, _ in mid)
-        metres = sum(m or 0 for m, _, _ in mid)
+        seconds = sum(s or 0 for _, s, *_ in mid)
+        metres = sum(m or 0 for m, *_ in mid)
         if not 20 <= seconds <= 360 or not 0 < metres / seconds < d / t * 0.8:
-            return (), ()
+            return (), (), ()
         recoveries.append(seconds)
-    return tuple((d, t, hr) for _, d, t, hr in main), tuple(recoveries)
+    return (
+        tuple((d, t, hr) for _, d, t, hr in main),
+        tuple(recoveries),
+        tuple(laps[i][3] for i, *_ in main),
+    )
 
 
 def prepare(db: Connection, cat: Catalogue, anchor: UUID) -> Workout | None:
@@ -108,7 +119,7 @@ def prepare(db: Connection, cat: Catalogue, anchor: UUID) -> Workout | None:
     recovery = tuple(b for b in blocks if b.role == "recovery")
     env = environment(row)
     if not (member and member.segments) and purpose == "Intervals":
-        lap_work, lap_recovery = lap_pattern(db, row)
+        lap_work, lap_recovery, sequences = lap_pattern(db, row)
         if lap_work:
             return Workout(
                 anchor,
@@ -124,6 +135,7 @@ def prepare(db: Connection, cat: Catalogue, anchor: UUID) -> Workout | None:
                 ),
                 (),
                 lap_work,
+                sequences,
             )
     if not work or len(work) > 60:
         return None
@@ -179,18 +191,7 @@ def apply_actuals(db: Connection, w: Workout, parts: list[sessions.Slice]) -> bo
     edit = indoor.current(db, w.row)
     if not edit or not edit.paces or not indoor.matches(edit, w.row):
         return False
-    if w.lap_work:
-        # Recover exact source indices using the same selection as lap_pattern.
-        indices = [
-            seq
-            for seq, d, t in db.execute(
-                "SELECT seq,distance_m,timer_s FROM metron.metron.activity_lap WHERE processing_id=? ORDER BY seq",
-                [w.row.processing],
-            ).fetchall()
-            if work_lap(d, t)
-        ]
-    else:
-        indices = [b.lap for b in w.blocks]
+    indices = w.sequences if w.lap_work else tuple(b.lap for b in w.blocks)
     changed = False
     for i, (seq, part) in enumerate(zip(indices, parts, strict=True)):
         if seq is not None and seq in edit.paces and part.timer_s:

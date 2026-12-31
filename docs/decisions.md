@@ -26,7 +26,7 @@ Baseline compiled 2026-12-19.
 | D-011 | Agreed | Assess personal progression, performance balance and goal relevance together; no initial external population benchmarks. |
 | D-012 | Agreed | Evidence categories measured/observed/estimated/inferred; per-metric confidence uses quality/completeness, recency, repeatability, agreement of independent metrics and confounders. |
 | D-013 | Agreed | Short 2–6 weeks, medium 6–16 weeks, long 6–24 months+, rolling windows + blocks and full record accessible. |
-| D-014 | Agreed | The first Riegel reference fixes the exponent at 1.06 with an athlete-selected actual anchor. Progress to athlete-specific models as data permits. Support race- and fitness-based ladders while keeping actuals and PBs distinct from estimated fitness. |
+| D-014 | Agreed | The first Riegel reference fixes the exponent at 1.06 with an athlete-selected actual anchor. Progress to athlete-specific models as data permits. Support race- and fitness-based ladders while keeping actuals and PBs distinct from estimated fitness. [M-018 Gate B](work-items/M-018.md#gate-b) shows dated references and direct comparisons while workout-adjusted predictions await validation. |
 | D-015 | Agreed | Speed Gap: target-backwards shorter-distance equivalents, adjacent pace differentials, actual gaps vs target gaps. Distinguish equivalence, prediction and goal. |
 | D-016 | Agreed | Record conditions and adjust only where reliable; otherwise qualify/exclude. Marathon-specific conversion assessed separately. |
 | D-017 | Default | Keep a reference curve independent of fitted prediction to make potential weak links visible. Exact exponent and fitting rules are provisional. |

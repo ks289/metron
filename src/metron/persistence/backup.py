@@ -87,7 +87,7 @@ def _inventory(root: Path, *, extras: set[str]) -> Inventory:
     return result
 
 
-LEGACY_SCHEMAS = (6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+LEGACY_SCHEMAS = (6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)
 
 
 def _audit(root: Path) -> int:

@@ -34,6 +34,7 @@ function Evidence({ workout }: { workout: ComparedWorkout }) {
 		<>
 			<p className={styles.muted}>
 				{p.environment} · {p.pace_basis.replaceAll("_", " ")}
+				{e.corrected && " · Athlete-corrected pace"}
 			</p>
 			<p className={styles.muted}>
 				Work · {p.work.map(describe).join(" / ")}

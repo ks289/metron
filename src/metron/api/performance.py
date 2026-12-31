@@ -10,7 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, R
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel, Field
 
-from metron.analytics import workout_comparison as comparison
+from metron.analytics import workout_comparison
 from metron.api.sessions import catalogue
 from metron.api.workout_refresh import schedule
 from metron.performance import ladder, reference, shape
@@ -180,8 +180,18 @@ def dismiss(activity: UUID, dismissed: bool, request: Request, response: Respons
 
 @router.get("/shape")
 def current_shape(
-    through: date, request: Request, response: Response, trials: bool = False
+    through: date,
+    request: Request,
+    response: Response,
+    trials: bool = False,
+    goal_m: float | None = None,
+    goal_ms: Annotated[int | None, Query(gt=0, le=604800000)] = None,
 ) -> shape.Shape:
+    if (goal_m is None) != (goal_ms is None) or (
+        goal_m is not None and goal_m not in reference.LADDER
+    ):
+        raise HTTPException(422, "invalid_goal")
+    target = reference.Mark(goal_m, goal_ms / 1000) if goal_ms and goal_m else None
     with access(request, response) as db:
         results = performance.through(db, through)
         cat = catalogue(db, request.app.state.database)
@@ -202,15 +212,15 @@ def current_shape(
                 or r.local_date > through
             ):
                 continue
-            item = comparison.prepare(db, cat, uid)
+            item = workout_comparison.prepare(db, cat, uid)
             if item and item.lap_work and item.row.local_date and item.row.local_date <= through:
                 workouts.append(item)
-        executions = comparison.executions(db, cat, workouts)
+        executions = workout_comparison.executions(db, cat, workouts)
         efforts = []
         for item in workouts:
             e, _ = executions[item.anchor]
             row = item.row
-            environment = comparison.environment(row)
+            environment = workout_comparison.environment(row)
             if environment == "unknown":
                 environment = row.listing_environment
             if (
@@ -236,4 +246,4 @@ def current_shape(
                 )
             )
         selected = [r for r in results if (r.kind == "trial" or r.timing == "self_timed") == trials]
-        return shape.build(through, selected, efforts, performance.exclusions(db))
+        return shape.build(through, selected, efforts, performance.exclusions(db), target)

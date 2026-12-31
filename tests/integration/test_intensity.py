@@ -16,7 +16,7 @@ ROOT = "/api/v1"
 ZONES = ROOT + "/training/zones"
 
 
-def synthetic_fit(start, distance, speed, *, elapsed=6, subtype="generic", rpe=None):
+def synthetic_fit(start, distance, speed, *, elapsed=6, subtype="generic", rpe=None, laps=()):
     encoder = Encoder()
     encoder.write_mesg(
         dict(
@@ -30,6 +30,21 @@ def synthetic_fit(start, distance, speed, *, elapsed=6, subtype="generic", rpe=N
             workout_rpe=rpe,
         )
     )
+    at = start
+    for metres, seconds, role in laps:
+        encoder.write_mesg(
+            dict(
+                mesg_num=19,
+                start_time=at,
+                timestamp=at + seconds,
+                total_distance=metres,
+                total_timer_time=seconds,
+                total_elapsed_time=seconds,
+                avg_heart_rate=160,
+                intensity=role,
+            )
+        )
+        at += seconds
     for delay in sorted({0, 1, 2, 4, 5, 6, elapsed}):
         encoder.write_mesg(
             dict(

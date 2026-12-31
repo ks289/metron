@@ -15,6 +15,7 @@ from metron.ingestion.garmin.mapping import MappingError
 from metron.ingestion.garmin.personal import PilotError
 from metron.persistence import explorer
 from metron.persistence.archive import ArchiveError
+from metron.persistence.indoor import is_treadmill
 from metron.persistence.store import StorageError
 
 router = APIRouter(prefix="/activities")
@@ -43,6 +44,7 @@ class Page(BaseModel):
 
 
 class Detail(BaseModel):
+    treadmill: bool
     recording: Row
     summary: Summary
     laps: int
@@ -235,6 +237,7 @@ def detail(identifier: UUID, request: Request, response: Response) -> Detail:
             is not None
         )
         return Detail(
+            treadmill=is_treadmill(record),
             recording=row(record),
             summary=record.summary,
             laps=counts[0],

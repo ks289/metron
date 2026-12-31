@@ -55,7 +55,7 @@ class Match(BaseModel):
 
 
 class WorkoutReport(BaseModel):
-    version: str = insight.VERSION
+    version: str = "workout-comparison-v2"
     anchor: SessionView | None = None
     close: list[Match] = []
     qualified: list[Match] = []

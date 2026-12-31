@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
 	screen,
+	waitFor,
 	within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "@/App";
 import { duration } from "@/format";
+import { RunningSplits } from "@/RunningSplits";
 
 const id = "00000000-0000-0000-0000-000000000001";
 const row = {
@@ -208,7 +211,7 @@ test("shows selected evidence, updates the signal and reports a stale selection"
 });
 
 test("appends more records automatically and applies a new filter immediately", async () => {
-	let intersection: () => void = () => {};
+	let intersection: (() => void) | undefined;
 	vi.stubGlobal(
 		"IntersectionObserver",
 		class {
@@ -248,8 +251,11 @@ test("appends more records automatically and applies a new filter immediately", 
 		});
 	render(<App />);
 	await screen.findByRole("button", { name: "Load more" });
-	intersection();
-	intersection();
+	await waitFor(() => expect(intersection).toBeDefined());
+	act(() => {
+		intersection?.();
+		intersection?.();
+	});
 	const next = await screen.findByRole("link", { name: "Easy run" });
 	expect(next.getAttribute("href")).toContain("cursor%3Dnext");
 	expect(screen.getAllByRole("link", { name: row.title })).toHaveLength(1);
@@ -547,4 +553,44 @@ test("nests one session across pages, filters its parts and restores member focu
 	expect(document.activeElement).toBe(
 		screen.getByRole("link", { name: "Run to gym" }),
 	);
+});
+
+test("separates running kilometres, partial splits and timer pauses", async () => {
+	vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+		Response.json({
+			version: "fixture",
+			issue: null,
+			active_s: 1500,
+			pause_s: 43,
+			running_s: 450,
+			walking_s: 600,
+			stationary_s: 400,
+			uncertain_s: 50,
+			running_m: 1500,
+			pace_s_km: 300,
+			corrected_s: 300,
+			splits: [
+				{ number: 1, time_s: 300, distance_m: 1000, pace_s_km: 300 },
+				{ number: 2, time_s: 150, distance_m: 500, pace_s_km: 300 },
+			],
+		}),
+	);
+	render(<RunningSplits recording={row} />);
+	const table = await screen.findByRole("table", {
+		name: "Running-only kilometre splits",
+	});
+	expect(within(table).getByText("2 · partial")).toBeDefined();
+	expect(screen.getByText("0:43")).toBeDefined();
+	expect(
+		screen.getByText(/Saved treadmill pace applied to 5:00/),
+	).toBeDefined();
+});
+
+test("explains a missing splits route on an older server", async () => {
+	vi.spyOn(globalThis, "fetch").mockResolvedValue(
+		Response.json({ detail: "Not Found" }, { status: 404 }),
+	);
+	render(<RunningSplits recording={row} />);
+	expect(await screen.findByText("./start.sh")).toBeDefined();
+	expect(screen.queryByText("Retry splits")).toBeNull();
 });

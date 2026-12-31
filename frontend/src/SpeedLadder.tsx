@@ -9,6 +9,7 @@ import {
 	type RaceRung,
 } from "@/api/explorer";
 import { CalculationInfo } from "@/CalculationInfo";
+import { CurrentShape } from "@/CurrentShape";
 import { localDate } from "@/format";
 import * as styles from "@/Performance.styles";
 import {
@@ -197,6 +198,7 @@ function Progression({
 
 export function SpeedLadder({ onReview }: { onReview: Review }) {
 	const [day, setDay] = useState(() => localDate(new Date()));
+	const [shape, setShape] = useState(false);
 	const [months, setMonths] = useState(12);
 	const [known, setKnown] = useState(false);
 	const [trials, setTrials] = useState(false);
@@ -256,147 +258,171 @@ export function SpeedLadder({ onReview }: { onReview: Review }) {
 						}}
 					/>
 				</label>
-				<label className={styles.input}>
-					Recent window
-					<select
-						className={field}
-						value={months}
-						onChange={(e) => setMonths(Number(e.target.value))}
-					>
-						{[3, 6, 12, 18, 24, 36].map((n) => (
-							<option value={n} key={n}>
-								{n} months
-							</option>
-						))}
-					</select>
-				</label>
-				<label className={styles.input}>
-					History basis
-					<select
-						className={field}
-						value={known ? "saved" : "corrected"}
-						onChange={(e) => setKnown(e.target.value === "saved")}
-					>
-						<option value="corrected">Latest corrections</option>
-						<option value="saved">Known by day end (UTC)</option>
-					</select>
-				</label>
+				{!shape && (
+					<>
+						{" "}
+						<label className={styles.input}>
+							Recent window
+							<select
+								className={field}
+								value={months}
+								onChange={(e) => setMonths(Number(e.target.value))}
+							>
+								{[3, 6, 12, 18, 24, 36].map((n) => (
+									<option value={n} key={n}>
+										{n} months
+									</option>
+								))}
+							</select>
+						</label>
+						<label className={styles.input}>
+							History basis
+							<select
+								className={field}
+								value={known ? "saved" : "corrected"}
+								onChange={(e) => setKnown(e.target.value === "saved")}
+							>
+								<option value="corrected">Latest corrections</option>
+								<option value="saved">Known by day end (UTC)</option>
+							</select>
+						</label>
+					</>
+				)}
 			</div>
-			{request.phase === "loading" && <p role="status">Loading ladder…</p>}
-			{request.phase === "failed" && (
-				<p role="status">
-					Ladder unavailable.{" "}
+			<fieldset className="flex gap-2" aria-label="Matrix view">
+				{["Race history", "Current shape"].map((name, index) => (
 					<button
+						key={name}
 						type="button"
-						className={styles.link}
-						onClick={() => setRetry(retry + 1)}
+						aria-pressed={shape === Boolean(index)}
+						className={styles.chip}
+						onClick={() => setShape(Boolean(index))}
 					>
-						Retry ladder
+						{name}
 					</button>
-				</p>
-			)}
-			{data && (
+				))}
+			</fieldset>
+			{shape ? (
+				<CurrentShape day={day} trials={trials} />
+			) : (
 				<>
-					{anchors.length === 0 ? (
-						<p>No timed results for this selection.</p>
-					) : (
+					{request.phase === "loading" && <p role="status">Loading ladder…</p>}
+					{request.phase === "failed" && (
+						<p role="status">
+							Ladder unavailable.{" "}
+							<button
+								type="button"
+								className={styles.link}
+								onClick={() => setRetry(retry + 1)}
+							>
+								Retry ladder
+							</button>
+						</p>
+					)}
+					{data && (
 						<>
-							<RaceMatrix
-								rows={data.rows}
-								anchors={anchors}
-								exponent={data.exponent}
-							/>
-							<h3 className="font-semibold">Results and pace gaps</h3>
-							<p className={styles.secondary}>
-								Recent finishes must be marked Representative since {data.first}
-								. Select a distance to review.
-							</p>
-							<div className={styles.tableFrame}>
-								<table className={styles.table} aria-label="Race ladder">
-									<thead>
-										<tr>
-											<th>Distance</th>
-											<th>Personal best</th>
-											<th>Recent</th>
+							{anchors.length === 0 ? (
+								<p>No timed results for this selection.</p>
+							) : (
+								<>
+									<RaceMatrix
+										rows={data.rows}
+										anchors={anchors}
+										exponent={data.exponent}
+									/>
+									<h3 className="font-semibold">Results and pace gaps</h3>
+									<p className={styles.secondary}>
+										Recent finishes must be marked Representative since{" "}
+										{data.first}. Select a distance to review.
+									</p>
+									<div className={styles.tableFrame}>
+										<table className={styles.table} aria-label="Race ladder">
+											<thead>
+												<tr>
+													<th>Distance</th>
+													<th>Personal best</th>
+													<th>Recent</th>
 
-											<th>
-												PB gap
-												<br />
-												s/km
-											</th>
-											<th>
-												Recent gap
-												<br />
-												s/km
-											</th>
-										</tr>
-									</thead>
-									<tbody>
-										{data.rows.map((item) => {
-											const pending = item.history.findLast(
-												(p) => p.recent && !p.result.relevance,
-											);
-											return (
-												<tr
-													key={item.distance_m}
-													className={item === row ? "bg-panel" : ""}
-												>
-													<th scope="row">
-														<button
-															type="button"
-															aria-pressed={item === row}
-															className={styles.link}
-															onClick={() => setDistance(item.distance_m)}
-														>
-															{distanceName(item.distance_m)}
-														</button>
+													<th>
+														PB gap
+														<br />
+														s/km
 													</th>
-													<td>
-														{item.best ? (
-															<Mark result={item.best} />
-														) : (
-															"No mark"
-														)}
-													</td>
-													<td>
-														{item.selected ? (
-															<Mark result={item.selected} />
-														) : pending && !known ? (
-															<button
-																type="button"
-																className={styles.link}
-																onClick={() => onReview(pending.result)}
-															>
-																Review {pending.result.event_day}
-															</button>
-														) : (
-															"—"
-														)}
-													</td>
-
-													<td>{gap(item.best_gap)}</td>
-													<td>{gap(item.selected_gap)}</td>
+													<th>
+														Recent gap
+														<br />
+														s/km
+													</th>
 												</tr>
-											);
-										})}
-									</tbody>
-								</table>
-							</div>
-							{row && (
-								<Progression
-									key={row.distance_m}
-									row={row}
-									known={known}
-									onReview={onReview}
-								/>
+											</thead>
+											<tbody>
+												{data.rows.map((item) => {
+													const pending = item.history.findLast(
+														(p) => p.recent && !p.result.relevance,
+													);
+													return (
+														<tr
+															key={item.distance_m}
+															className={item === row ? "bg-panel" : ""}
+														>
+															<th scope="row">
+																<button
+																	type="button"
+																	aria-pressed={item === row}
+																	className={styles.link}
+																	onClick={() => setDistance(item.distance_m)}
+																>
+																	{distanceName(item.distance_m)}
+																</button>
+															</th>
+															<td>
+																{item.best ? (
+																	<Mark result={item.best} />
+																) : (
+																	"No mark"
+																)}
+															</td>
+															<td>
+																{item.selected ? (
+																	<Mark result={item.selected} />
+																) : pending && !known ? (
+																	<button
+																		type="button"
+																		className={styles.link}
+																		onClick={() => onReview(pending.result)}
+																	>
+																		Review {pending.result.event_day}
+																	</button>
+																) : (
+																	"—"
+																)}
+															</td>
+
+															<td>{gap(item.best_gap)}</td>
+															<td>{gap(item.selected_gap)}</td>
+														</tr>
+													);
+												})}
+											</tbody>
+										</table>
+									</div>
+									{row && (
+										<Progression
+											key={row.distance_m}
+											row={row}
+											known={known}
+											onReview={onReview}
+										/>
+									)}
+								</>
 							)}
+							<p className="text-xs text-muted">
+								{data.version} · {data.reference_version} ·{" "}
+								{data.unknown_timing} excluded for unknown timing. Custom
+								distances can anchor a reference only.
+							</p>
 						</>
 					)}
-					<p className="text-xs text-muted">
-						{data.version} · {data.reference_version} · {data.unknown_timing}{" "}
-						excluded for unknown timing. Custom distances can anchor a reference
-						only.
-					</p>
 				</>
 			)}
 		</section>

@@ -137,3 +137,85 @@ def test_surface_does_not_change_weight(efforts):
     assert families(pooled(mixed), race, race + 70 * DAY, 3000, False)[0][0] == pytest.approx(
         234 / 240
     )
+
+
+def test_dated_evidence_respects_surface_parity_and_exclusions():
+    from metron.performance.shape import Effort as Observation
+    from metron.performance.shape import build
+
+    end = date(2026, 12, 31)
+    latest = Observation(
+        id=UUID(int=3),
+        session=UUID(int=4),
+        day=end,
+        environment="treadmill",
+        seconds=(480,) * 3,
+        recovery=(120, 120),
+        pace=230,
+        hr=165,
+        rpe=7,
+        corrected=True,
+    )
+    prior = latest.model_copy(
+        update=dict(
+            id=UUID(int=5),
+            session=UUID(int=6),
+            day=end - DAY,
+            environment="outdoor",
+            hr=160,
+            rpe=6,
+            pace=241,
+        )
+    )
+    pair = [prior, latest]
+    rows = build(end, [], pair, set()).rows
+    assert len(rows) == 6 and rows[4].change == -11 and rows[4].anchor is None
+    assert rows[5].latest is None and rows[0].latest is None
+    assert build(end - DAY, [], pair, set()).rows[4].latest == prior
+    assert build(end, [], pair, {f"pair:{latest.session}:{prior.session}"}).rows[4].previous is None
+    for change in (
+        dict(hr=None),
+        dict(hr=159),
+        dict(rpe=5),
+        dict(recovery=(50, 50)),
+        dict(session=latest.session),
+    ):
+        assert (
+            build(end, [], [latest, prior.model_copy(update=change)], set()).rows[4].change is None
+        )
+
+
+def test_history_uses_dated_anchors_and_keeps_goals_independent():
+    from metron.performance.reference import Mark
+    from metron.performance.shape import build
+    from metron.persistence.performance import Result
+
+    day = date(2026, 7, 12)
+    first = Result(
+        event_day=day - 28 * DAY,
+        event_name="Fixture",
+        finish_ms=1200000,
+        distance_mm=5000000,
+        kind="race",
+        timing="chip",
+        effort="Maximal",
+        relevance="Representative",
+        revision=1,
+        result_id=UUID(int=1),
+        saved_at=datetime(2026, 7, 15, tzinfo=UTC),
+    )
+    results = [
+        first,
+        first.model_copy(update=dict(event_day=day, finish_ms=1170000, result_id=UUID(int=2))),
+        first.model_copy(
+            update=dict(event_day=day + DAY, finish_ms=1100000, result_id=UUID(int=3))
+        ),
+    ]
+    rows = build(day, results, [], set(), Mark(5000, 1150)).rows
+    r = rows[2]
+    assert r.best == results[1] and r.four_week_delta_s == -30
+    assert [p.reference_s for p in r.history] == [1200] * 4 + [1170]
+    assert r.goal.deficit == 4 and rows[3].goal.target_s is None
+    assert r.model_dump(exclude={"goal"}) == build(day, results, [], set()).rows[2].model_dump(
+        exclude={"goal"}
+    )

@@ -24,9 +24,6 @@ class Rep(BaseModel):
     metres: float
     hr: int | None
 
-    def distance(self, paces: dict[int, float]) -> float:
-        return self.seconds * 1000 / paces[self.seq] if self.seq in paces else self.metres
-
 
 class View(Edit):
     stale: bool
@@ -43,7 +40,8 @@ def is_treadmill(row: Recording) -> bool:
 def current(db: Connection, row: Recording) -> Edit | None:
     head = db.execute(
         """SELECT selection_no, processing_id, revision, laps, seconds_per_km
-        FROM metron.metron.indoor_pace_revision WHERE activity_id=? ORDER BY revision DESC LIMIT 1""",
+        FROM metron.metron.indoor_pace_revision WHERE activity_id=?
+        ORDER BY revision DESC LIMIT 1""",
         [row.id],
     ).fetchone()
     if not head:
@@ -69,7 +67,7 @@ def view(db: Connection, row: Recording) -> View:
         FROM metron.metron.activity_lap WHERE processing_id=? ORDER BY seq""",
         [row.processing],
     ).fetchall()
-    marked = any(l[4] == "active" for l in laps)
+    marked = any(lap[4] == "active" for lap in laps)
     reps = [
         Rep(seq=i, seconds=t, metres=d, hr=h)
         for i, t, d, h, label in laps
@@ -84,8 +82,8 @@ def view(db: Connection, row: Recording) -> View:
         reps=reps,
         marked=marked,
         calibrated_m=row.summary.distance_m,
-        lap_total_m=sum(l[2] for l in laps)
-        if laps and all(l[2] is not None for l in laps)
+        lap_total_m=sum(lap[2] for lap in laps)
+        if laps and all(lap[2] is not None for lap in laps)
         else None,
     )
 

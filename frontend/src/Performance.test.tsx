@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import {
 	cleanup,
 	fireEvent,
@@ -8,7 +9,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "@/App";
+import { IndoorPace } from "@/IndoorPace";
 import { parseFinish } from "@/performanceFormat";
+import { SpeedLadder } from "@/SpeedLadder";
 
 const id = "17ab130b-9010-4fd0-a3f4-2a6faac18087";
 const activity = "6d2ff603-fa84-48be-a912-4b6ba96321e9";
@@ -491,4 +494,120 @@ test("a discovery opens an unsaved draft without treating recorded distance or e
 	expect(fetch.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(
 		false,
 	);
+});
+
+test("switches the matrix to linked workout observations without projecting a finish", async () => {
+	const work = {
+		id: activity,
+		day: "2026-12-31",
+		environment: "treadmill",
+		seconds: [480, 480, 480],
+		recovery: [120, 120],
+		pace: 230,
+		hr: 166,
+		rpe: 7,
+		corrected: true,
+	};
+	vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+		String(url).includes("/shape?")
+			? Response.json({
+					version: "test",
+					exponent: 1.06,
+					through: work.day,
+					rows: [
+						{
+							distance_m: 5000,
+							anchor: race,
+							reference_s: 1170,
+							rep_band_s: [150, 480],
+							best: race,
+							history: [
+								{ day: work.day, reference_s: 1170, race_s: null, sets: 1 },
+							],
+							recent_sets: 1,
+							anchor_age_days: 50,
+							matches: [],
+							four_week_delta_s: 0,
+							goal: {
+								target_s: null,
+								target_pace: null,
+								deficit: null,
+								reference_gap: null,
+								target_gap: null,
+								gap_difference: null,
+							},
+							latest: work,
+							previous: {
+								...work,
+								day: "2026-06-24",
+								pace: 241,
+								corrected: false,
+							},
+							change: -11,
+						},
+					],
+				})
+			: Response.json({}),
+	);
+	render(<SpeedLadder onReview={() => {}} />);
+	fireEvent.click(screen.getByRole("button", { name: "Current shape" }));
+	const table = await screen.findByRole("table", { name: "Current shape" });
+	expect(within(table).getByText("11.0 s faster")).toBeDefined();
+	expect(screen.getByText("5 km evidence", { exact: false })).toBeDefined();
+	change("Goal time", "invalid");
+	fireEvent.click(screen.getByText("Compare goal"));
+	expect(screen.getByRole("alert")).toBeDefined();
+	change("Goal time", "3:00:00");
+	fireEvent.click(screen.getByText("Compare goal"));
+	await screen.findByText("Reference vs goal / km");
+	expect(
+		within(screen.getByRole("table", { name: "Current shape" }))
+			.getByRole("link", { name: /3:50/ })
+			.getAttribute("href"),
+	).toBe(`/activities/${activity}`);
+	fireEvent.click(screen.getByRole("button", { name: "Race history" }));
+	expect(screen.queryByRole("table", { name: "Current shape" })).toBeNull();
+});
+
+test("previews a set, accepts a speed exception and clears overrides explicitly", async () => {
+	const onChange = vi.fn();
+	const data = {
+		selection: 1,
+		revision: 0,
+		processing: id,
+		stale: false,
+		marked: true,
+		calibrated_m: 1700,
+		lap_total_m: 1600,
+		paces: {},
+		reps: [1, 3].map((seq) => ({ seq, seconds: 180, metres: 800 })),
+	};
+	const writes: unknown[] = [];
+	vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+		if (init?.method === "PUT") {
+			const payload = JSON.parse(String(init.body));
+			writes.push(payload.paces);
+			return Response.json({
+				...data,
+				revision: writes.length,
+				paces: payload.paces,
+			});
+		}
+		return Response.json(data);
+	});
+	render(<IndoorPace id={activity} selection={1} onChange={onChange} />);
+	await screen.findByLabelText("Set pace");
+	change("Set pace", "3:30");
+	fireEvent.click(screen.getByText("Apply to all work reps"));
+	change("Lap 4 pace", "3:69");
+	expect(screen.getByRole("alert")).toBeDefined();
+	change("Lap 4 pace", "15");
+	expect(writes).toEqual([]);
+	fireEvent.click(screen.getByText("Save actual paces"));
+	await screen.findByText("Actual paces saved.");
+	fireEvent.click(screen.getByText("Clear all overrides"));
+	fireEvent.click(screen.getByText("Save actual paces"));
+	await screen.findByText("Garmin paces restored.");
+	expect(writes).toEqual([{ "1": 210, "3": 240 }, {}]);
+	expect(onChange).toHaveBeenCalledTimes(2);
 });

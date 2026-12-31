@@ -19,6 +19,7 @@ class Sample:
     hr: float | None
     altitude: float | None = None
     distance_m: float | None = None
+    cadence: float | None = None
 
 
 @dataclass(frozen=True)
