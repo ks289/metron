@@ -38,6 +38,7 @@
 | TRN-14 | Extend the weekly doughnut with target, achieved, remaining or excess load and a daily forecast through Sunday. Show planned contributions, projected finish and shortfall or surplus. Recalculate after runs or plan edits, respect rest days and distinguish illustrative allocations from the approved plan. |
 | TRN-15 | Support weekly targets without a race using an athlete-selected ambition level. Show equivalent distance at an explicit reference pace and ascent when calculable. Compare weekly kilometres and load over time. Label actual and equivalent distances separately. |
 | TRN-16 | Show splits and running-only pace and time alongside recorded totals. Identify walking, stationary recovery, pauses and uncertain intervals separately. Explain exclusions and retain the original timer basis for existing metrics. |
+| TRN-17 | For indoor workouts allow actual pace overrides for an entire work set or individual reps. Preserve the prescribed pace, original splits and calibrated session total separately. Show source and discrepancies, support revision and undo, and refresh affected analytics. Give comparable indoor and outdoor sessions the same weight. |
 
 ## Performance and physiology
 

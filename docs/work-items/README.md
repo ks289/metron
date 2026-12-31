@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 3 · [M-017 implementation review](M-017.md#implementation-record)**
+**Phase 3 · [M-017 complete](M-017.md#acceptance) · [M-018 indoor follow-up in review](M-018.md#indoor-follow-up)**
 
 **Phase 2 accepted · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 complete](M-014.md#acceptance) · [M-015 complete](M-015.md#acceptance) · [M-016 complete](M-016.md#acceptance)**
 
@@ -16,8 +16,8 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Design review | — |
 | Ready | — |
 | In progress | — |
-| Implementation review | [M-017 Race history and Speed Ladder](M-017.md#implementation-record), [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance), [M-015](M-015.md#acceptance), [M-016](M-016.md#acceptance) |
+| Implementation review | [M-018 indoor follow-up](M-018.md#indoor-follow-up) · [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance), [M-015](M-015.md#acceptance), [M-016](M-016.md#acceptance), [M-017](M-017.md#acceptance) |
 
 ### Open decisions and blockers
 
@@ -71,7 +71,8 @@ Use the board for current work and the register for individual outcomes.
 | [M-014](M-014.md#implementation-record) | Compare similar workouts and surface progression and consistency | Complete |
 | [M-015](M-015.md#acceptance) | Identify and compare long runs and late-run execution | Complete |
 | [M-016](M-016.md#acceptance) | Garmin HR sync, TRIMP backfill and composite experiment | Complete |
-| [M-017](M-017.md#implementation-record) | Race reviews, PB history and race-based Speed Ladder | Implementation review |
+| [M-017](M-017.md#acceptance) | Race reviews, PB history and race-based Speed Ladder | Complete |
+| [M-018](M-018.md#indoor-follow-up) | Current race shape, fitness ladder and goal gaps | Indoor follow-up in review · Gate B pending |
 | [M-035](M-035.md) | Athlete-guided UI polish and calculation popovers across existing screens | Backlog |
 
 ## Data loads
@@ -157,7 +158,7 @@ full exit criteria. The checkboxes below track acceptance. Apply
 | [M-008](M-008.md) | Record races, time trials and context. Calculate reference equivalencies and baseline goal gap | M-005 | DATA-07, PERF-03, PERF-05–07 |
 | [M-017](M-017.md) | Track PBs, race history, race reviews, historical performance curves and race-based Speed Ladder | M-008 | PERF-02–04, PERF-07, PERF-09 |
 | M-018 | [RaceShape-inspired estimates](M-018.md), historical confidence ranges, fitness and race ladders and goal-relative Speed Gap | M-017 | PERF-04–06, PERF-09–10, EVAL-02 |
-| M-018a | Review splits, running-only time and recovery exclusions | M-005, M-013 | TRN-16 |
+| M-018a | Review splits, indoor work pace overrides, running-only time and recovery exclusions | M-005, M-013 | TRN-16–17 |
 | M-019 | Examine marathon conversion using race results, specific sessions and long-run execution | M-015, M-017 | PERF-08 |
 | M-020 | Evaluate individualised performance curves against held-out races and baseline predictions | M-017, M-018 | PERF-03, PERF-06 |
 
