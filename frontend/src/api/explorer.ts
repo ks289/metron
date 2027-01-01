@@ -1858,3 +1858,132 @@ export const scoreBaseline = (
 		}),
 		"/performance",
 	);
+
+const assessmentLink = shape({ id: string, revision: integer });
+const assessmentBounds = shape({ start_s: finite, end_s: finite });
+const assessmentObservation = shape({
+	metric: string,
+	value: finite,
+	unit: string,
+	source: string,
+	observed_on: optional(string),
+	sample_offset_s: optional(finite),
+	notes: optional(string),
+});
+const assessmentStage = shape({
+	label: string,
+	bounds: optional(assessmentBounds),
+	observations: array(assessmentObservation),
+});
+const assessmentFields = {
+	name: string,
+	day: string,
+	family: string,
+	protocol: optional(string),
+	protocol_version: optional(string),
+	conditions: optional(string),
+	notes: optional(string),
+	recording: optional(assessmentLink),
+	race: optional(assessmentLink),
+	bounds: optional(assessmentBounds),
+	observations: array(assessmentObservation),
+	stages: array(assessmentStage),
+};
+const assessment = shape({
+	...assessmentFields,
+	assessment_id: string,
+	revision: integer,
+	saved_at: string,
+	template_version: string,
+	recording_evidence: optional(
+		shape({
+			title: string,
+			date: optional(string),
+			processing: string,
+			observations: array(assessmentObservation),
+			stages: array(array(assessmentObservation)),
+		}),
+	),
+	race_evidence: optional(result),
+});
+const assessmentTemplates = shape({
+	version: string,
+	templates: array(
+		shape({ family: string, label: string, suggested: array(string) }),
+	),
+	metrics: array(shape({ key: string, label: string, units: array(string) })),
+});
+const comparisonValue = shape({
+	value: finite,
+	unit: string,
+	source: string,
+	original_value: finite,
+	original_unit: string,
+	observed_on: optional(string),
+	sample_offset_s: optional(finite),
+	notes: optional(string),
+});
+const assessmentComparison = shape({
+	qualifications: array(string),
+	rows: array(
+		shape({
+			label: string,
+			first: array(comparisonValue),
+			second: array(comparisonValue),
+		}),
+	),
+});
+export type Assessment = Awaited<ReturnType<typeof saveAssessment>>;
+export type AssessmentTemplates = Awaited<
+	ReturnType<typeof getAssessmentTemplates>
+>;
+export type AssessmentFields = Parsed<typeof assessmentFields>;
+export type AssessmentObservation = AssessmentFields["observations"][number];
+export type AssessmentLink = NonNullable<AssessmentFields["recording"]>;
+export const getAssessmentTemplates = (signal: AbortSignal) =>
+	read("/templates", assessmentTemplates, signal, undefined, "/assessments");
+export const getAssessments = (query: URLSearchParams, signal: AbortSignal) =>
+	read(
+		`?${query}`,
+		shape({ items: array(assessment), next_offset: optional(integer) }),
+		signal,
+		undefined,
+		"/assessments",
+	);
+export const getAssessmentHistory = (
+	id: string,
+	before: number | null,
+	signal: AbortSignal,
+) =>
+	read(
+		`/${encodeURIComponent(id)}/history${before === null ? "" : `?before=${before}`}`,
+		shape({ items: array(assessment), next_before: optional(integer) }),
+		signal,
+		undefined,
+		"/assessments",
+	);
+export const saveAssessment = (
+	id: string,
+	expected_revision: number,
+	fields: AssessmentFields,
+	signal: AbortSignal,
+) =>
+	read(
+		`/${encodeURIComponent(id)}`,
+		assessment,
+		signal,
+		jsonRequest("PUT", { ...fields, expected_revision }),
+		"/assessments",
+	);
+export const compareAssessments = (
+	first: AssessmentLink,
+	second: AssessmentLink,
+	signal: AbortSignal,
+) =>
+	read(
+		"/comparison",
+		assessmentComparison,
+		signal,
+		jsonRequest("POST", { first, second }),
+		"/assessments",
+	);

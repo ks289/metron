@@ -27,7 +27,7 @@
 | TRN-03 | Report separate external load (distance/duration/elevation/intensity), internal HR-based TRIMP and optional session-RPE × duration. Show achieved weekly and monthly load distributions with coverage, and compare with targets when a target model is available. |
 | TRN-04 | Report rolling 7, 28 and 90-day summaries; descriptive acute:chronic comparison, monotony and strain. |
 | TRN-05 | Support an optional transparent composite load score as well as individual load metrics. Do not claim direct fitness or injury-risk measurement. |
-| TRN-06 | Maintain LT1/LT2-based three-domain foundation, separate pace and HR boundaries, evidence from lactate, field assessment and race results. Suggest changes; athlete confirms. Preserve effective historical versions. |
+| TRN-06 | Maintain LT1/LT2-based three-domain foundation, separate pace and HR boundaries, evidence from lactate, field assessment and race results. Suggest changes; athlete confirms. Preserve effective historical versions. Provide a [Paces page](work-items/M-023.md) with useful athlete-specific paces from fastest to slowest, source and status, equivalent pace and speed units, and a metric/imperial toggle. |
 | TRN-07 | Automatically classify sessions with athlete corrections. Detect warm-up, work intervals, recoveries, cool-down, and progression/pace segments. |
 | TRN-08 | Store intended purpose separately from detected session structure/stimulus; evaluate response and compare similar sessions on structure and performance. |
 | TRN-09 | Allow a logical session to comprise one or more activities (e.g. outdoor warm-up, treadmill main effort and cool-down). Suggest grouping and allow manual grouping/ungrouping without merging raw activities or double-counting. |

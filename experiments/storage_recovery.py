@@ -24,7 +24,7 @@ sync_run sync_job sync_coverage sync_member activity_annotation
 performance_result performance_revision zone_revision zone_preview_cache
 logical_session_revision load_hr_profile workout_classification training_insight_review
 garmin_hr_observation race_discovery indoor_pace_revision
-baseline_snapshot baseline_comparison""".split()
+baseline_snapshot baseline_comparison assessment_revision""".split()
 REBUILD = "activity_lap activity_sample timer_event detail_coverage processing_issue".split()
 
 

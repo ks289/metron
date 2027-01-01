@@ -104,6 +104,12 @@ export function TrainingSummary() {
 				<p className="mt-2 text-sm text-muted">
 					Distance, time and frequency across your selected recordings.
 				</p>
+				<a
+					href="/training/assessments"
+					className={`mt-3 mr-2 ${layout.action}`}
+				>
+					Assessments
+				</a>
 				<a href="/training/zones" className={`mt-3 ${layout.action}`}>
 					Zone settings
 				</a>

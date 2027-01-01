@@ -7,6 +7,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from metron.api import (
     annotations,
+    assessments,
     baselines,
     explorer,
     health,
@@ -47,6 +48,7 @@ def create_app() -> FastAPI:
         long_runs.router,
         explorer.router,
         annotations.router,
+        assessments.router,
         training_insights.router,
         training_summary.router,
         trends.router,

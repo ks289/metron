@@ -366,6 +366,12 @@ function RecordingDetail({
 				>
 					Record race or time trial
 				</a>
+				<a
+					className="ml-4 mt-3 inline-block text-sm underline"
+					href={`/training/assessments?${new URLSearchParams({ activity: r.id })}`}
+				>
+					Record assessment
+				</a>
 				{data.pending && (
 					<p role="status" className="mt-2 text-sm font-medium text-accent">
 						A source revision is awaiting approval.

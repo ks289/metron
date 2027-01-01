@@ -1,6 +1,7 @@
 import { ActivityDetail } from "@/ActivityDetail";
 import { ActivityList } from "@/ActivityList";
 import { page } from "@/App.styles";
+import { Assessments } from "@/Assessments";
 import { PeriodIntensity } from "@/Intensity";
 import { Performance } from "@/Performance";
 import { LegacySessionLink } from "@/Sessions";
@@ -63,6 +64,8 @@ export function App() {
 					<LegacySessionLink id={session?.[1]} />
 				) : path === "/training" ? (
 					<TrainingSummary />
+				) : path === "/training/assessments" ? (
+					<Assessments />
 				) : path === "/training/intensity" ? (
 					<PeriodIntensity />
 				) : path === "/training/zones/suggestions" ? (
