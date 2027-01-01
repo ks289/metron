@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 3 · [M-017 complete](M-017.md#acceptance) · [M-018](M-018.md#evidence-history) and [M-018a](M-018a.md) complete · [M-019 complete](M-019.md#acceptance) · [M-020 design review](M-020.md)**
+**Phase 3 · [M-017 complete](M-017.md#acceptance) · [M-018](M-018.md#evidence-history) and [M-018a](M-018a.md) complete · [M-019 complete](M-019.md#acceptance) · [M-020 Gate A complete](M-020.md#gate-a-implementation-record) · [Baseline tracking in review](M-020.md#gate-b-baseline-tracking-implementation)**
 
 **Phase 2 accepted · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 complete](M-014.md#acceptance) · [M-015 complete](M-015.md#acceptance) · [M-016 complete](M-016.md#acceptance)**
 
@@ -13,10 +13,11 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Stage | Work |
 |---|---|
 | Backlog | Later work is in the roadmap below. |
-| Design review | [M-020 Individualised race forecasts](M-020.md) |
+| Design review | — |
 | Ready | — |
 | In progress | — |
-| Implementation review | [Race terminology](race-terminology.md) · [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
+| Blocked | [M-020 Gate B forecast release](M-020.md#gate-b-release-decision) awaits comparable race outcomes |
+| Implementation review | [M-020 Baseline tracking](M-020.md#gate-b-baseline-tracking-implementation) · [Race terminology](race-terminology.md) · [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
 | Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance), [M-015](M-015.md#acceptance), [M-016](M-016.md#acceptance), [M-017](M-017.md#acceptance), [M-018](M-018.md#acceptance), [M-018a](M-018a.md) · [Chart axes](chart-axes.md) · [M-019](M-019.md#acceptance) |
 
 ### Open decisions and blockers
@@ -77,7 +78,7 @@ Use the board for current work and the register for individual outcomes.
 | [Race terminology](race-terminology.md) | Consistent goal labels in Performance | Implementation review |
 | [Chart axes](chart-axes.md) | Cross-app chart labels, units and ticks | Complete |
 | [M-019](M-019.md) | Training across the ladder and marathon conversion | Complete |
-| [M-020](M-020.md) | Validate individualised race forecasts | Design review |
+| [M-020](M-020.md) | Validate individualised race forecasts | Gate A complete · Baseline tracking in implementation review · Personal forecast release deferred |
 | [M-035](M-035.md) | Athlete-guided UI polish and calculation popovers across existing screens | Backlog |
 
 ## Data loads
@@ -185,10 +186,10 @@ full exit criteria. The checkboxes below track acceptance. Apply
 
 | ID | Outcome | Depends on | Requirements |
 |---|---|---|---|
-| M-026 | Maintain dated athlete preferences, constraints, objectives, target races, blocks and phases | M-006, M-008 | DATA-08, PLAN-01, PLAN-09 |
+| M-026 | [Save the next goal race and share it across Performance and Training](M-026.md). Maintain dated athlete preferences, constraints, objectives, blocks and phases | M-006, M-008 | DATA-08, PLAN-01, PLAN-09, PLAN-11 |
 | M-027 | [Import or author training blocks](M-027.md), validate reusable workouts and review revisions | M-026 | PLAN-03, PLAN-09–10, DATA-09 |
 | M-028 | Match planned sessions to actuals, review execution, adherence and suggested subdivisions | M-010, M-014, M-027 | TRN-10, PLAN-01, PLAN-08 |
-| M-028a | [Goal-based weekly load targets and daily forecast](M-028a.md) | M-011, M-018, M-028 | TRN-13–15, PLAN-08 |
+| M-028a | [Goal-based weekly load targets and daily forecast](M-028a.md) | M-011, M-018, M-026, M-028 | TRN-13–15, PLAN-08, PLAN-11 |
 | M-029 | Compare block execution, intended adaptations, maintenance and subsequent physiological and performance outcomes | M-025, M-028 | PLAN-02, PLAN-07–08, EVAL-03 |
 
 - [ ] Preserve approved versions and reconcile planned versus actual training. Evaluate stimulus and outcomes separately.

@@ -6,6 +6,7 @@ import {
 	getResults,
 	type PerformanceResult,
 } from "@/api/explorer";
+import { BaselineTracking } from "@/BaselineTracking";
 import * as styles from "@/Performance.styles";
 import { PerformanceComparison } from "@/PerformanceComparison";
 import {
@@ -226,6 +227,7 @@ export function Performance() {
 					}}
 				/>
 			)}
+			{!edit && <BaselineTracking results={results} />}
 			{request.phase === "ready" && !edit && (
 				<>
 					<SpeedLadder

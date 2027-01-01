@@ -11,7 +11,7 @@ product descriptions. They do not establish model parity or accuracy for Metron.
 | Review and score races, preserve history and compare a previous forecast with the finish | DATA-07, PERF-02, PERF-07, PERF-09–10 | M-017–018 |
 | Track current race shape across distances and through a block | PERF-04–06, PERF-09–10 | M-018, M-020 |
 | Inspect splits and running time excluding walk and standing rests | DATA-04, TRN-07, TRN-16 | M-005, M-013, M-018a |
-| Set a race goal or choose ambition without a race, track distance and load over weeks | TRN-01, TRN-13–15 | M-012, M-028a |
+| Set a race goal or choose ambition without a race, track distance and load over weeks | TRN-01, TRN-13–15, PLAN-11 | M-012, [M-026](work-items/M-026.md), M-028a |
 | See achieved, scheduled and open work on the weekly ring, including distance equivalents | TRN-03, TRN-14–15, PLAN-10 | M-011, M-028a |
 | Plan around tune-ups and a primary race, revisit earlier blocks | PLAN-01–03, PLAN-08–09 | M-026–029 |
 | Choose a training structure, browse workouts or build a custom week | PLAN-03, PLAN-09 | M-027 |

@@ -221,3 +221,100 @@ def test_ladder_includes_older_results_outside_list_and_resolves_same_day_bests(
     assert sum(point["personal_best"] for point in row["history"]) == 1
     assert api.get(ROOT + "/ladder?through=0001-01-01").json()["anchors"] == []
     assert api.put(f"{ROOT}/discovery/{uuid4()}?dismissed=true").status_code == 404
+
+
+def test_preserve_baseline_and_explicit_outcome_through_backup(
+    performance_api, monkeypatch, tmp_path
+):
+    from datetime import UTC, datetime, timedelta
+
+    from metron.api import baselines
+    from metron.persistence import backup
+
+    api, _, _ = performance_api
+    comparison_path = ROOT + "/baselines"
+    snapshot_path = f"{comparison_path}/{uuid4()}"
+    source_path = f"{RESULTS}/{uuid4()}"
+    planned = dict(
+        event_day="2026-07-18", distance_mm=5_000_000, goal_ms=1_140_000, timezone="Europe/London"
+    )
+    instant = datetime(2026, 7, 10, 22, 45, tzinfo=UTC)
+    monkeypatch.setattr(baselines, "clock", lambda: instant)
+    for invalid in (
+        dict(planned, event_day="2026-07-10"),
+        dict(planned, timezone="Invalid/Timezone"),
+        dict(planned, distance_mm=16093440),
+    ):
+        assert api.put(snapshot_path, json=invalid).status_code == 422
+    assert api.get(comparison_path).json()["items"] == []
+    source = write(api, source_path, effort="Maximal", relevance="Representative").json()
+    # The snapshot clock controls knowledge as well as local event dates.
+    instant = max(datetime.fromisoformat(source["saved_at"]), instant)
+    next_day = (instant.date() + timedelta(days=8)).isoformat()
+    planned["event_day"] = next_day
+
+    created = api.put(snapshot_path, json=planned)
+    assert created.status_code == 200
+    initial = created.json()
+    assert initial["saved_day"] < initial["event_day"]
+    assert {entry["kind"] for entry in initial["baselines"]} == {
+        "exact_distance",
+        "fixed_reference",
+    }
+    assert all(entry["source"]["revision"] == 1 for entry in initial["baselines"])
+    assert api.put(snapshot_path, json=planned).json() == initial
+    assert api.put(snapshot_path, json=dict(planned, goal_ms=None)).status_code == 409
+
+    outcome_path = f"{RESULTS}/{uuid4()}"
+    outcome = write(
+        api,
+        outcome_path,
+        event_day=next_day,
+        finish_ms=1_180_123,
+        effort="Controlled",
+        relevance="Context only",
+    ).json()
+    link_path = snapshot_path + "/outcome"
+    link = dict(result_id=outcome["result_id"], result_revision=1, expected_revision=0)
+    assert api.put(link_path, json=link).status_code == 422
+    instant = datetime.fromisoformat(next_day).replace(tzinfo=UTC) + timedelta(hours=16)
+    source_edit = write(
+        api, source_path, 1, effort="Maximal", relevance="Representative", finish_ms=1_120_000
+    )
+    assert source_edit.status_code == 200
+    assert api.get(comparison_path).json()["items"] == [initial]
+
+    compared = api.put(link_path, json=link).json()
+    [first] = compared["comparisons"]
+    assert first["result"]["effort"] == "Controlled"
+    assert first["result"]["relevance"] == "Context only"
+    for error in first["errors"]:
+        assert error["signed_s"] == pytest.approx(10)
+        assert error["absolute_s"] == pytest.approx(10)
+        assert error["signed_s_km"] == pytest.approx(2)
+    assert api.put(link_path, json=link).json() == compared
+    write(
+        api,
+        outcome_path,
+        1,
+        event_day=next_day,
+        finish_ms=1_150_123,
+        effort="Maximal",
+        relevance="Representative",
+    )
+    assert api.get(comparison_path).json()["items"] == [compared]
+    assert api.put(link_path, json=dict(link, result_revision=2)).status_code == 409
+    updated = api.put(link_path, json=dict(link, result_revision=2, expected_revision=1)).json()
+    assert updated["baselines"] == initial["baselines"]
+    assert [c["result"]["revision"] for c in updated["comparisons"]] == [2, 1]
+    for error in updated["comparisons"][0]["errors"]:
+        assert error["signed_s"] == pytest.approx(-20)
+        assert error["absolute_s"] == pytest.approx(20)
+
+    owner = api.app.state.database
+    owner.close()
+    restored = tmp_path / "baseline-restore"
+    backup.restore(backup.backup(), restored)
+    monkeypatch.setenv("METRON_DATA_DIR", str(restored))
+    with TestClient(create_app(), base_url="http://127.0.0.1") as reloaded:
+        assert reloaded.get(comparison_path).json()["items"] == [updated]

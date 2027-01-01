@@ -1775,3 +1775,86 @@ export const getPreparation = (
 		undefined,
 		"/performance",
 	);
+
+const baseline = shape({
+	kind: oneOf("exact_distance", "fixed_reference"),
+	source: result,
+	source_age_days: integer,
+	time_s: finite,
+	pace_s_km: finite,
+	goal_gap_s: optional(finite),
+	goal_gap_s_km: optional(finite),
+});
+const baselineSnapshot = shape({
+	snapshot_id: string,
+	saved_at: string,
+	saved_day: string,
+	timezone: string,
+	event_day: string,
+	distance_mm: integer,
+	goal_ms: optional(integer),
+	method: string,
+	baselines: array(baseline),
+	comparisons: array(
+		shape({
+			revision: integer,
+			compared_at: string,
+			result,
+			errors: array(
+				shape({
+					kind: oneOf("exact_distance", "fixed_reference"),
+					signed_s: finite,
+					absolute_s: finite,
+					signed_s_km: finite,
+				}),
+			),
+		}),
+	),
+});
+const baselinePage = shape({
+	items: array(baselineSnapshot),
+	next_offset: optional(integer),
+});
+export type BaselineSnapshot =
+	typeof baselineSnapshot extends Schema<infer Value> ? Value : never;
+
+export type BaselinePlan = Pick<
+	BaselineSnapshot,
+	"event_day" | "distance_mm" | "goal_ms" | "timezone"
+>;
+export const getBaselines = (offset: number, signal: AbortSignal) =>
+	read(
+		`/baselines?offset=${offset}`,
+		baselinePage,
+		signal,
+		undefined,
+		"/performance",
+	);
+export const saveBaseline = (
+	id: string,
+	plan: BaselinePlan,
+	signal: AbortSignal,
+) =>
+	read(
+		`/baselines/${encodeURIComponent(id)}`,
+		baselineSnapshot,
+		signal,
+		jsonRequest("PUT", plan),
+		"/performance",
+	);
+export const scoreBaseline = (
+	snapshot: BaselineSnapshot,
+	outcome: PerformanceResult,
+	signal: AbortSignal,
+) =>
+	read(
+		`/baselines/${encodeURIComponent(snapshot.snapshot_id)}/outcome`,
+		baselineSnapshot,
+		signal,
+		jsonRequest("PUT", {
+			result_id: outcome.result_id,
+			result_revision: outcome.revision,
+			expected_revision: snapshot.comparisons[0]?.revision ?? 0,
+		}),
+		"/performance",
+	);

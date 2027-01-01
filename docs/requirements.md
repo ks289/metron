@@ -81,6 +81,7 @@
 | PLAN-08 | Match planned runs to completed logical sessions with athlete corrections. Track upcoming, completed, modified, moved, missed and extra runs. Compare prescribed and executed distance, duration, intensity, intervals and load per run, week and block. Use execution history for adherence, progression and block outcome comparisons. |
 | PLAN-09 | Schedule a primary race and tune-ups, show weeks to each event and retain past race blocks. Offer a searchable workout and week template library, including evenly distributed running, a long run plus a quality session, and custom structures. |
 | PLAN-10 | Show completed, scheduled and open slots. Support moving, swapping, editing and locking runs and protecting rest days. Propose changes around fixed commitments, allocating key sessions first and easy volume afterwards. Refresh forecasts after imports and edits. Flag infeasible constraints and require approval before changing plans. |
+| PLAN-11 | Record an upcoming goal race with event name, local date, distance and optional goal finish time, and select the next primary race. Reuse the saved goal in baseline tracking, the Speed Gap, weekly load targets and training blocks. Preserve goal history and earlier saved comparisons after changes. Let the athlete explicitly link the reviewed finish to the goal race. |
 
 ## Non-functional requirements
 
