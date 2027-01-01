@@ -54,7 +54,7 @@
 | PERF-08 | Assess marathon-specific conversion using MP sessions, MP volume, long-run composition, late-session maintenance and marathon results relative to shorter performances. |
 | PERF-09 | Show estimated race time and pace today and their history by distance (3 km through marathon). Use recent training and past races. Let the athlete review each race’s effort, conditions and representativeness, link the recording and correct its influence without changing the result. Show contributing efforts, confidence range and change since the previous estimate alongside PB, equivalency and goal. |
 | PERF-10 | Refresh estimates after new runs and reviewed results. Track changes and assumptions throughout a block. Preserve a dated pre-race estimate for comparison with the actual result and review score. Show applicable distances and limited evidence. |
-| PERF-11 | Proposed in [M-019](work-items/M-019.md). Compare work across all six ladder distances using [Faster, In range and Slower](analytics-methodology.md#pace-terminology). Explain work structure, threshold context and coverage without double-counting or assuming performance transfer. |
+| PERF-11 | Compare work across all six ladder distances using [Faster, In range and Slower](analytics-methodology.md#pace-terminology). Explain work structure, threshold context and coverage without double-counting or assuming performance transfer. |
 | PHYS-01 | Estimate LT1/LT2 from combined evidence, prioritising reliable assessments. |
 | PHYS-02 | Model aerobic efficiency through fixed HR-range benchmarks and continuous pace–HR relationships under comparable conditions. |
 | PHYS-03 | Retain Garmin VO₂max estimates separately from independent performance-based estimates; distinguish both from measured VO₂max. |

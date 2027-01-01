@@ -551,7 +551,7 @@ test("switches the matrix to linked workout observations without projecting a fi
 			: Response.json({}),
 	);
 	render(<SpeedLadder onReview={() => {}} />);
-	fireEvent.click(screen.getByRole("button", { name: "Current shape" }));
+	change("Ladder view", "shape");
 	const table = await screen.findByRole("table", { name: "Current shape" });
 	expect(within(table).getByText("11.0 s faster")).toBeDefined();
 	expect(screen.getByText("5 km evidence", { exact: false })).toBeDefined();
@@ -566,7 +566,7 @@ test("switches the matrix to linked workout observations without projecting a fi
 			.getByRole("link", { name: /3:50/ })
 			.getAttribute("href"),
 	).toBe(`/activities/${activity}`);
-	fireEvent.click(screen.getByRole("button", { name: "Race history" }));
+	change("Ladder view", "race");
 	expect(screen.queryByRole("table", { name: "Current shape" })).toBeNull();
 });
 

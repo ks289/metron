@@ -1,6 +1,6 @@
 # Chart labels and tick marks
 
-**Implementation review.** The athlete accepted M-018 and requested an app-wide correction after finding the flat 1500 m reference difficult to read.
+**Complete.** The athlete accepted the chart styling. The athlete accepted M-018 and requested an app-wide correction after finding the flat 1500 m reference difficult to read.
 
 [ChartAxes](../../frontend/src/ChartAxes.tsx) supplies HTML labels and tick marks around existing plots. Using each plot's coordinate function keeps the labels aligned with inset points. Text stays at normal size as the SVG scales. The middle horizontal label hides on narrow charts. A constant series gets one exact value. UTC calendar ticks avoid a local timezone shifting a race date. Maintaining separate scales per screen would duplicate the handling of flat series and rounding. Adding a plotting dependency would replace existing pointer, keyboard and drill-down behaviour for a presentation change.
 

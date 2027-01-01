@@ -1,7 +1,7 @@
 """Local result capture, history and read-only reference comparison."""
 
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated
 from uuid import UUID
 
@@ -10,10 +10,11 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, R
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel, Field
 
-from metron.analytics import workout_comparison
+from metron.analytics import preparation, workout_comparison
 from metron.api.sessions import catalogue
 from metron.api.workout_refresh import schedule
 from metron.performance import ladder, reference, shape
+from metron.performance import preparation as preparation_model
 from metron.persistence import explorer, performance
 from metron.persistence.errors import Reason, StorageError
 
@@ -247,3 +248,64 @@ def current_shape(
             )
         selected = [r for r in results if (r.kind == "trial" or r.timing == "self_timed") == trials]
         return shape.build(through, selected, efforts, performance.exclusions(db), target)
+
+
+@router.get("/preparation")
+def training_by_pace(
+    request: Request,
+    response: Response,
+    through: date,
+    distance: float = 42195,
+    race_id: UUID | None = None,
+    goal_m: float | None = None,
+    goal_ms: Annotated[int | None, Query(gt=0, le=604800000)] = None,
+    equivalents: bool = False,
+) -> preparation_model.Report:
+    if through.toordinal() <= 2 * preparation_model.BUILD.days:
+        raise HTTPException(422, "invalid_preparation_date")
+    if distance not in reference.LADDER or (
+        (goal_m is None) != (goal_ms is None)
+        or goal_m is not None
+        and goal_m not in reference.LADDER
+    ):
+        raise HTTPException(422, "invalid_preparation_distance_or_goal")
+    goal = reference.Mark(goal_m, goal_ms / 1000) if goal_ms and goal_m else None
+    with access(request, response) as db:
+        results = performance.through(db, through)
+        races = [
+            r
+            for r in results
+            if r.kind == "race" and r.distance_mm / 1000 == preparation_model.MARATHON
+        ]
+        race = next((r for r in races if r.result_id == race_id), None)
+        if race_id and race is None:
+            raise HTTPException(404, "unknown_marathon")
+        if race and race.event_day.toordinal() <= 2 * preparation_model.BUILD.days:
+            raise HTTPException(422, "invalid_preparation_date")
+        first = (
+            race.event_day - preparation_model.BUILD
+            if race
+            else through - (preparation_model.BUILD - timedelta(days=1))
+        )
+        key = (preparation.revision_key(db, through), race_id, goal, equivalents)
+        cached = getattr(request.app.state, "preparation_cache", None)
+        if cached is not None and cached[0] == key:
+            report = cached[1]
+        else:
+            report = preparation.report(
+                db,
+                catalogue(db, request.app.state.database),
+                first,
+                results,
+                races,
+                race,
+                goal,
+                equivalents,
+            )
+            request.app.state.preparation_cache = (key, report)
+        return report.model_copy(
+            update={
+                "distance": next(row for row in report.rows if row.distance_m == distance),
+                "rows": [row.model_copy(update={"sessions": []}) for row in report.rows],
+            }
+        )

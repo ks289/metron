@@ -1652,3 +1652,126 @@ export const getRunning = (
 		running,
 		signal,
 	);
+
+const paceCoverage = shape({
+	faster: finite,
+	faster_m: finite,
+	in_range_m: finite,
+	slower_m: finite,
+	in_range: finite,
+	slower: finite,
+	observed_s: finite,
+	hr_s: finite,
+	paired_hr_s: finite,
+	eligible_s: finite,
+});
+const preparationDistance = shape({
+	distance_m: finite,
+	work: paceCoverage,
+	background: paceCoverage,
+	previous_work: optional(paceCoverage),
+	weeks: array(
+		shape({
+			first: string,
+			work: paceCoverage,
+			long_run_s: finite,
+			sessions: integer,
+		}),
+	),
+	sessions: array(
+		shape({
+			id: string,
+			day: string,
+			title: string,
+			purpose: optional(string),
+			environment: string,
+			timer_s: optional(finite),
+			distance_m: optional(finite),
+			rpe: optional(finite),
+			long_run: bool,
+			band: optional(
+				shape({
+					low: finite,
+					high: finite,
+					pace: optional(finite),
+					source: string,
+					result: optional(result),
+					revision: optional(integer),
+					effective_day: optional(string),
+				}),
+			),
+			work: paceCoverage,
+			background: paceCoverage,
+			longest_s: finite,
+			late_s: optional(finite),
+			substantial: bool,
+			late_pace_change: optional(finite),
+			late_hr_change: optional(finite),
+			lt1: optional(finite),
+			lt2: optional(finite),
+			threshold_revision: optional(integer),
+			blocks: array(
+				shape({
+					recording_id: string,
+					first: finite,
+					end: finite,
+					role: string,
+					source: string,
+					pace: optional(finite),
+					hr: optional(finite),
+					category: optional(string),
+					coverage: paceCoverage,
+				}),
+			),
+		}),
+	),
+});
+const preparationReport = shape({
+	version: string,
+	first: string,
+	through: string,
+	distance: preparationDistance,
+	rows: array(preparationDistance),
+	races: array(result),
+	conversion: optional(
+		shape({
+			race: result,
+			anchor: optional(result),
+			equivalent_s: optional(finite),
+			difference_s: optional(finite),
+			difference_pct: optional(finite),
+			reference_age_days: optional(integer),
+			alternatives: array(
+				(v): v is [PerformanceResult, string] =>
+					Array.isArray(v) && v.length === 2 && result(v[0]) && string(v[1]),
+			),
+		}),
+	),
+});
+export type PreparationReport = Awaited<ReturnType<typeof getPreparation>>;
+export const getPreparation = (
+	through: string,
+	distance: number,
+	race: string,
+	goal: ReferenceTarget | null,
+	equivalents: boolean,
+	signal: AbortSignal,
+) =>
+	read(
+		`/preparation?${new URLSearchParams({
+			through,
+			distance: String(distance),
+			equivalents: String(equivalents),
+			...(race ? { race_id: race } : {}),
+			...(goal
+				? {
+						goal_m: String(goal.distance_mm / 1000),
+						goal_ms: String(goal.finish_ms),
+					}
+				: {}),
+		})}`,
+		preparationReport,
+		signal,
+		undefined,
+		"/performance",
+	);

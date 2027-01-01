@@ -21,6 +21,7 @@ import {
 	timingLabel,
 } from "@/performanceFormat";
 import { RaceMatrix } from "@/RaceMatrix";
+import { TrainingByPace } from "@/TrainingByPace";
 import { useRequest } from "@/useRequest";
 
 type Review = (r: PerformanceResult) => void;
@@ -195,7 +196,7 @@ function Progression({
 
 export function SpeedLadder({ onReview }: { onReview: Review }) {
 	const [day, setDay] = useState(() => localDate(new Date()));
-	const [shape, setShape] = useState(false);
+	const [view, setView] = useState("race");
 	const [months, setMonths] = useState(12);
 	const [known, setKnown] = useState(false);
 	const [trials, setTrials] = useState(false);
@@ -228,20 +229,22 @@ export function SpeedLadder({ onReview }: { onReview: Review }) {
 				</CalculationInfo>
 			</h2>
 			<div className="flex flex-wrap gap-3">
-				<label className={styles.input}>
-					Evidence
-					<select
-						className={field}
-						value={trials ? "trials" : "race"}
-						onChange={(e) => {
-							setTrials(e.target.value === "trials");
-							setDistance(undefined);
-						}}
-					>
-						<option value="race">Chip and gun races</option>
-						<option value="trials">Trials and self-timed</option>
-					</select>
-				</label>
+				{view !== "preparation" && (
+					<label className={styles.input}>
+						Evidence
+						<select
+							className={field}
+							value={trials ? "trials" : "race"}
+							onChange={(e) => {
+								setTrials(e.target.value === "trials");
+								setDistance(undefined);
+							}}
+						>
+							<option value="race">Chip and gun races</option>
+							<option value="trials">Trials and self-timed</option>
+						</select>
+					</label>
+				)}
 				<label className={styles.input}>
 					Through
 					<input
@@ -255,7 +258,7 @@ export function SpeedLadder({ onReview }: { onReview: Review }) {
 						}}
 					/>
 				</label>
-				{!shape && (
+				{view === "race" && (
 					<>
 						{" "}
 						<label className={styles.input}>
@@ -286,20 +289,21 @@ export function SpeedLadder({ onReview }: { onReview: Review }) {
 					</>
 				)}
 			</div>
-			<fieldset className="flex gap-2" aria-label="Matrix view">
-				{["Race history", "Current shape"].map((name, index) => (
-					<button
-						key={name}
-						type="button"
-						aria-pressed={shape === Boolean(index)}
-						className={styles.chip}
-						onClick={() => setShape(Boolean(index))}
-					>
-						{name}
-					</button>
-				))}
-			</fieldset>
-			{shape ? (
+			<label className={styles.input}>
+				Ladder view
+				<select
+					className={field}
+					value={view}
+					onChange={(e) => setView(e.target.value)}
+				>
+					<option value="race">Race history</option>
+					<option value="shape">Current shape</option>
+					<option value="preparation">Training by pace</option>
+				</select>
+			</label>
+			{view === "preparation" ? (
+				<TrainingByPace key={day} day={day} />
+			) : view === "shape" ? (
 				<CurrentShape day={day} trials={trials} />
 			) : (
 				<>
