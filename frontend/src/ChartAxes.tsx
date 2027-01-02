@@ -4,6 +4,54 @@ import { duration } from "@/format";
 
 type Tick = { at: number; label: string };
 
+export function valueAxis(
+	low: number,
+	high: number,
+	{
+		includeZero = false,
+		minimumStep = 0,
+		timeUnit,
+	}: {
+		includeZero?: boolean;
+		minimumStep?: number;
+		timeUnit?: 1 | 1000;
+	} = {},
+) {
+	const min = includeZero ? Math.min(0, low) : low;
+	const max = includeZero ? Math.max(0, high) : high;
+	const target = Math.max((max - min) / 5, minimumStep);
+	if (min === max) return { min, max, values: [min] };
+	const magnitude = 10 ** Math.floor(Math.log10(target));
+	const decimalStep =
+		([1, 2, 2.5, 5, 10].find((n) => n * magnitude >= target) ?? 10) * magnitude;
+	const timeStep =
+		timeUnit &&
+		[
+			1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400,
+			28800, 86400,
+		]
+			.map((seconds) => seconds * timeUnit)
+			.find((step) => step >= target);
+	const step = timeStep || decimalStep;
+	const first = Math.floor(min / step);
+	const last = Math.ceil(max / step);
+	const values = Array.from({ length: last - first + 1 }, (_, i) =>
+		Number(((first + i) * step).toPrecision(12)),
+	);
+	return { min: values[0], max: values[values.length - 1], values };
+}
+
+export function valueTicks(
+	axis: ReturnType<typeof valueAxis>,
+	position: (value: number) => number,
+	format: (value: number) => string,
+) {
+	return axis.values.map((value) => ({
+		at: position(value),
+		label: format(value),
+	}));
+}
+
 // Reuse the plot's coordinate function so insets and constant series stay aligned.
 export function ticks(
 	first: number,

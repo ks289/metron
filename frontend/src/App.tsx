@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { ActivityDetail } from "@/ActivityDetail";
 import { ActivityList } from "@/ActivityList";
 import { page } from "@/App.styles";
@@ -9,6 +10,8 @@ import { StatusPage } from "@/Status";
 import { TrainingSummary } from "@/TrainingSummary";
 import { ZoneEvidencePage } from "@/ZoneEvidence";
 import { ZoneSettings } from "@/ZoneSettings";
+
+const AerobicEfficiency = lazy(() => import("@/AerobicEfficiency"));
 
 export function App() {
 	const path = window.location.pathname;
@@ -64,6 +67,10 @@ export function App() {
 					<LegacySessionLink id={session?.[1]} />
 				) : path === "/training" ? (
 					<TrainingSummary />
+				) : path === "/training/aerobic-efficiency" ? (
+					<Suspense fallback={<p role="status">Loading aerobic efficiency…</p>}>
+						<AerobicEfficiency />
+					</Suspense>
 				) : path === "/training/assessments" ? (
 					<Assessments />
 				) : path === "/training/intensity" ? (

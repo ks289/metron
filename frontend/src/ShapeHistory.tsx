@@ -1,6 +1,6 @@
 import type { ShapeRow } from "@/api/explorer";
 import { CalculationInfo } from "@/CalculationInfo";
-import { ChartAxes, dateTicks, ticks } from "@/ChartAxes";
+import { ChartAxes, dateTicks, valueAxis, valueTicks } from "@/ChartAxes";
 import { duration } from "@/format";
 import * as styles from "@/Performance.styles";
 import { distanceName, resultTime } from "@/performanceFormat";
@@ -19,8 +19,10 @@ function Timeline({ history }: { history: ShapeRow["history"] }) {
 	if (!times.length) return <p>No timed reference or finish yet.</p>;
 	const first = Date.parse(history[0].day);
 	const span = Date.parse(history[history.length - 1].day) - first;
-	const min = Math.min(...times),
-		max = Math.max(...times);
+	const axis = valueAxis(Math.min(...times), Math.max(...times), {
+		timeUnit: 1,
+	});
+	const { min, max } = axis;
 	const y = (t: number) =>
 		max === min ? 55 : 15 + (80 * (t - min)) / (max - min);
 	const x = (day: string) =>
@@ -38,7 +40,7 @@ function Timeline({ history }: { history: ShapeRow["history"] }) {
 				xLabel="Evidence date"
 				xTicks={dateTicks(first, span, 100 / 60)}
 				yLabel="Finish time (min:sec or h:mm:ss) · Faster ↑"
-				yTicks={ticks(min, max, (t) => (100 * y(t)) / 110, duration)}
+				yTicks={valueTicks(axis, (t) => (100 * y(t)) / 110, duration)}
 			>
 				<svg
 					className="block min-h-32 w-full text-accent"

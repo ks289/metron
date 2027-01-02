@@ -1987,3 +1987,173 @@ export const compareAssessments = (
 		jsonRequest("POST", { first, second }),
 		"/assessments",
 	);
+
+const aerobicPoint = shape({
+	id: string,
+	session_id: string,
+	day: string,
+	title: string,
+	environment: string,
+	terrain: string,
+	selection: integer,
+	window: driftWindow,
+	override_revision: optional(integer),
+});
+const aerobicRun = shape({
+	id: string,
+	recording_id: optional(string),
+	day: string,
+	title: string,
+	main_s: optional(finite),
+	late_elapsed_s: optional(finite),
+	preceding_distance_m: optional(finite),
+	environment: string,
+	tags: array(string),
+	terrain: string,
+	drift: shape({
+		early: driftWindow,
+		late: driftWindow,
+		percent: optional(finite),
+		pace_fade_s_km: optional(finite),
+		pace_change_at_similar_hr: optional(finite),
+		hr_change_at_similar_pace: optional(finite),
+		reason: optional(string),
+		qualification: optional(string),
+	}),
+});
+const numericPair: Schema<[number, number]> = (
+	value,
+): value is [number, number] =>
+	Array.isArray(value) && value.length === 2 && value.every(finite);
+const recordOf =
+	<T>(item: Schema<T>): Schema<Record<string, T>> =>
+	(value): value is Record<string, T> =>
+		typeof value === "object" &&
+		value !== null &&
+		!Array.isArray(value) &&
+		Object.values(value).every(item);
+const aerobicSeries = shape({
+	band: optional(numericPair),
+	baseline: optional(finite),
+	baseline_count: integer,
+	samples: array(
+		shape({
+			id: string,
+			day: string,
+			title: string,
+			value: finite,
+			context: finite,
+			change: optional(finite),
+			distance_m: additive(finite),
+			avg_hr_bpm: additive(finite),
+		}),
+	),
+	rolling: array(
+		shape({ day: string, change: optional(finite), count: integer }),
+	),
+});
+const aerobicReport = shape({
+	version: string,
+	periods: shape({
+		previous_first: string,
+		recent_first: string,
+		through: string,
+	}),
+	milestones: array(
+		shape({
+			id: string,
+			day: string,
+			name: string,
+			family: string,
+			protocol: optional(string),
+			revision: integer,
+		}),
+	),
+	window_s: integer,
+	environment: string,
+	terrain: string,
+	axis: string,
+	previous: array(aerobicPoint),
+	recent: array(aerobicPoint),
+	bands: array(
+		shape({
+			first: integer,
+			end: integer,
+			recent_count: integer,
+			previous_count: integer,
+			recent_input: optional(finite),
+			previous_input: optional(finite),
+			recent_value: optional(finite),
+			previous_value: optional(finite),
+			recent_range: optional(numericPair),
+			previous_range: optional(numericPair),
+			change: optional(finite),
+			reason: optional(string),
+		}),
+	),
+	curves: array(array(numericPair)),
+	excluded: recordOf(integer),
+	other_terrain: integer,
+	runs: array(aerobicRun),
+	matches: recordOf(array(string)),
+	progress: additive(
+		shape({
+			version: string,
+			baseline_last: string,
+			rolling_days: integer,
+			minimum_runs: integer,
+			efficiency: aerobicSeries,
+			durability: aerobicSeries,
+			duration_bands: array(
+				shape({
+					first: integer,
+					end: integer,
+					baseline_count: integer,
+					recent_count: integer,
+				}),
+			),
+		}),
+	),
+});
+const aerobicTrace = shape({
+	recording_id: string,
+	selection: integer,
+	windows: array(
+		shape({
+			first: finite,
+			end: finite,
+			pace: optional(finite),
+			hr: optional(finite),
+		}),
+	),
+	gaps: array(numericPair),
+	phases: array(
+		shape({ recording_id: string, first: finite, end: finite, kind: string }),
+	),
+	rpe: optional(finite),
+	garmin_note: optional(string),
+	note: optional(string),
+});
+export type AerobicReport = Awaited<ReturnType<typeof getAerobicReport>>;
+export type AerobicTrace = Awaited<ReturnType<typeof getAerobicTrace>>;
+export const getAerobicReport = (query: URLSearchParams, signal: AbortSignal) =>
+	read(
+		`/aerobic-efficiency?${query}`,
+		aerobicReport,
+		signal,
+		undefined,
+		"/training",
+		45000,
+	);
+export const getAerobicTrace = (
+	session: string,
+	recording: string,
+	signal: AbortSignal,
+) =>
+	read(
+		`/aerobic-efficiency/${encodeURIComponent(session)}/trace?${new URLSearchParams({ recording })}`,
+		aerobicTrace,
+		signal,
+		undefined,
+		"/training",
+	);

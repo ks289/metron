@@ -1,6 +1,6 @@
 # Metron project tracker
 
-**Phase 3 · [M-017 complete](M-017.md#acceptance) · [M-018](M-018.md#evidence-history) and [M-018a](M-018a.md) complete · [M-019 complete](M-019.md#acceptance) · [M-020 Gate A complete](M-020.md#gate-a-implementation-record) · [Baseline tracking accepted](M-020.md#acceptance) · [M-021 in review](M-021.md)**
+**Phase 4 design review · [M-017 complete](M-017.md#acceptance) · [M-018](M-018.md#evidence-history) and [M-018a](M-018a.md) complete · [M-019 complete](M-019.md#acceptance) · [M-020 Gate A complete](M-020.md#gate-a-implementation-record) · [Baseline tracking accepted](M-020.md#acceptance) · [M-021 complete](M-021.md#acceptance) · [M-022 complete](M-022.md#acceptance) · [M-023 design review](M-023.md#proposed-approach)**
 
 **Phase 2 accepted · [M-012 complete](M-012.md#acceptance) · [M-013 complete](M-013.md#acceptance) · [M-014 complete](M-014.md#acceptance) · [M-015 complete](M-015.md#acceptance) · [M-016 complete](M-016.md#acceptance)**
 
@@ -13,12 +13,12 @@ Phase 0 and M-004.1–3 are accepted. Gate A and M-004.3c accepted. Gate B accep
 | Stage | Work |
 |---|---|
 | Backlog | Later work is in the roadmap below. |
-| Design review | — |
+| Design review | [M-023 Threshold evidence and Paces](M-023.md#proposed-approach) |
 | Ready | — |
 | In progress | — |
 | Blocked | [M-020 Gate B forecast release](M-020.md#gate-b-release-decision) awaits comparable race outcomes |
-| Implementation review | [M-021 Physiological assessment records](M-021.md#implementation-record) · [Race terminology](race-terminology.md) · [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
-| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance), [M-015](M-015.md#acceptance), [M-016](M-016.md#acceptance), [M-017](M-017.md#acceptance), [M-018](M-018.md#acceptance), [M-018a](M-018a.md) · [Chart axes](chart-axes.md) · [M-019](M-019.md#acceptance) · [M-020 Gate A and baseline tracking](M-020.md#acceptance) |
+| Implementation review | [Race terminology](race-terminology.md) · [M-001.5 One-command local startup](M-001.5.md#implementation-record) |
+| Complete | M-001.1–4, M-002 preparation and sample review, M-002.1–3, M-003.1–6, M-004.1–3, M-004.3b Gates A and B, M-004.3c, M-004.4–5, M-004, M-005–9, M-009a, M-010, M-011, [M-012](M-012.md#acceptance), [M-013](M-013.md#acceptance), [M-014](M-014.md#acceptance), [M-015](M-015.md#acceptance), [M-016](M-016.md#acceptance), [M-017](M-017.md#acceptance), [M-018](M-018.md#acceptance), [M-018a](M-018a.md) · [Chart axes](chart-axes.md) · [M-019](M-019.md#acceptance) · [M-020 Gate A and baseline tracking](M-020.md#acceptance) · [M-021](M-021.md#acceptance) · [M-022](M-022.md#acceptance) |
 
 ### Open decisions and blockers
 
@@ -79,7 +79,9 @@ Use the board for current work and the register for individual outcomes.
 | [Chart axes](chart-axes.md) | Cross-app chart labels, units and ticks | Complete |
 | [M-019](M-019.md) | Training across the ladder and marathon conversion | Complete |
 | [M-020](M-020.md) | Validate individualised race forecasts | Gate A and baseline tracking accepted · Personal forecast release deferred |
-| [M-021](M-021.md) | Physiological assessment records | Implementation review |
+| [M-021](M-021.md) | Physiological assessment records | Complete |
+| [M-022](M-022.md#acceptance) | Aerobic efficiency and durability | Complete |
+| [M-023](M-023.md#proposed-approach) | Threshold evidence, zone revision review and Paces | Design review |
 | [M-035](M-035.md) | Athlete-guided UI polish and calculation popovers across existing screens | Backlog |
 
 ## Data loads
@@ -176,8 +178,8 @@ full exit criteria. The checkboxes below track acceptance. Apply
 | ID | Outcome | Depends on | Requirements |
 |---|---|---|---|
 | M-021 | [Record linked or standalone assessments, lactate stages, field tests and lab protocols](M-021.md) | M-005, M-008 | DATA-06, PHYS-05–06 |
-| M-022 | Compare aerobic efficiency, steady pace–HR curves and durability under comparable conditions | M-015, M-021 | PHYS-02, PHYS-04 |
-| M-023 | [Estimate LT1/LT2, review zone revisions and show the athlete’s training paces](M-023.md) | M-009, M-018, M-021 | PHYS-01, TRN-06 |
+| M-022 | [Compare aerobic efficiency, steady pace–HR curves and durability under comparable conditions](M-022.md) | M-015, M-021 | PHYS-02, PHYS-04 |
+| M-023 | [Estimate LT1/LT2, review zone revisions and show the athlete’s training paces](M-023.md) | M-009, M-009a, M-018, M-021, M-022 | PHYS-01, TRN-06 |
 | M-024 | Separate measured VO₂max, Garmin estimates and independent estimates. Track laboratory economy | M-017, M-021 | PHYS-03–05 |
 | M-025 | Assess eight dimensions with confidence, goal relevance, progress and targeted reassessment suggestions | M-018, M-019, M-022–024 | PERF-01, PHYS-07, EVAL-01–04 |
 

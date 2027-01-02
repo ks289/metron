@@ -6,7 +6,7 @@ import {
 	type ReferenceTarget,
 } from "@/api/explorer";
 import { CalculationInfo } from "@/CalculationInfo";
-import { ChartAxes, ticks } from "@/ChartAxes";
+import { ChartAxes, valueAxis, valueTicks } from "@/ChartAxes";
 import { distance, duration } from "@/format";
 import * as styles from "@/Performance.styles";
 import {
@@ -126,9 +126,10 @@ function Weeks({
 	weekly: string;
 	onWeek: (day: string) => void;
 }) {
-	const max = Math.max(
-		60,
-		Math.ceil(Math.max(...rows.map((r) => r.work[category])) / 60) * 60,
+	const axis = valueAxis(
+		0,
+		Math.max(1, ...rows.map((row) => row.work[category] / 60)),
+		{ minimumStep: 1 },
 	);
 	return (
 		<ChartAxes
@@ -138,12 +139,7 @@ function Weeks({
 				at: (100 * (i + 0.5)) / 12,
 				label: rows[i].first,
 			}))}
-			yTicks={ticks(
-				max,
-				0,
-				(v) => 100 * (1 - v / max),
-				(v) => String(Math.round(v / 60)),
-			)}
+			yTicks={valueTicks(axis, (v) => 100 * (1 - v / axis.max), String)}
 		>
 			<div className={chart.bars}>
 				{rows.map((w) => (
@@ -159,7 +155,7 @@ function Weeks({
 						<span
 							className={chart.stack}
 							style={{
-								height: `${Math.max(1, (100 * w.work[category]) / max)}%`,
+								height: `${Math.max(1, (100 * w.work[category]) / (60 * axis.max))}%`,
 							}}
 						>
 							{category === "in_range" && w.work.in_range > 0 && (

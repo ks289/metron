@@ -6,7 +6,7 @@ import {
 	type TrendMetric,
 	type TrendPoint,
 } from "@/api/explorer";
-import { ChartAxes, ticks } from "@/ChartAxes";
+import { ChartAxes, valueAxis, valueTicks } from "@/ChartAxes";
 import { distance, duration } from "@/format";
 import * as styles from "@/TrainingTrends.styles";
 import { periodEnd } from "@/trainingCalendar";
@@ -135,12 +135,6 @@ function RollingPlot({
 	);
 }
 
-function niceScale(max: number) {
-	const magnitude = 10 ** Math.floor(Math.log10(max));
-	const multiple = [1, 2, 2.5, 5, 10].find((step) => step * magnitude >= max);
-	return (multiple ?? 10) * magnitude;
-}
-
 function axisValue(value: number, metric: TrendMetric, scale: number) {
 	if (metric === "distance")
 		return scale < 1000 ? `${numeric(value)} m` : `${numeric(value / 1000)} km`;
@@ -237,9 +231,14 @@ export function TrainingTrends({
 	const active =
 		points.find((point) => point.last === selection) ?? points.at(-1);
 	const maxValue = Math.max(0, ...points.map((point) => point.value ?? 0));
-	const scale = niceScale(
+	const axis = valueAxis(
+		0,
 		maxValue || (metric === "distance" ? 1000 : metric === "timer" ? 3600 : 1),
+		metric === "timer"
+			? { timeUnit: 1, minimumStep: 60 }
+			: { minimumStep: 0.1 },
 	);
+	const scale = axis.max;
 	const details = active
 		? [
 				active.through !== active.last && `Scheduled end ${active.last}`,
@@ -334,9 +333,8 @@ export function TrainingTrends({
 								(metric === "rpe" || metric === "trimp" ? " (AU)" : "")
 							}
 							xLabel={mode === "calendar" ? "Period ending" : "Through date"}
-							yTicks={ticks(
-								scale,
-								0,
+							yTicks={valueTicks(
+								axis,
 								(v) =>
 									mode === "calendar"
 										? (100 * (12 + 152 * (1 - v / scale))) / 176

@@ -1,6 +1,12 @@
 import { type PointerEvent, useId, useMemo, useState } from "react";
 import type { Stream } from "@/api/explorer";
-import { ChartAxes, elapsedLabel, ticks } from "@/ChartAxes";
+import {
+	ChartAxes,
+	elapsedLabel,
+	ticks,
+	valueAxis,
+	valueTicks,
+} from "@/ChartAxes";
 import { duration } from "@/format";
 import * as styles from "@/SignalChart.styles";
 
@@ -90,8 +96,12 @@ export function SignalChart({
 	};
 	const instructions = useId();
 	const { points } = data;
-	const lo = Math.min(...points.map((p) => p.value));
-	const hi = Math.max(...points.map((p) => p.value));
+	const values = points.map((p) => p.value);
+	const axis = valueAxis(Math.min(...values), Math.max(...values), {
+		minimumStep: 1,
+		timeUnit: unit === "min/km" ? 1 : undefined,
+	});
+	const { min: lo, max: hi } = axis;
 	const x = (t: number) =>
 		10 + (780 * (t - data.start_s)) / (data.end_s - data.start_s || 1);
 	const y = (v: number) =>
@@ -163,7 +173,7 @@ export function SignalChart({
 					duration,
 				)}
 				yLabel={`${title} (${unit})`}
-				yTicks={ticks(hi, lo, (v) => (100 * y(v)) / 170, format)}
+				yTicks={valueTicks(axis, (v) => (100 * y(v)) / 170, format)}
 			>
 				<div className={styles.chart}>
 					<div

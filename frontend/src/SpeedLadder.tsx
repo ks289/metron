@@ -9,7 +9,7 @@ import {
 	type RaceRung,
 } from "@/api/explorer";
 import { CalculationInfo } from "@/CalculationInfo";
-import { ChartAxes, dateTicks, ticks } from "@/ChartAxes";
+import { ChartAxes, dateTicks, valueAxis, valueTicks } from "@/ChartAxes";
 import { CurrentShape } from "@/CurrentShape";
 import { localDate } from "@/format";
 import * as styles from "@/Performance.styles";
@@ -59,8 +59,10 @@ function Progression({
 		);
 	const days = points.map((p) => Date.parse(p.result.event_day));
 	const times = points.map((p) => p.result.finish_ms);
-	const fastest = Math.min(...times),
-		slowest = Math.max(...times);
+	const axis = valueAxis(Math.min(...times), Math.max(...times), {
+		timeUnit: 1000,
+	});
+	const { min: fastest, max: slowest } = axis;
 	const span = days[days.length - 1] - days[0];
 	const y = (time: number) =>
 		fastest === slowest
@@ -97,7 +99,7 @@ function Progression({
 					xLabel="Race date"
 					xTicks={dateTicks(days[0], span, 5)}
 					yLabel="Finish time (h:mm:ss) · Faster ↑"
-					yTicks={ticks(fastest, slowest, y, resultTime)}
+					yTicks={valueTicks(axis, y, resultTime)}
 				>
 					<div className="relative h-36">
 						<svg
